@@ -1,0 +1,1 @@
+- use `trash` over `rm` for safety
