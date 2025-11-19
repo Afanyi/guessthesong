@@ -16,6 +16,7 @@
   "dependencies": {
     "cors": "^2.8.5",
     "express": "^5.1.0",
+    "dto": "file:../dto",
     "zod": "^4.1.12"
   },
   "devDependencies": {

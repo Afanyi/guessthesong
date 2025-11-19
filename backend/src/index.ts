@@ -1,28 +1,9 @@
 import express from "express";
 import cors from "cors";
-import { z } from "zod";
+import { CreateRoomInput, JoinRoomInput } from "dto";
 
 const app = express();
 const port = process.env.PORT || 3000;
-
-export const ListRoomsOutput = z.array(
-  z.object({
-    id: z.number(),
-    name: z.string(),
-    numPlayers: z.number(),
-  })
-);
-export type ListRoomsOutput = z.infer<typeof ListRoomsOutput>;
-
-export const CreateRoomInput = z.object({
-  name: z.string(),
-});
-export type CreateRoomInput = z.infer<typeof CreateRoomInput>;
-
-export const JoinRoomInput = z.object({
-  playerName: z.string(),
-});
-export type JoinRoomInput = z.infer<typeof JoinRoomInput>;
 
 // Middleware
 app.use(cors());
