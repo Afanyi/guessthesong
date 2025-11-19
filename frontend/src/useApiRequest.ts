@@ -1,0 +1,52 @@
+import { toast } from "sonner";
+
+const API_BASE_URL = "http://localhost:3000";
+
+export function useApiRequest() {
+  async function apiRequest<T>(
+    path: string,
+    method: "GET" | "POST" | "PUT" | "DELETE",
+    {
+      payload,
+      setInProgress,
+    }: { payload?: T; setInProgress?: (_: boolean) => void } = {}
+  ): Promise<Response> {
+    const url = `${API_BASE_URL}${path}`;
+
+    try {
+      const options: RequestInit = {
+        method,
+        headers: { "Content-Type": "application/json" },
+      };
+
+      if (payload) {
+        options.body = JSON.stringify(payload);
+      }
+
+      if (setInProgress) setInProgress(true);
+      const response = await fetch(url, options);
+      if (setInProgress) setInProgress(false);
+
+      if (!response.ok) {
+        console.error(
+          `API request failed: ${method} ${path}`,
+          `Status: ${response.status}`,
+          `Message: ${response.statusText}`
+        );
+        toast.error("API Error", {
+          description: await response.text(),
+        });
+        throw new Error(
+          `${method} ${path} failed with status ${response.status}`
+        );
+      }
+
+      return response;
+    } catch (error) {
+      console.error(`API request error: ${method} ${path}`, error);
+      throw error;
+    }
+  }
+
+  return { apiRequest };
+}
