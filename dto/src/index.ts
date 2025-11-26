@@ -1,3 +1,3 @@
-export * from "./rest";
-export * from "./websocket";
-export * from "./shared";
+export * from "./requests-and-responses";
+export * from "./websocket-messages";
+export * from "./shared-types";

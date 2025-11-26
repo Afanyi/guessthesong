@@ -1,18 +1,26 @@
-import { WebSocket, RawData } from "ws";
-import { ClientMessage } from "dto";
+import { ClientMessage, ServerMessage } from "dto";
 
-export function handleRoomWebsocket(ws: WebSocket, roomId: string) {
-  console.log(`Client connected to room ${roomId}`);
+export function handleRoomWebsocket(
+  send: (_: ServerMessage) => Promise<void>,
+  roomId: string
+): (_: ClientMessage) => void {
+  const chat: Array<{ author: string; text: string }> = [];
 
-  ws.on("message", (data: RawData) => {
-    let message: ClientMessage;
-    try {
-      message = ClientMessage.parse(JSON.parse(data.toString()));
-    } catch (error) {
-      console.error(`Invalid message from room ${roomId}:`, error);
-      return;
-    }
-
-    console.log(`Received message in room ${roomId}:`, message);
+  console.log(`Client connected to room ${roomId}, sending game state`);
+  send({
+    state: "lobby",
+    players: ["Alice", "Bob"],
+    chat,
   });
+
+  return (msg) => {
+    if (msg.type === "chat") {
+      chat.push({ author: "Player", text: msg.text });
+      send({
+        state: "lobby",
+        players: ["Alice", "Bob"],
+        chat,
+      });
+    }
+  };
 }

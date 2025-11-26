@@ -17,8 +17,7 @@ export function RoomList() {
       });
       setRooms(rooms);
     })();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [apiRequest]);
 
   if (loading) {
     return <div className="p-4">Loading rooms...</div>;

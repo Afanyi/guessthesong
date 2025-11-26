@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { RoomSpec } from "./shared";
+import { RoomSpec } from "./shared-types";
 
 // GET /room
 export const ListRoomsResponse = z.array(RoomSpec);

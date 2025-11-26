@@ -3,7 +3,7 @@ import { createRoom } from "./create-room";
 import { joinRoom } from "./join-room";
 import { leaderboard } from "./leaderboard";
 import { handleRoomWebsocket } from "../websocket";
-import { CreateRoomRequest, JoinRoomRequest } from "dto";
+import { ClientMessage, CreateRoomRequest, JoinRoomRequest } from "dto";
 import { Application } from "express-ws";
 
 export function makeRoutes(app: Application) {
@@ -39,6 +39,18 @@ export function makeRoutes(app: Application) {
   });
 
   app.ws("/room/:id/ws", (ws, req) => {
-    handleRoomWebsocket(ws, req.params.id);
+    const roomId = req.params.id;
+    const callback = handleRoomWebsocket(async (msg) => {
+      await new Promise<void>((resolve, reject) => {
+        ws.send(JSON.stringify(msg), (err) => (err ? reject(err) : resolve()));
+      });
+    }, roomId);
+    ws.onmessage = (data) => {
+      try {
+        callback(ClientMessage.parse(JSON.parse(data.data.toString())));
+      } catch (error) {
+        console.error(`Invalid message from room ${roomId}:`, error);
+      }
+    };
   });
 }
