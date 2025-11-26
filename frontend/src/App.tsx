@@ -1,4 +1,4 @@
-import { RoomList } from "./RoomList";
+import { RoomList } from "./components/RoomList";
 import "./App.css";
 
 function App() {
