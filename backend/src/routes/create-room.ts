@@ -1,8 +1,15 @@
 import { CreateRoomRequest } from "dto";
-import { Request, Response } from "express";
+import { Room } from "dto";
 
-export function createRoom(req: Request, res: Response) {
-  const parsed = CreateRoomRequest.parse(req.body);
-  console.log("Creating room: ", parsed);
-  return res.json({});
+export function createRoom(request: CreateRoomRequest): Room {
+  console.log("Creating room: ", request);
+  return {
+    id: "1",
+    name: request.name,
+    players: [],
+    theme: "default",
+    password: null,
+    numberOfRounds: 5,
+    roundTime: 60,
+  };
 }
