@@ -23,7 +23,7 @@ export function makeRoutes(app: Application) {
     res.json(createRoom(parsed));
   });
 
-  app.post("/room/:id/join", (req, res) => {
+  app.post("/room/:id/player", (req, res) => {
     let parsed;
     try {
       parsed = JoinRoomRequest.parse(req.body);

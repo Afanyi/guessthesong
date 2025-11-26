@@ -3,14 +3,14 @@ import { toast } from "sonner";
 const API_BASE_URL = "http://localhost:3000";
 
 export function useApiRequest() {
-  async function apiRequest<T>(
+  async function apiRequest<TRequest, TResponse>(
     path: string,
     method: "GET" | "POST" | "PUT" | "DELETE",
     {
       payload,
       setInProgress,
-    }: { payload?: T; setInProgress?: (_: boolean) => void } = {}
-  ): Promise<Response> {
+    }: { payload?: TRequest; setInProgress?: (_: boolean) => void } = {}
+  ): Promise<TResponse> {
     const url = `${API_BASE_URL}${path}`;
 
     try {
@@ -41,7 +41,7 @@ export function useApiRequest() {
         );
       }
 
-      return response;
+      return await response.json();
     } catch (error) {
       console.error(`API request error: ${method} ${path}`, error);
       throw error;

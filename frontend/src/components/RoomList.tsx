@@ -12,10 +12,10 @@ export function RoomList() {
 
   useEffect(() => {
     (async () => {
-      const res = await apiRequest("/room", "GET", {
+      const rooms = await apiRequest<null, ListRoomsResponse>("/room", "GET", {
         setInProgress: setLoading,
       });
-      setRooms(await res.json());
+      setRooms(rooms);
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -27,21 +27,6 @@ export function RoomList() {
   const handleJoinClick = (roomId: number, roomName: string) => {
     setSelectedRoom(roomId);
     setSelectedRoomName(roomName);
-  };
-
-  const handleJoinSubmit = async (playerName: string) => {
-    if (selectedRoom === null) return;
-    try {
-      await apiRequest(`/room/${selectedRoom}/join`, "POST", {
-        payload: { playerName },
-      });
-      // Reset dialog state
-      setSelectedRoom(null);
-      setSelectedRoomName("");
-      // TODO: Navigate to room or update UI
-    } catch (error) {
-      console.error("Failed to join room:", error);
-    }
   };
 
   return (
@@ -87,11 +72,10 @@ export function RoomList() {
         isOpen={selectedRoom !== null}
         roomName={selectedRoomName}
         roomId={selectedRoom ?? undefined}
-        onClose={() => {
+        requestClose={() => {
           setSelectedRoom(null);
           setSelectedRoomName("");
         }}
-        onJoin={handleJoinSubmit}
       />
     </div>
   );

@@ -12,77 +12,44 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Tooltipped } from "./Tooltipped";
-import type { ClientMessage } from "dto";
+import { JoinRoomRequest, JoinRoomResponse } from "dto";
+import { useApiRequest } from "@/useApiRequest";
 
 export function JoinRoomDialog({
   isOpen,
   roomName,
-  onClose,
-  onJoin,
+  requestClose,
   roomId,
 }: {
   isOpen: boolean;
   roomName: string;
-  onClose: () => void;
-  onJoin: (playerName: string) => void;
+  requestClose: () => void;
   roomId?: number;
 }) {
+  const { apiRequest } = useApiRequest();
   const [playerName, setPlayerName] = useState("");
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [inProgress, setInProgress] = useState(false);
   const navigate = useNavigate();
 
   const whyCantSubmit = [
     playerName.length === 0 && "Please enter a player name",
-    isSubmitting && "Currently joining...",
+    inProgress && "Currently joining...",
   ].filter(Boolean);
 
   const submit = async () => {
-    setIsSubmitting(true);
-    try {
-      await onJoin(playerName);
-
-      // Open WebSocket connection
-      if (roomId) {
-        const ws = new WebSocket(`ws://localhost:3000/room/${roomId}/ws`);
-
-        ws.onopen = () => {
-          console.log("WebSocket connected");
-
-          // Send test ClientMessage (chat message)
-          const testMessage: ClientMessage = {
-            type: "chat",
-            text: `${playerName} joined the game`,
-          };
-
-          ws.send(JSON.stringify(testMessage));
-          console.log("Test message sent:", testMessage);
-        };
-        ws.onmessage = (event) => {
-          console.log("Message from server:", event.data);
-        };
-
-        ws.onerror = (error) => {
-          console.error("WebSocket error:", error);
-        };
-
-        ws.onclose = () => {
-          console.log("WebSocket disconnected");
-        };
+    const room = await apiRequest<JoinRoomRequest, JoinRoomResponse>(
+      `/room/${roomId}/player`,
+      "POST",
+      {
+        payload: { playerName },
+        setInProgress,
       }
-
-      setPlayerName("");
-
-      // Navigate to room page
-      if (roomId) {
-        navigate(`/room/${roomId}`);
-      }
-    } finally {
-      setIsSubmitting(false);
-    }
+    );
+    navigate(`/room/${room.id}`);
   };
 
   return (
-    <Dialog open={isOpen} onOpenChange={onClose}>
+    <Dialog open={isOpen} onOpenChange={requestClose}>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Join Room</DialogTitle>
@@ -103,7 +70,7 @@ export function JoinRoomDialog({
                 }
               }}
               placeholder="Enter your name"
-              disabled={isSubmitting}
+              disabled={inProgress}
               autoFocus
             />
           </div>
@@ -112,8 +79,8 @@ export function JoinRoomDialog({
             <Button
               type="button"
               variant="outline"
-              onClick={onClose}
-              disabled={isSubmitting}
+              onClick={requestClose}
+              disabled={inProgress}
             >
               Cancel
             </Button>
