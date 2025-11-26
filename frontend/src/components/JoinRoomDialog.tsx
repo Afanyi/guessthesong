@@ -10,6 +10,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
+import { Tooltipped } from "./Tooltipped";
 
 export function JoinRoomDialog({
   isOpen,
@@ -25,13 +26,11 @@ export function JoinRoomDialog({
   const [playerName, setPlayerName] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!playerName.trim()) {
-      alert("Please enter a player name");
-      return;
-    }
-
+  const whyCantSubmit = [
+    playerName.length === 0 && "Please enter a player name",
+    isSubmitting && "Currently joining...",
+  ].filter(Boolean);
+  const submit = async () => {
     setIsSubmitting(true);
     try {
       await onJoin(playerName);
@@ -49,7 +48,7 @@ export function JoinRoomDialog({
           <DialogDescription>{roomName}</DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <div className="space-y-4">
           <div>
             <Label htmlFor="playerName">Player Name</Label>
             <Input
@@ -72,11 +71,17 @@ export function JoinRoomDialog({
             >
               Cancel
             </Button>
-            <Button type="submit" disabled={isSubmitting}>
-              {isSubmitting ? "Joining..." : "Join"}
-            </Button>
+            <Tooltipped text={whyCantSubmit.join("\n")}>
+              <Button
+                type="button"
+                onClick={submit}
+                disabled={whyCantSubmit.length > 0}
+              >
+                Join
+              </Button>
+            </Tooltipped>
           </DialogFooter>
-        </form>
+        </div>
       </DialogContent>
     </Dialog>
   );

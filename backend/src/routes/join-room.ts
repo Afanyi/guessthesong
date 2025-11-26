@@ -1,7 +1,7 @@
 import { JoinRoomRequest, Room } from "dto";
 
 export function joinRoom(request: JoinRoomRequest, roomId: string): Room {
-  console.log(`Player joining room ${roomId}: `, request);
+  console.log(`Player joining room ${roomId}:`, request);
   return {
     id: roomId,
     name: "Room Name",
