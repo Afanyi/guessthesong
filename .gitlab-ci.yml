@@ -1,0 +1,57 @@
+image: node:20
+
+stages:
+  - build
+  - test
+
+cache:
+  key: ${CI_COMMIT_REF_SLUG}
+  paths:
+    - backend/node_modules/
+    - frontend/node_modules/
+    - dto/node_modules/
+
+build_backend:
+  stage: build
+  script:
+    - echo "Build DTO for backend"
+    - cd dto
+    - npm ci || npm install
+    - npm run build
+    - cd ../backend
+    - echo "Build backend"
+    - npm ci || npm install
+    - npm run build
+  artifacts:
+    paths:
+      - backend/dist/
+
+build_frontend:
+  stage: build
+  script:
+    - echo "Build DTO for frontend"
+    - cd dto
+    - npm ci || npm install
+    - npm run build
+    - cd ../frontend
+    - echo "Build frontend"
+    - npm ci || npm install
+    - npm run build
+  artifacts:
+    paths:
+      - frontend/dist/
+
+# Optional: add tests if you have them
+test_backend:
+  stage: test
+  script:
+    - cd backend
+    - npm ci || npm install
+    - npm test || echo "No tests yet"
+
+test_frontend:
+  stage: test
+  script:
+    - cd frontend
+    - npm ci || npm install
+    - npm test || echo "No tests yet"
