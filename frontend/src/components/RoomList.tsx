@@ -86,6 +86,7 @@ export function RoomList() {
       <JoinRoomDialog
         isOpen={selectedRoom !== null}
         roomName={selectedRoomName}
+        roomId={selectedRoom ?? undefined}
         onClose={() => {
           setSelectedRoom(null);
           setSelectedRoomName("");
