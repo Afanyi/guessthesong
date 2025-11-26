@@ -1,3 +1,5 @@
+import { z } from "zod";
+
 export type ServerMessage = {
   state: "playing" | "leaderboard";
   title_hint_or_title: string;
@@ -16,12 +18,14 @@ export type ServerMessage = {
   }>;
 };
 
-export type ClientMessage =
-  | {
-      type: "chat";
-      text: string;
-    }
-  | {
-      type: "reaction";
-      emoji: string;
-    };
+export const ClientMessage = z.discriminatedUnion("type", [
+  z.object({
+    type: z.literal("chat"),
+    text: z.string(),
+  }),
+  z.object({
+    type: z.literal("reaction"),
+    emoji: z.string(),
+  }),
+]);
+export type ClientMessage = z.infer<typeof ClientMessage>;

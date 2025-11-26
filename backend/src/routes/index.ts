@@ -1,9 +1,10 @@
 import { listRooms } from "./list-rooms";
-import { Application } from "express";
 import { createRoom } from "./create-room";
 import { joinRoom } from "./join-room";
 import { leaderboard } from "./leaderboard";
+import { handleRoomWebsocket } from "../websocket";
 import { CreateRoomRequest, JoinRoomRequest } from "dto";
+import { Application } from "express-ws";
 
 export function makeRoutes(app: Application) {
   app.get("/room", (_req, res) => {
@@ -35,5 +36,9 @@ export function makeRoutes(app: Application) {
 
   app.get("/leaderboard", (_req, res) => {
     res.json(leaderboard());
+  });
+
+  app.ws("/room/:id/ws", (ws, req) => {
+    handleRoomWebsocket(ws, req.params.id);
   });
 }

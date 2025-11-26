@@ -15,15 +15,19 @@
   "license": "ISC",
   "dependencies": {
     "cors": "^2.8.5",
-    "express": "^5.1.0",
     "dto": "file:../dto",
+    "express": "^5.1.0",
+    "express-ws": "^5.0.2",
+    "ws": "^8.18.3",
     "zod": "^4.1.12"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.1",
     "@types/cors": "^2.8.19",
     "@types/express": "^5.0.5",
+    "@types/express-ws": "^3.0.6",
     "@types/node": "^24.10.0",
+    "@types/ws": "^8.18.1",
     "eslint": "^9.39.1",
     "tsx": "^4.7.0",
     "typescript": "~5.9.3",
