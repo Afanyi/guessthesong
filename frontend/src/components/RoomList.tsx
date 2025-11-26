@@ -1,10 +1,13 @@
 import { useState, useEffect } from "react";
 import type { ListRoomsResponse } from "dto";
 import { useApiRequest } from "@/useApiRequest";
+import { JoinRoomDialog } from "./JoinRoomDialog";
 
 export function RoomList() {
   const [rooms, setRooms] = useState<ListRoomsResponse>([]);
   const [loading, setLoading] = useState(true);
+  const [selectedRoom, setSelectedRoom] = useState<number | null>(null);
+  const [selectedRoomName, setSelectedRoomName] = useState("");
   const { apiRequest } = useApiRequest();
 
   useEffect(() => {
@@ -20,6 +23,26 @@ export function RoomList() {
   if (loading) {
     return <div className="p-4">Loading rooms...</div>;
   }
+
+  const handleJoinClick = (roomId: number, roomName: string) => {
+    setSelectedRoom(roomId);
+    setSelectedRoomName(roomName);
+  };
+
+  const handleJoinSubmit = async (playerName: string) => {
+    if (selectedRoom === null) return;
+    try {
+      await apiRequest(`/room/${selectedRoom}/join`, "POST", {
+        payload: { playerName },
+      });
+      // Reset dialog state
+      setSelectedRoom(null);
+      setSelectedRoomName("");
+      // TODO: Navigate to room or update UI
+    } catch (error) {
+      console.error("Failed to join room:", error);
+    }
+  };
 
   return (
     <div className="p-4">
@@ -47,7 +70,10 @@ export function RoomList() {
                   {room.numPlayers}
                 </td>
                 <td className="border border-gray-300 p-2 text-center">
-                  <button className="bg-blue-500 hover:bg-blue-600 text-white font-semibold py-1 px-3 rounded">
+                  <button
+                    onClick={() => handleJoinClick(room.id, room.name)}
+                    className="bg-blue-500 hover:bg-blue-600 text-white font-semibold py-1 px-3 rounded"
+                  >
                     Join
                   </button>
                 </td>
@@ -56,6 +82,16 @@ export function RoomList() {
           </tbody>
         </table>
       )}
+
+      <JoinRoomDialog
+        isOpen={selectedRoom !== null}
+        roomName={selectedRoomName}
+        onClose={() => {
+          setSelectedRoom(null);
+          setSelectedRoomName("");
+        }}
+        onJoin={handleJoinSubmit}
+      />
     </div>
   );
 }
