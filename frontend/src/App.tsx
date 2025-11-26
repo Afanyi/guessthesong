@@ -1,10 +1,17 @@
-import { RoomList } from "./components/RoomList";
+import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
+import { Home } from "./pages/Home";
+import { Room } from "./pages/Room";
+import { Leaderboard } from "./pages/Leaderboard";
 
 function App() {
   return (
-    <>
-      <RoomList />
-    </>
+    <Router>
+      <Routes>
+        <Route path="/" element={<Home />} />
+        <Route path="/room/:roomId" element={<Room />} />
+        <Route path="/leaderboard" element={<Leaderboard />} />
+      </Routes>
+    </Router>
   );
 }
 

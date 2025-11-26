@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import {
   Dialog,
   DialogContent,
@@ -28,6 +29,7 @@ export function JoinRoomDialog({
 }) {
   const [playerName, setPlayerName] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const navigate = useNavigate();
 
   const whyCantSubmit = [
     playerName.length === 0 && "Please enter a player name",
@@ -69,6 +71,11 @@ export function JoinRoomDialog({
       }
 
       setPlayerName("");
+
+      // Navigate to room page
+      if (roomId) {
+        navigate(`/room/${roomId}`);
+      }
     } finally {
       setIsSubmitting(false);
     }
@@ -90,6 +97,11 @@ export function JoinRoomDialog({
               type="text"
               value={playerName}
               onChange={(e) => setPlayerName(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && whyCantSubmit.length === 0) {
+                  submit();
+                }
+              }}
               placeholder="Enter your name"
               disabled={isSubmitting}
               autoFocus
