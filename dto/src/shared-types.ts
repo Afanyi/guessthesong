@@ -1,15 +1,13 @@
 import { z } from "zod";
 
 export const RoomSpec = z.object({
-    id: z.number(),
     name: z.string(),
     theme: z.string(),
     password: z.string().nullable(),
     numberOfRounds: z.number(),
-    numPlayers: z.number().optional(),
     roundTime: z.number(),
 });
-export type RoomSpec = Partial<z.infer<typeof RoomSpec>>;
+export type RoomSpec = z.infer<typeof RoomSpec>;
 
 export const Room = RoomSpec.extend({
     id: z.string(),

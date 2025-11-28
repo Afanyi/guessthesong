@@ -12,19 +12,17 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Tooltipped } from "./Tooltipped";
-import { JoinRoomRequest, JoinRoomResponse } from "@guessthesong/dto";
+import { JoinRoomRequest, JoinRoomResponse, Room } from "@guessthesong/dto";
 import { useApiRequest } from "@/useApiRequest";
 
 export function JoinRoomDialog({
     isOpen,
-    roomName,
+    room,
     requestClose,
-    roomId,
 }: {
     isOpen: boolean;
-    roomName: string;
+    room: Room;
     requestClose: () => void;
-    roomId?: number;
 }) {
     const { apiRequest } = useApiRequest();
     const [playerName, setPlayerName] = useState("");
@@ -37,14 +35,10 @@ export function JoinRoomDialog({
     ].filter(Boolean);
 
     const submit = async () => {
-        const room = await apiRequest<JoinRoomRequest, JoinRoomResponse>(
-            `/room/${roomId}/player`,
-            "POST",
-            {
-                payload: { playerName },
-                setInProgress,
-            }
-        );
+        await apiRequest<JoinRoomRequest, JoinRoomResponse>(`/room/${room.id}/player`, "POST", {
+            payload: { playerName },
+            setInProgress,
+        });
         navigate(`/room/${room.id}`);
     };
 
@@ -53,7 +47,7 @@ export function JoinRoomDialog({
             <DialogContent>
                 <DialogHeader>
                     <DialogTitle>Join Room</DialogTitle>
-                    <DialogDescription>{roomName}</DialogDescription>
+                    <DialogDescription>{room.name}</DialogDescription>
                 </DialogHeader>
 
                 <div className="space-y-4">
