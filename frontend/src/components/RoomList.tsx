@@ -1,13 +1,12 @@
 import { useState, useEffect } from "react";
-import type { ListRoomsResponse } from "dto";
+import type { ListRoomsResponse, Room } from "dto";
 import { useApiRequest } from "@/useApiRequest";
 import { JoinRoomDialog } from "./JoinRoomDialog";
 
 export function RoomList() {
   const [rooms, setRooms] = useState<ListRoomsResponse>([]);
   const [loading, setLoading] = useState(true);
-  const [selectedRoom, setSelectedRoom] = useState<number | null>(null);
-  const [selectedRoomName, setSelectedRoomName] = useState("");
+  const [selectedRoom, setSelectedRoom] = useState<Room | null>(null);
   const { apiRequest } = useApiRequest();
 
   useEffect(() => {
@@ -22,11 +21,6 @@ export function RoomList() {
   if (loading) {
     return <div className="p-4">Loading rooms...</div>;
   }
-
-  const handleJoinClick = (roomId: number, roomName: string) => {
-    setSelectedRoom(roomId);
-    setSelectedRoomName(roomName);
-  };
 
   return (
     <div className="p-4">
@@ -51,11 +45,11 @@ export function RoomList() {
               <tr key={room.id} className="hover:bg-gray-50">
                 <td className="border border-gray-300 p-2">{room.name}</td>
                 <td className="border border-gray-300 p-2 text-center">
-                  {room.numPlayers}
+                  {room.theme}
                 </td>
                 <td className="border border-gray-300 p-2 text-center">
                   <button
-                    onClick={() => handleJoinClick(room.id, room.name)}
+                    onClick={() => setSelectedRoom(room)}
                     className="bg-blue-500 hover:bg-blue-600 text-white font-semibold py-1 px-3 rounded"
                   >
                     Join
@@ -69,12 +63,18 @@ export function RoomList() {
 
       <JoinRoomDialog
         isOpen={selectedRoom !== null}
-        roomName={selectedRoomName}
-        roomId={selectedRoom ?? undefined}
-        requestClose={() => {
-          setSelectedRoom(null);
-          setSelectedRoomName("");
-        }}
+        room={
+          selectedRoom ?? {
+            id: "",
+            name: "",
+            theme: "",
+            password: null,
+            numberOfRounds: 0,
+            roundTime: 0,
+            players: [],
+          }
+        }
+        requestClose={() => setSelectedRoom(null)}
       />
     </div>
   );
