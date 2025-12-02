@@ -48,6 +48,18 @@ export function TopBar() {
               Settings
             </Button>
           </Link>
+          <Link to="/gameplay">
+            <Button
+              variant={location.pathname === "/gameplay" ? "default" : "outline"}
+              className={
+                location.pathname === "/gameplay"
+                  ? "bg-blue-600 hover:bg-blue-700"
+                  : "bg-slate-700 text-white border-slate-600 hover:bg-slate-600"
+              }
+            >
+              Gameplay
+            </Button>
+          </Link>
         </nav>
       </div>
     </header>
