@@ -2,11 +2,13 @@ import { useState, useEffect } from "react";
 import type { ListRoomsResponse, Room } from "dto";
 import { useApiRequest } from "@/useApiRequest";
 import { JoinRoomDialog } from "./JoinRoomDialog";
+import { CreateRoomDialog } from "./CreateRoomDialog";
 
 export function RoomList() {
   const [rooms, setRooms] = useState<ListRoomsResponse>([]);
   const [loading, setLoading] = useState(true);
   const [selectedRoom, setSelectedRoom] = useState<Room | null>(null);
+  const [isCreateOpen, setIsCreateOpen] = useState(false);
   const { apiRequest } = useApiRequest();
 
   useEffect(() => {
@@ -24,7 +26,15 @@ export function RoomList() {
 
   return (
     <div className="p-4">
-      <h1 className="text-2xl font-bold mb-4">Game Rooms</h1>
+      <div className="flex items-center justify-between mb-4">
+        <h1 className="text-2xl font-bold">Game Rooms</h1>
+        <button
+          onClick={() => setIsCreateOpen(true)}
+          className="bg-green-600 hover:bg-green-700 text-white font-semibold py-2 px-3 rounded"
+        >
+          Create Room
+        </button>
+      </div>
       {rooms.length === 0 ? (
         <div className="text-sm text-gray-500">No rooms available</div>
       ) : (
@@ -78,6 +88,15 @@ export function RoomList() {
           }
         }
         requestClose={() => setSelectedRoom(null)}
+      />
+
+      <CreateRoomDialog
+        isOpen={isCreateOpen}
+        requestClose={() => setIsCreateOpen(false)}
+        onCreated={(room) => {
+          // Prepend the newly created room to the list
+          setRooms((prev) => [room, ...prev]);
+        }}
       />
     </div>
   );
