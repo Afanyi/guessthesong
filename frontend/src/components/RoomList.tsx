@@ -28,26 +28,29 @@ export function RoomList() {
       {rooms.length === 0 ? (
         <div className="text-sm text-gray-500">No rooms available</div>
       ) : (
-        <table className="w-full border-collapse border border-gray-300">
-          <thead className="bg-gray-100">
+        <table className="w-full border-collapse border border-border">
+          <thead className="bg-muted text-foreground">
             <tr>
-              <th className="border border-gray-300 p-2 text-left">
+              <th className="border border-border p-2 text-left">
                 Room Name
               </th>
-              <th className="border border-gray-300 p-2 text-center">
+              <th className="border border-border p-2 text-center">
                 Players
               </th>
-              <th className="border border-gray-300 p-2 text-center">Action</th>
+              <th className="border border-border p-2 text-center">Action</th>
             </tr>
           </thead>
           <tbody>
             {rooms.map((room) => (
-              <tr key={room.id} className="hover:bg-gray-50">
-                <td className="border border-gray-300 p-2">{room.name}</td>
-                <td className="border border-gray-300 p-2 text-center">
+              <tr
+                key={room.id}
+                className="cursor-pointer bg-transparent text-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
+              >
+                <td className="border border-border p-2">{room.name}</td>
+                <td className="border border-border p-2 text-center">
                   {room.theme}
                 </td>
-                <td className="border border-gray-300 p-2 text-center">
+                <td className="border border-border p-2 text-center">
                   <button
                     onClick={() => setSelectedRoom(room)}
                     className="bg-blue-500 hover:bg-blue-600 text-white font-semibold py-1 px-3 rounded"
