@@ -36,6 +36,30 @@ export function TopBar() {
               Leaderboard
             </Button>
           </Link>
+          <Link to="/settings">
+            <Button
+              variant={location.pathname === "/settings" ? "default" : "outline"}
+              className={
+                location.pathname === "/settings"
+                  ? "bg-blue-600 hover:bg-blue-700"
+                  : "bg-slate-700 text-white border-slate-600 hover:bg-slate-600"
+              }
+            >
+              Settings
+            </Button>
+          </Link>
+          <Link to="/gameplay">
+            <Button
+              variant={location.pathname === "/gameplay" ? "default" : "outline"}
+              className={
+                location.pathname === "/gameplay"
+                  ? "bg-blue-600 hover:bg-blue-700"
+                  : "bg-slate-700 text-white border-slate-600 hover:bg-slate-600"
+              }
+            >
+              Gameplay
+            </Button>
+          </Link>
         </nav>
       </div>
     </header>
