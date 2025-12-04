@@ -9,6 +9,7 @@
     ],
     "scripts": {
         "dev": "yarn workspace @guessthesong/dto build && concurrently -k -n @guessthesong/dto,backend,frontend \"yarn workspace @guessthesong/dto dev\" \"yarn workspace game-backend dev\" \"yarn workspace game dev\"",
+        "dev:setup:env": "cp backend/.env.example backend/.env && cp frontend/.env.example frontend/.env && cp dto/.env.example dto/.env && cp .env.docker.example .env.docker",
         "dev:backend": "yarn workspace game-backend dev",
         "dev:frontend": "yarn workspace game dev",
         "dev:cleanup": "rm -rf node_modules backend/node_modules frontend/node_modules @guessthesong/dto/node_modules && rm -rf backend/dist frontend/dist dto/dist",
