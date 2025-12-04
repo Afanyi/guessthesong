@@ -1,25 +1,24 @@
-# backend/Dockerfile
 FROM node:20-alpine
 
 WORKDIR /app
 
-# 1) Copy dto and build it
-COPY dto ./dto
-WORKDIR /app/dto
-RUN npm install && npm run build
+# Enable Yarn (classic) via corepack instead of npm -g yarn
+RUN corepack enable && corepack prepare yarn@1.22.22 --activate
 
-# 2) Install backend
-WORKDIR /app
-COPY backend/package*.json ./backend/
-WORKDIR /app/backend
-RUN npm install
+# Copy workspace manifests
+COPY package.json yarn.lock ./
+COPY backend/package.json backend/package.json
+COPY frontend/package.json frontend/package.json
+COPY dto/package.json dto/package.json
 
-# 3) Copy backend source
-COPY backend/. .
+RUN yarn install --frozen-lockfile
+
+# Copy the rest
+COPY . .
+
+# Build DTO once
+RUN yarn workspace @guessthesong/dto build
 
 EXPOSE 3000
 
-CMD ["npm", "run", "dev"]
-# for production:
-# RUN npm run build
-# CMD ["npm", "start"]
+CMD ["yarn", "workspace", "game-backend", "dev"]

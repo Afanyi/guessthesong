@@ -1,57 +1,50 @@
 image: node:20
 
 stages:
-  - build
-  - test
+    - build
+    - test
 
 cache:
-  key: ${CI_COMMIT_REF_SLUG}
-  paths:
-    - backend/node_modules/
-    - frontend/node_modules/
-    - dto/node_modules/
+    key: ${CI_COMMIT_REF_SLUG}
+    paths:
+        - node_modules/
+
+before_script:
+    # Use existing yarn if available, otherwise install it
+    - if command -v yarn >/dev/null 2>&1; then echo "Using existing yarn"; else npm install -g yarn; fi
+    # Install dependencies for all workspaces
+    - yarn install
 
 build_backend:
-  stage: build
-  script:
-    - echo "Build DTO for backend"
-    - cd dto
-    - npm ci || npm install
-    - npm run build
-    - cd ../backend
-    - echo "Build backend"
-    - npm ci || npm install
-    - npm run build
-  artifacts:
-    paths:
-      - backend/dist/
+    stage: build
+    script:
+        - echo "Build DTO for backend"
+        - yarn workspace @guessthesong/dto build
+        - echo "Build backend"
+        - yarn workspace game-backend build
+    artifacts:
+        paths:
+            - backend/dist/
 
 build_frontend:
-  stage: build
-  script:
-    - echo "Build DTO for frontend"
-    - cd dto
-    - npm ci || npm install
-    - npm run build
-    - cd ../frontend
-    - echo "Build frontend"
-    - npm ci || npm install
-    - npm run build
-  artifacts:
-    paths:
-      - frontend/dist/
+    stage: build
+    script:
+        - echo "Build DTO for frontend"
+        - yarn workspace @guessthesong/dto build
+        - echo "Build frontend"
+        - yarn workspace game build
+    artifacts:
+        paths:
+            - frontend/dist/
 
-# Optional: add tests if you have them
 test_backend:
-  stage: test
-  script:
-    - cd backend
-    - npm ci || npm install
-    - npm test || echo "No tests yet"
+    stage: test
+    script:
+        - echo "Test backend"
+        - yarn workspace game-backend test || echo "No backend tests yet"
 
 test_frontend:
-  stage: test
-  script:
-    - cd frontend
-    - npm ci || npm install
-    - npm test || echo "No tests yet"
+    stage: test
+    script:
+        - echo "Test frontend"
+        - yarn workspace game test || echo "No frontend tests yet"
