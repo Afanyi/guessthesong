@@ -1,3 +1,3 @@
-export * from "./requests-and-responses";
-export * from "./websocket-messages";
-export * from "./shared-types";
+export * from "./requests-and-responses.js";
+export * from "./websocket-messages.js";
+export * from "./shared-types.js";
