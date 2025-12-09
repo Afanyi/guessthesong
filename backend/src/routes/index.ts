@@ -7,11 +7,17 @@ import { ClientMessage, CreateRoomRequest, JoinRoomRequest } from "@guessthesong
 import { Application } from "express-ws";
 
 export function makeRoutes(app: Application) {
-    app.get("/room", (_req, res) => {
-        res.json(listRooms());
+    app.get("/room", async (_req, res) => {
+        try {
+            const rooms = await listRooms();
+            res.json(rooms);
+        } catch (error) {
+            console.error("Error listing rooms:", error);
+            res.status(500).json({ error: "Failed to list rooms" });
+        }
     });
 
-    app.post("/room", (req, res) => {
+    app.post("/room", async (req, res) => {
         let parsed;
         try {
             parsed = CreateRoomRequest.parse(req.body);
@@ -20,7 +26,14 @@ export function makeRoutes(app: Application) {
             return;
         }
 
-        res.json(createRoom(parsed));
+        try {
+            const dummyHostUserId = "00000000-0000-0000-0000-000000000000";
+            const room = await createRoom(parsed, dummyHostUserId);
+            res.json(room);
+        } catch (error) {
+            console.error("Error creating room:", error);
+            res.status(500).json({ error: "Failed to create room" });
+        }
     });
 
     app.post("/room/:id/player", (req, res) => {
