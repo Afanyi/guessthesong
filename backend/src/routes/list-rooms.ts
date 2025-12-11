@@ -1,33 +1,25 @@
-import { ListRoomsResponse } from "@guessthesong/dto";
+import { ListRoomsResponse, Room } from "@guessthesong/dto";
+import { db } from "../database";
+import { room } from "../database/schema/rooms.schema";
+import { eq } from "drizzle-orm";
 
-export function listRooms(): ListRoomsResponse {
-    return [
-        {
-            id: "1",
-            name: "Room 1",
-            theme: "default",
-            password: null,
-            numberOfRounds: 5,
-            roundTime: 60,
-            players: [],
-        },
-        {
-            id: "2",
-            name: "Room 2",
-            theme: "rock",
-            password: "secret",
-            numberOfRounds: 3,
-            roundTime: 45,
-            players: ["Alice", "Bob"],
-        },
-        {
-            id: "3",
-            name: "Room 3",
-            theme: "pop",
-            password: null,
-            numberOfRounds: 4,
-            roundTime: 30,
-            players: ["Charlie"],
-        },
-    ];
+export async function listRooms(): Promise<ListRoomsResponse> {
+    // Fetch all rooms from database that are still open or preparing
+    const dbRooms = await db
+        .select()
+        .from(room)
+        .where(eq(room.roomStatus, 'open'));
+    
+    // Transform database rooms to DTO format
+    const rooms: ListRoomsResponse = dbRooms.map((dbRoom) => ({
+        id: dbRoom.id,
+        name: dbRoom.name,
+        theme: "default", 
+        password: dbRoom.pin?.toString() || null,
+        numberOfRounds: dbRoom.roundCount,
+        roundTime: 60, 
+        players: [], 
+    }));
+    
+    return rooms;
 }
