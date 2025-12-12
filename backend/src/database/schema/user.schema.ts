@@ -1,4 +1,3 @@
-// src/database/schema/participant.schema.ts
 import { relations } from 'drizzle-orm';
 import { pgTable, varchar, unique, integer } from 'drizzle-orm/pg-core';
 
