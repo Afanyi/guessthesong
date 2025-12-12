@@ -1,5 +1,3 @@
-// backend/src/index.ts
-
 import "dotenv/config";
 import express from "express";
 import cors from "cors";
@@ -16,10 +14,16 @@ const sessionSecret = process.env.SESSION_SECRET || "dev-secret";
 const app = express() as unknown as Application;
 expressWs(app);
 
+const allowedOrigins = [
+    process.env.FRONTEND_ORIGIN || "http://localhost:5173",
+    "http://localhost:5500",
+    "http://localhost:63342",
+];
+
 // CORS: allow frontend + cookies
 app.use(
     cors({
-        origin: frontendOrigin,
+        origin: allowedOrigins,
         credentials: true,
     })
 );

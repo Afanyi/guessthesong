@@ -22,7 +22,9 @@
         "dotenv": "^17.2.3",
         "drizzle-orm": "^0.44.7",
         "express": "^5.1.0",
+        "express-session": "^1.18.2",
         "express-ws": "^5.0.2",
+        "googleapis": "^168.0.0",
         "pg": "^8.16.3",
         "ws": "^8.18.3",
         "zod": "^4.1.12"
@@ -31,6 +33,7 @@
         "@eslint/js": "^9.39.1",
         "@types/cors": "^2.8.19",
         "@types/express": "^5.0.5",
+        "@types/express-session": "^1.18.2",
         "@types/express-ws": "^3.0.6",
         "@types/node": "^24.10.0",
         "@types/pg": "^8.15.6",

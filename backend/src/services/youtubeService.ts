@@ -1,5 +1,3 @@
-// game-backend/src/services/youtubeService.ts
-
 import { google } from 'googleapis';
 import type { OAuth2Client } from 'google-auth-library';
 import {

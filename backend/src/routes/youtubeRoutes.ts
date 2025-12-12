@@ -1,17 +1,19 @@
-// game-backend/src/routes/youtubeRoutes.ts
+// backend/src/routes/youtubeRoutes.ts
 
-import express, { Request, Response } from 'express';
-import type { Auth } from 'googleapis';
+import express, { Request, Response } from "express";
+import type { Auth } from "googleapis";
+
 import {
     createOAuthClient,
     fetchUserPlaylists,
     fetchPlaylistAudioTracks,
-} from '../services/youtubeService';
-import { importSongsFromPlaylists } from '../services/youtubeIngestService';
+} from "../services/youtubeService";
+import { importSongsFromPlaylists } from "../services/youtubeIngestService";
+
 import type {
     YoutubePlaylistDto,
     YoutubeAudioTrackDto,
-} from '@guessthesong/dto';
+} from "@guessthesong/dto";
 
 const router = express.Router();
 
@@ -24,21 +26,21 @@ type SessionRequest = Request & {
 };
 
 const YOUTUBE_OAUTH_SUCCESS_REDIRECT =
-    process.env.YOUTUBE_OAUTH_SUCCESS_REDIRECT ?? '/';
+    process.env.YOUTUBE_OAUTH_SUCCESS_REDIRECT ?? "/";
 const YOUTUBE_OAUTH_ERROR_REDIRECT =
-    process.env.YOUTUBE_OAUTH_ERROR_REDIRECT ?? '/';
+    process.env.YOUTUBE_OAUTH_ERROR_REDIRECT ?? "/";
 
 /**
  * GET /api/music/youtube/login
  * Redirects user to Google OAuth consent screen.
  */
-router.get('/login', (req: Request, res: Response) => {
+router.get("/login", (req: Request, res: Response) => {
     const oauth2Client = createOAuthClient();
 
     const authUrl = oauth2Client.generateAuthUrl({
-        access_type: 'offline',
-        scope: ['https://www.googleapis.com/auth/youtube.readonly'],
-        prompt: 'consent',
+        access_type: "offline",
+        scope: ["https://www.googleapis.com/auth/youtube.readonly"],
+        prompt: "consent",
     });
 
     res.redirect(authUrl);
@@ -48,7 +50,7 @@ router.get('/login', (req: Request, res: Response) => {
  * GET /api/music/youtube/callback
  * Handles Google OAuth callback and stores tokens in session.
  */
-router.get('/callback', async (req: SessionRequest, res: Response) => {
+router.get("/callback", async (req: SessionRequest, res: Response) => {
     const code = req.query.code as string | undefined;
 
     if (!code) {
@@ -73,7 +75,7 @@ router.get('/callback', async (req: SessionRequest, res: Response) => {
         res.redirect(YOUTUBE_OAUTH_SUCCESS_REDIRECT);
     } catch (error) {
         // eslint-disable-next-line no-console
-        console.error('[YouTube OAuth callback] Error:', error);
+        console.error("[YouTube OAuth callback] Error:", error);
         res.redirect(`${YOUTUBE_OAUTH_ERROR_REDIRECT}?error=oauth_error`);
     }
 });
@@ -83,7 +85,7 @@ router.get('/callback', async (req: SessionRequest, res: Response) => {
  * Returns user's playlists as YoutubePlaylistDto[].
  */
 router.get(
-    '/playlists',
+    "/playlists",
     async (
         req: SessionRequest,
         res: Response<YoutubePlaylistDto[] | { message: string }>,
@@ -91,7 +93,7 @@ router.get(
         if (!req.session?.youtubeTokens) {
             return res
                 .status(401)
-                .json({ message: 'Not authenticated with YouTube' });
+                .json({ message: "Not authenticated with YouTube" });
         }
 
         try {
@@ -100,10 +102,10 @@ router.get(
 
             const playlists = await fetchUserPlaylists(oauth2Client);
             res.json(playlists);
-        } catch (error) {
+        } catch (error: unknown) {
             // eslint-disable-next-line no-console
-            console.error('[YouTube] Error fetching playlists:', error);
-            res.status(500).json({ message: 'Error fetching playlists' });
+            console.error("[YouTube] Error fetching playlists:", error);
+            res.status(500).json({ message: "Error fetching playlists" });
         }
     },
 );
@@ -111,10 +113,10 @@ router.get(
 /**
  * GET /api/music/youtube/playlist/:id
  * Returns tracks in one playlist as YoutubeAudioTrackDto[].
- * (Optional: hilfreich für UI, um Songs vor Import anzuzeigen)
+ * (Optional: useful for UI to preview songs before import)
  */
 router.get(
-    '/playlist/:id',
+    "/playlist/:id",
     async (
         req: SessionRequest,
         res: Response<YoutubeAudioTrackDto[] | { message: string }>,
@@ -122,7 +124,7 @@ router.get(
         if (!req.session?.youtubeTokens) {
             return res
                 .status(401)
-                .json({ message: 'Not authenticated with YouTube' });
+                .json({ message: "Not authenticated with YouTube" });
         }
 
         const playlistId = req.params.id;
@@ -136,15 +138,12 @@ router.get(
                 playlistId,
             );
             res.json(tracks);
-        } catch (error) {
+        } catch (error: unknown) {
             // eslint-disable-next-line no-console
-            console.error(
-                '[YouTube] Error fetching playlist tracks:',
-                error,
-            );
+            console.error("[YouTube] Error fetching playlist tracks:", error);
             res
                 .status(500)
-                .json({ message: 'Error fetching playlist tracks' });
+                .json({ message: "Error fetching playlist tracks" });
         }
     },
 );
@@ -155,7 +154,7 @@ router.get(
  * Imports songs from selected playlists into the songs table (metadata only).
  */
 router.post(
-    '/import',
+    "/import",
     async (
         req: SessionRequest,
         res: Response<
@@ -164,20 +163,20 @@ router.post(
             importedSongs: number;
             skippedDuplicates: number;
         }
-            | { message: string }
+            | { message: string; error?: string }
         >,
     ) => {
         if (!req.session?.youtubeTokens) {
             return res
                 .status(401)
-                .json({ message: 'Not authenticated with YouTube' });
+                .json({ message: "Not authenticated with YouTube" });
         }
 
         const playlistIds = req.body?.playlistIds as string[] | undefined;
 
         if (!Array.isArray(playlistIds) || playlistIds.length === 0) {
             return res.status(400).json({
-                message: 'playlistIds must be a non-empty array',
+                message: "playlistIds must be a non-empty array",
             });
         }
 
@@ -191,11 +190,22 @@ router.post(
             );
 
             res.status(201).json(result);
-        } catch (error) {
+        } catch (error: unknown) {
             // eslint-disable-next-line no-console
-            console.error('[YouTube] Error importing songs:', error);
+            console.error("[YouTube] Error importing songs:", error);
+
+            let message = "Internal error importing songs from YouTube";
+
+            if (error instanceof Error) {
+                return res.status(500).json({
+                    message,
+                    error: error.message, // 👈 jetzt siehst du z.B. Spaltenfehler, DB-Fehler etc.
+                });
+            }
+
             res.status(500).json({
-                message: 'Internal error importing songs from YouTube',
+                message,
+                error: String(error),
             });
         }
     },

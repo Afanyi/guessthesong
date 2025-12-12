@@ -1,5 +1,3 @@
-// game-backend/src/services/youtubeIngestService.ts
-
 import type { OAuth2Client } from 'google-auth-library';
 import { fetchPlaylistAudioTracks, fetchUserPlaylists } from './youtubeService';
 import { db } from '../database'; // ⬅️ Pfad ggf. anpassen
