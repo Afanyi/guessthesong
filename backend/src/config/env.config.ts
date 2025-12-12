@@ -1,21 +1,11 @@
 import { z } from "zod";
 import "dotenv/config";
 
-export type EnvType = {
-    PORT: number;
-    DATABASE_URL: string;
-    NODE_ENV: string;
-};
+const envSchema = z.object({
+  PORT: z.coerce.number().default(3000),
+  DATABASE_URL: z.string().min(1, "DATABASE_URL is required"),
+  NODE_ENV: z.string().default("development"),
+});
 
-export const env: EnvType = {
-    PORT: Number(process.env.PORT ?? 3000),
-    DATABASE_URL: process.env.DATABASE_URL ?? "",
-    NODE_ENV: process.env.NODE_ENV ?? "dev",
-};
-
-export const ENV = z
-    .object({
-        DATABASE_URL: z.string(),
-        PORT: z.coerce.number().default(3000),
-    })
-    .parse(process.env);
+export const ENV = envSchema.parse(process.env);
+export type EnvType = typeof ENV;

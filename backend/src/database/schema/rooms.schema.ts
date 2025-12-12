@@ -1,4 +1,4 @@
-import { relations, sql } from "drizzle-orm";
+import { relations } from "drizzle-orm";
 import {pgTable,uuid,pgEnum,integer,unique,varchar,index,date,} from "drizzle-orm/pg-core";
 import { commonSchema } from "./common.schema";
 import { user } from "./user.schema";
