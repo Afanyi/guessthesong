@@ -3,6 +3,16 @@ import { toast } from "sonner";
 
 const API_BASE_URL = "http://localhost:3000";
 
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    public statusCode: number
+  ) {
+    super(message);
+    this.name = "ApiError";
+  }
+}
+
 export function useApiRequest() {
   async function apiRequest<TRequest, TResponse>(
     path: string,
@@ -29,21 +39,27 @@ export function useApiRequest() {
       if (setInProgress) setInProgress(false);
 
       if (!response.ok) {
+        let errorMessage = response.statusText;
+        try {
+          const errorData = await response.json();
+          errorMessage = errorData.error || errorMessage;
+        } catch {
+          // If response is not JSON, use statusText
+        }
+
         console.error(
           `API request failed: ${method} ${path}`,
           `Status: ${response.status}`,
-          `Message: ${response.statusText}`
+          `Message: ${errorMessage}`
         );
-        toast.error("API Error", {
-          description: await response.text(),
-        });
-        throw new Error(
-          `${method} ${path} failed with status ${response.status}`
-        );
+        throw new ApiError(errorMessage, response.status);
       }
 
       return await response.json();
     } catch (error) {
+      if (error instanceof ApiError) {
+        throw error;
+      }
       console.error(`API request error: ${method} ${path}`, error);
       throw error;
     }

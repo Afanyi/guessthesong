@@ -18,6 +18,7 @@ export type EditRoomRequest = z.infer<typeof EditRoomRequest>;
 // POST /room/:id/player
 export const JoinRoomRequest = z.object({
   playerName: z.string(),
+  password: z.string().optional(),
 });
 export type JoinRoomRequest = z.infer<typeof JoinRoomRequest>;
 export const JoinRoomResponse = Room;
