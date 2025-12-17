@@ -1,4 +1,3 @@
-// backend/src/index.ts
 import express from "express";
 import cors from "cors";
 import expressWs, { Application } from "express-ws";
@@ -17,16 +16,23 @@ app.use(express.json());
 // game / websocket routes
 makeRoutes(app);
 
-// initialize DI + mount REST API
-initializeDependencyInjection();
-app.use("/api", DI.routes.getRouter());
+async function start() {
+  // ✅ wait for DI (and seeding) to finish
+  await initializeDependencyInjection();
 
-// root info
-app.get("/", (_req, res) => {
-  res.send("Backend running. Use /api/... or old /room endpoints.");
-});
+  // ✅ now DI.routes is defined
+  app.use("/api", DI.routes.getRouter());
 
-// Start server
-app.listen(port, () => {
-  console.log(`Server running at http://localhost:${port}`);
+  app.get("/", (_req, res) => {
+    res.send("Backend running. Use /api/... or old /room endpoints.");
+  });
+
+  app.listen(port, () => {
+    console.log(`Server running at http://localhost:${port}`);
+  });
+}
+
+start().catch((err) => {
+  console.error("Startup failed", err);
+  process.exit(1);
 });

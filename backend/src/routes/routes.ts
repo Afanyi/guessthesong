@@ -4,7 +4,7 @@ import { Router } from 'express';
 import { HealthController } from '../controller/health.controller';
 import { UserController } from '../controller/user.controller';
 import { RoomController } from '../controller/room.controller';
-
+import { LeaderboardController } from '../controller/leaderboard.controller';
 export class Routes {
   private router: Router;
 
@@ -12,6 +12,7 @@ export class Routes {
     private readonly healthController: HealthController,
     private readonly userController: UserController,
     private readonly roomController: RoomController,
+    private readonly leaderboardController: LeaderboardController,
   ) {
     this.router = Router();
     this.initializeRoutes();
@@ -68,6 +69,14 @@ export class Routes {
       '/rooms/:id',
       this.roomController.deleteRoom.bind(this.roomController),
     );
+    
+    // Leaderboard Route
+    this.router.get(
+      '/leaderboard',
+      this.leaderboardController.getLeaderboard.bind(this.leaderboardController),
+    );
+
+  
   }
 
   public getRouter(): Router {

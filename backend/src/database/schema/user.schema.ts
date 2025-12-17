@@ -1,5 +1,5 @@
 import { relations } from 'drizzle-orm';
-import { pgTable, varchar, unique, integer } from 'drizzle-orm/pg-core';
+import { pgTable, varchar, unique, integer, index } from 'drizzle-orm/pg-core';
 
 import { commonSchema } from './common.schema';
 
@@ -19,6 +19,14 @@ export const user = pgTable(
   (table) => ({
     username: unique().on(table.username),
     email: unique('users_email_unique').on(table.email),
+
+    leaderboardIdx: index("users_leaderboard_idx").on(
+      table.totalScore,
+      table.gamesWon,
+      table.gamesPlayed
+    ),
+
+    usernameIdx: index("users_username_idx").on(table.username),
     
   })
 );

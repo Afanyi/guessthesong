@@ -3,6 +3,7 @@ import { ENV } from './config/env.config';
 import { HealthController } from './controller/health.controller';
 import { UserController } from './controller/user.controller';
 import { RoomController } from './controller/room.controller';
+import { LeaderboardController } from './controller/leaderboard.controller';
 
 import { Database, db } from './database';        
 import { UserRepository } from './database/repository/user.repository';
@@ -10,6 +11,8 @@ import { RoomRepository } from './database/repository/room.repository';
 
 import { Routes } from './routes/routes';
 import { Server } from './server';
+
+import { seedUsers } from './database/seed';
 
 export const DI = {} as {
   app: App;
@@ -24,12 +27,16 @@ export const DI = {} as {
     health: HealthController;
     user: UserController;
     room: RoomController;
+    leader: LeaderboardController;
   };
 };
 
-export function initializeDependencyInjection() {
+export async function initializeDependencyInjection() {
   // Initialize Database
   DI.db = db;
+
+  // 🌱 RUN SEEDS HERE
+  await seedUsers(DI.db);
 
   // Initialize Repositories
   DI.repositories = {
@@ -42,6 +49,7 @@ export function initializeDependencyInjection() {
     health: new HealthController(),
     user: new UserController(DI.repositories.user),
     room: new RoomController(DI.repositories.room),
+    leader: new LeaderboardController(DI.repositories.user)
   };
 
   // Initialize Routes
@@ -49,6 +57,7 @@ export function initializeDependencyInjection() {
     DI.controllers.health,
     DI.controllers.user,
     DI.controllers.room,
+    DI.controllers.leader,
   );
 
   // Initialize app

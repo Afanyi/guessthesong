@@ -23,11 +23,3 @@ export type JoinRoomRequest = z.infer<typeof JoinRoomRequest>;
 export const JoinRoomResponse = Room;
 export type JoinRoomResponse = z.infer<typeof JoinRoomResponse>;
 
-// GET /leaderboard
-export const LeaderboardResponse = z.array(
-  z.object({
-    playerName: z.string(),
-    gamesPlayed: z.number(),
-  })
-);
-export type LeaderboardResponse = z.infer<typeof LeaderboardResponse>;

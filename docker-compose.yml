@@ -1,41 +1,49 @@
-version: "3.9"
 services:
-    db:
-        image: postgres:16
-        container_name: gts-db
-        env_file:
-            - .env.docker
-        ports:
-            - "5435:5432"
-        volumes:
-            - postgres-data:/var/lib/postgresql/data
+  db:
+    image: postgres:16
+    container_name: gts-db
+    env_file:
+      - .env.docker
+    ports:
+      - "5435:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB -h localhost"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+      start_period: 5s
 
-    backend:
-        build:
-            context: .
-            dockerfile: backend/Dockerfile
-        container_name: gts-backend
-        env_file:
-            - .env.docker
-        ports:
-            - "3000:3000"
-        depends_on:
-            - db
-        command: >
-            sh -c "yarn workspace game-backend db:migrate &&
-                  yarn workspace game-backend dev"
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    container_name: gts-backend
+    env_file:
+      - .env.docker
+    ports:
+      - "3000:3000"
+    depends_on:
+      db:
+        condition: service_healthy
+    command: >
+      sh -c "yarn workspace game-backend db:migrate &&
+             yarn workspace game-backend dev"
+    restart: on-failure
 
-    frontend:
-        build:
-            context: .
-            dockerfile: frontend/Dockerfile
-        container_name: gts-frontend
-        depends_on:
-            - backend
-        env_file:
-            - .env.docker
-        ports:
-            - "5173:5173"
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    container_name: gts-frontend
+    env_file:
+      - .env.docker
+    ports:
+      - "5173:5173"
+    depends_on:
+      backend:
+        condition: service_started
 
 volumes:
-    postgres-data:
+  postgres-data:

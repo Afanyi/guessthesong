@@ -1,7 +1,7 @@
 import type { Database } from "../index";
 import { CreateUser, UpdateUser } from "@guessthesong/dto";
 import { user } from '../schema/user.schema';
-import { eq } from 'drizzle-orm';
+import { eq, desc, sql } from 'drizzle-orm';
 
 export class UserRepository{
     constructor(private readonly database: Database) {}
@@ -60,6 +60,30 @@ export class UserRepository{
       .returning();
 
     return deleted;
+  }
+
+  //Leaderboard
+  async getLeaderboard(limit = 20, offset = 0) {
+    return this.database
+      .select({
+        position: sql<number>`
+          CAST(
+            dense_rank() over (order by ${user.totalScore} desc)
+            AS INTEGER
+          )
+        `.as("position"),
+
+
+        id: user.id,
+        username: user.username,
+        gamesWon: user.gamesWon,
+        gamesPlayed: user.gamesPlayed,
+        totalScore: user.totalScore,
+      })
+      .from(user)
+      .orderBy(desc(user.totalScore))
+      .limit(limit)
+      .offset(offset);
   }
 }
 
