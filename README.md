@@ -50,7 +50,7 @@ yarn install
 docker compose up -d db
 ```
 
-Postgres will be available at `localhost:5435`.
+Postgres will be available at `localhost:5432`.
 
 ### 2.3 Start the app with on command in the root directory
 
@@ -103,7 +103,7 @@ docker compose up --build
 
 -   Frontend: [http://localhost:5173](http://localhost:5173)
 -   Backend: [http://localhost:3000](http://localhost:3000)
--   Postgres: localhost:5435(from host, if needed)
+-   Postgres: localhost:5432(from host, if needed)
 
 ### 3.2 Stop containers
 
