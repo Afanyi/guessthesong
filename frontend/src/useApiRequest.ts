@@ -1,5 +1,4 @@
 import { useCallback } from "react";
-import { toast } from "sonner";
 
 const API_BASE_URL = "http://localhost:3000";
 

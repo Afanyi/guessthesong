@@ -14,7 +14,6 @@ import { Label } from "@/components/ui/label";
 import { Tooltipped } from "./Tooltipped";
 import { JoinRoomRequest, JoinRoomResponse, Room } from "@guessthesong/dto";
 import { useApiRequest, ApiError } from "@/useApiRequest";
-import { toast } from "sonner";
 
 export function JoinRoomDialog({
     isOpen,
