@@ -52,7 +52,13 @@ docker compose up -d db
 
 Postgres will be available at `localhost:5432`.
 
-### 2.3 Start the app with on command in the root directory
+### 2.3 Run database migrations
+
+```bash
+yarn workspace game-backend db:migrate
+```
+
+### 2.4 Start the app with on command in the root directory
 
 -   Start the app with hot reload for all workspaces:
 
@@ -60,26 +66,26 @@ Postgres will be available at `localhost:5432`.
 yarn dev
 ```
 
-#### 2.3.1 Build shared DTO package
+#### 2.4.1 Build shared DTO package
 
 ```bash
 yarn workspace @guessthesong/dto build
 ```
 
-#### 2.3.2 Run database migrations (if needed)
+#### 2.4.2 Run database migrations (if needed)
 
 ```bash
 yarn workspace game-backend db:migrate
 ```
 
-#### 2.3.3 Start backend
+#### 2.4.3 Start backend
 
 ```bash
 yarn workspace game-backend dev
 # backend: http://localhost:3000
 ```
 
-#### 2.3.4 Start frontend
+#### 2.4.4 Start frontend
 
 In another terminal:
 
