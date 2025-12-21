@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import type { ListRoomsResponse, Room } from "@guessthesong/dto";
-import { useApiRequest } from "@/useApiRequest";
+import { useApiRequest } from "@/hooks/useApiRequest";
 import { JoinRoomDialog } from "./JoinRoomDialog";
 import { CreateRoomDialog } from "./CreateRoomDialog";
 

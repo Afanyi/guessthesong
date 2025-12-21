@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Tooltipped } from "./Tooltipped";
 import { CreateRoomRequest, CreateRoomResponse } from "@guessthesong/dto";
-import { useApiRequest } from "@/useApiRequest";
+import { useApiRequest } from "@/hooks/useApiRequest";
 
 export function CreateRoomDialog({
     isOpen,
