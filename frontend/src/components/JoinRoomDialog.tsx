@@ -57,7 +57,7 @@ export function JoinRoomDialog({
                     setPassword("");
                 }
             } else {
-                setError("An unexpected error occurred");
+                return err;
             }
         }
     };
