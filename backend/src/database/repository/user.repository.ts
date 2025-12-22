@@ -1,0 +1,65 @@
+import type { Database } from "../index";
+import { CreateUser, UpdateUser } from "@guessthesong/dto";
+import { user } from '../schema/user.schema';
+import { eq } from 'drizzle-orm';
+
+export class UserRepository{
+    constructor(private readonly database: Database) {}
+
+    async getUserById(id: string) {
+        return this.database.query.user.findFirst({
+        where: (user, { eq }) => eq(user.id, id),
+        });
+    }
+
+  async getUserByEmail(email: string) {
+    return this.database.query.user.findFirst({
+      where: (user, { eq }) => eq(user.email, email),
+    });
+  }
+
+  async getUserIdByUsername(username: string): Promise<string | null> {
+    const result = await this.database.query.user.findFirst({
+      columns: { id: true },
+      where: (user, { eq }) => eq(user.username, username),
+    });
+
+    return result?.id ?? null;
+  }
+
+  async getAllUsers() {
+    return this.database.query.user.findMany();
+  }
+  async createUser(data: CreateUser) {
+    const [created] = await this.database
+      .insert(user)
+      .values(data)
+      .returning({
+        id: user.id,
+        username: user.username,
+        email: user.email,
+      });
+
+    return created; 
+  }
+
+  async updateUser(id: string, data: UpdateUser) {
+    const [updated] = await this.database
+      .update(user)
+      .set(data)              
+      .where(eq(user.id, id)) 
+      .returning();
+
+    return updated;
+  }
+
+  async deleteUser(id: string) {
+    const [deleted] = await this.database
+      .delete(user)
+      .where(eq(user.id, id))
+      .returning();
+
+    return deleted;
+  }
+}
+
