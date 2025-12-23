@@ -1,6 +1,6 @@
 import { listRooms } from "./list-rooms";
 import { createRoom } from "./create-room";
-import { joinRoom } from "./join-room";
+import { joinRoom, JoinRoomError } from "./join-room";
 import { leaderboard } from "./leaderboard";
 import { handleRoomWebsocket } from "../websocket";
 import { ClientMessage, CreateRoomRequest, JoinRoomRequest } from "@guessthesong/dto";
@@ -36,7 +36,7 @@ export function makeRoutes(app: Application) {
         }
     });
 
-    app.post("/room/:id/player", (req, res) => {
+    app.post("/room/:id/player", async (req, res) => {
         let parsed;
         try {
             parsed = JoinRoomRequest.parse(req.body);
@@ -44,7 +44,18 @@ export function makeRoutes(app: Application) {
             res.status(400).json({ error: "Invalid request" });
             return;
         }
-        res.json(joinRoom(parsed, req.params.id));
+
+        try {
+            const result = await joinRoom(parsed, req.params.id);
+            res.json(result);
+        } catch (error) {
+            if (error instanceof JoinRoomError) {
+                res.status(error.statusCode).json({ error: error.message });
+            } else {
+                console.error("Error joining room:", error);
+                res.status(500).json({ error: "Failed to join room" });
+            }
+        }
     });
 
     app.get("/leaderboard", (_req, res) => {

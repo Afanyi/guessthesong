@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Tooltipped } from "./Tooltipped";
 import { JoinRoomRequest, JoinRoomResponse, Room } from "@guessthesong/dto";
-import { useApiRequest } from "@/useApiRequest";
+import { useApiRequest } from "@/hooks/useApiRequest";
 
 export function JoinRoomDialog({
     isOpen,
@@ -26,17 +26,25 @@ export function JoinRoomDialog({
 }) {
     const { apiRequest } = useApiRequest();
     const [playerName, setPlayerName] = useState("");
+    const [password, setPassword] = useState("");
     const [inProgress, setInProgress] = useState(false);
+    const [error, setError] = useState<string>("");
     const navigate = useNavigate();
 
     const whyCantSubmit = [
         playerName.length === 0 && "Please enter a player name",
+        room.password && password.length === 0 && "Please enter the room password",
         inProgress && "Currently joining...",
     ].filter(Boolean);
 
     const submit = async () => {
+        setError("");
+        const payload: JoinRoomRequest = { playerName };
+        if (room.password) {
+            payload.password = password;
+        }
         await apiRequest<JoinRoomRequest, JoinRoomResponse>(`/room/${room.id}/player`, "POST", {
-            payload: { playerName },
+            payload,
             setInProgress,
         });
         navigate(`/room/${room.id}`);
@@ -51,6 +59,12 @@ export function JoinRoomDialog({
                 </DialogHeader>
 
                 <div className="space-y-4">
+                    {error && (
+                        <div className="rounded-md bg-red-50 p-3 text-sm text-red-700 border border-red-200">
+                            {error}
+                        </div>
+                    )}
+
                     <div>
                         <Label htmlFor="playerName">Player Name</Label>
                         <Input
@@ -68,6 +82,25 @@ export function JoinRoomDialog({
                             autoFocus
                         />
                     </div>
+
+                    {room.password && (
+                        <div>
+                            <Label htmlFor="password">Room Password</Label>
+                            <Input
+                                id="password"
+                                type="password"
+                                value={password}
+                                onChange={(e) => setPassword(e.target.value)}
+                                onKeyDown={(e) => {
+                                    if (e.key === "Enter" && whyCantSubmit.length === 0) {
+                                        submit();
+                                    }
+                                }}
+                                placeholder="Enter the room password"
+                                disabled={inProgress}
+                            />
+                        </div>
+                    )}
 
                     <DialogFooter>
                         <Button

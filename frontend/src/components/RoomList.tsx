@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import type { ListRoomsResponse, Room } from "@guessthesong/dto";
-import { useApiRequest } from "@/useApiRequest";
+import { useApiRequest } from "@/hooks/useApiRequest";
 import { JoinRoomDialog } from "./JoinRoomDialog";
 import { CreateRoomDialog } from "./CreateRoomDialog";
 
@@ -42,7 +42,7 @@ export function RoomList() {
                     <thead className="bg-muted text-foreground">
                         <tr>
                             <th className="border border-border p-2 text-left">Room Name</th>
-                            <th className="border border-border p-2 text-center">Players</th>
+                            <th className="border border-border p-2 text-center">Theme</th>
                             <th className="border border-border p-2 text-center">Action</th>
                         </tr>
                     </thead>
