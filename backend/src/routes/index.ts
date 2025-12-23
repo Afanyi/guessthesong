@@ -44,7 +44,7 @@ export function makeRoutes(app: Application) {
             res.status(400).json({ error: "Invalid request" });
             return;
         }
-        
+
         try {
             const result = await joinRoom(parsed, req.params.id);
             res.json(result);

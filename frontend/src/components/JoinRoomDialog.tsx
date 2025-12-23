@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Tooltipped } from "./Tooltipped";
 import { JoinRoomRequest, JoinRoomResponse, Room } from "@guessthesong/dto";
-import { useApiRequest, ApiError } from "@/hooks/useApiRequest";
+import { useApiRequest } from "@/hooks/useApiRequest";
 
 export function JoinRoomDialog({
     isOpen,
@@ -43,23 +43,11 @@ export function JoinRoomDialog({
         if (room.password) {
             payload.password = password;
         }
-        try {
-            await apiRequest<JoinRoomRequest, JoinRoomResponse>(`/room/${room.id}/player`, "POST", {
-                payload,
-                setInProgress,
-            });
-            navigate(`/room/${room.id}`);
-        } catch (err) {
-            if (err instanceof ApiError) {
-                setError(err.message);
-                if (err.statusCode === 401) {
-                    // Password validation error - keep dialog open
-                    setPassword("");
-                }
-            } else {
-                return err;
-            }
-        }
+        await apiRequest<JoinRoomRequest, JoinRoomResponse>(`/room/${room.id}/player`, "POST", {
+            payload,
+            setInProgress,
+        });
+        navigate(`/room/${room.id}`);
     };
 
     return (
@@ -76,7 +64,7 @@ export function JoinRoomDialog({
                             {error}
                         </div>
                     )}
-                    
+
                     <div>
                         <Label htmlFor="playerName">Player Name</Label>
                         <Input
