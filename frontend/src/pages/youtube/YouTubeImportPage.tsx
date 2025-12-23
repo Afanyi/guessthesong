@@ -1,16 +1,16 @@
 import { useRef, useState } from "react";
-import { youtubeLogin, fetchPlaylists, importPlaylists } from "../api/youtubeApi";
+import { youtubeLogin, fetchPlaylists, importPlaylists } from "../../api/youtubeApi";
 
 import type { YoutubePlaylistDto } from "@guessthesong/dto";
-import type { YoutubeImportResult } from "../types/youtube";
+import type { YoutubeImportResult } from "../../types/youtube";
 
-import { YouTubePlaylistList } from "../components/YouTubePlaylistList";
+import { YouTubePlaylistList } from "../../components/YouTubePlaylistList";
 import {
     YouTubeStreamer,
     type YouTubeStreamerHandle,
     type YouTubeStreamerStatus,
-} from "../components/YouTubeStreamer";
-import { StreamingVisualizer } from "../components/StreamingVisualizer";
+} from "../../components/YouTubeStreamer";
+import { StreamingVisualizer } from "../../components/StreamingVisualizer";
 
 import { Button } from "@/components/ui/button";
 
@@ -36,9 +36,7 @@ export default function YouTubeImportPage() {
     const selectedPlaylistId = isExactlyOnePlaylistSelected ? selected[0] : null;
 
     const toggle = (id: string) => {
-        setSelected((prev) =>
-            prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
-        );
+        setSelected((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
     };
 
     const loadPlaylists = async () => {
@@ -119,7 +117,11 @@ export default function YouTubeImportPage() {
             <div className="grid gap-4 md:grid-cols-[1fr_auto] items-start">
                 <StreamingVisualizer
                     isActive={streamStatus.isPlaying}
-                    isPaused={streamStatus.hasTracks && !streamStatus.isPlaying && !streamStatus.isFinished}
+                    isPaused={
+                        streamStatus.hasTracks &&
+                        !streamStatus.isPlaying &&
+                        !streamStatus.isFinished
+                    }
                 />
 
                 <div className="flex flex-col gap-3">

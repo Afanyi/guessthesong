@@ -2,7 +2,7 @@ import axios from "axios";
 import type { YoutubePlaylistDto, YoutubeAudioTrackDto } from "@guessthesong/dto";
 import type { YoutubeImportResult } from "../types/youtube";
 
-const BACKEND_ORIGIN = import.meta.env.VITE_BACKEND_ORIGIN ?? "";
+const BACKEND_ORIGIN = import.meta.env.VITE_API_URL ?? "";
 
 const api = axios.create({
     baseURL: `${BACKEND_ORIGIN}/api/music/youtube`,

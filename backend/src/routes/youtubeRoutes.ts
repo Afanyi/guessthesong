@@ -10,10 +10,7 @@ import {
 } from "../services/youtubeService";
 import { importSongsFromPlaylists } from "../services/youtubeIngestService";
 
-import type {
-    YoutubePlaylistDto,
-    YoutubeAudioTrackDto,
-} from "@guessthesong/dto";
+import type { YoutubePlaylistDto, YoutubeAudioTrackDto } from "@guessthesong/dto";
 
 const router = express.Router();
 
@@ -25,10 +22,10 @@ type SessionRequest = Request & {
     session?: YoutubeSession;
 };
 
-const YOUTUBE_OAUTH_SUCCESS_REDIRECT =
-    process.env.YOUTUBE_OAUTH_SUCCESS_REDIRECT ?? "/";
-const YOUTUBE_OAUTH_ERROR_REDIRECT =
-    process.env.YOUTUBE_OAUTH_ERROR_REDIRECT ?? "/";
+const FRONTEND_ORIGIN = process.env.CORS_ORIGIN || "http://localhost:5173";
+
+const YOUTUBE_OAUTH_SUCCESS_REDIRECT = `${FRONTEND_ORIGIN}/youtube/success`;
+const YOUTUBE_OAUTH_ERROR_REDIRECT = `${FRONTEND_ORIGIN}/youtube/error`;
 
 /**
  * GET /api/music/youtube/login
@@ -54,9 +51,7 @@ router.get("/callback", async (req: SessionRequest, res: Response) => {
     const code = req.query.code as string | undefined;
 
     if (!code) {
-        return res.redirect(
-            `${YOUTUBE_OAUTH_ERROR_REDIRECT}?error=missing_code`,
-        );
+        return res.redirect(`${YOUTUBE_OAUTH_ERROR_REDIRECT}?error=missing_code`);
     }
 
     try {
@@ -65,9 +60,7 @@ router.get("/callback", async (req: SessionRequest, res: Response) => {
         oauth2Client.setCredentials(tokens);
 
         if (!req.session) {
-            return res.redirect(
-                `${YOUTUBE_OAUTH_ERROR_REDIRECT}?error=no_session`,
-            );
+            return res.redirect(`${YOUTUBE_OAUTH_ERROR_REDIRECT}?error=no_session`);
         }
 
         req.session.youtubeTokens = tokens;
@@ -86,14 +79,9 @@ router.get("/callback", async (req: SessionRequest, res: Response) => {
  */
 router.get(
     "/playlists",
-    async (
-        req: SessionRequest,
-        res: Response<YoutubePlaylistDto[] | { message: string }>,
-    ) => {
+    async (req: SessionRequest, res: Response<YoutubePlaylistDto[] | { message: string }>) => {
         if (!req.session?.youtubeTokens) {
-            return res
-                .status(401)
-                .json({ message: "Not authenticated with YouTube" });
+            return res.status(401).json({ message: "Not authenticated with YouTube" });
         }
 
         try {
@@ -107,7 +95,7 @@ router.get(
             console.error("[YouTube] Error fetching playlists:", error);
             res.status(500).json({ message: "Error fetching playlists" });
         }
-    },
+    }
 );
 
 /**
@@ -117,14 +105,9 @@ router.get(
  */
 router.get(
     "/playlist/:id",
-    async (
-        req: SessionRequest,
-        res: Response<YoutubeAudioTrackDto[] | { message: string }>,
-    ) => {
+    async (req: SessionRequest, res: Response<YoutubeAudioTrackDto[] | { message: string }>) => {
         if (!req.session?.youtubeTokens) {
-            return res
-                .status(401)
-                .json({ message: "Not authenticated with YouTube" });
+            return res.status(401).json({ message: "Not authenticated with YouTube" });
         }
 
         const playlistId = req.params.id;
@@ -133,19 +116,14 @@ router.get(
             const oauth2Client = createOAuthClient();
             oauth2Client.setCredentials(req.session.youtubeTokens);
 
-            const tracks = await fetchPlaylistAudioTracks(
-                oauth2Client,
-                playlistId,
-            );
+            const tracks = await fetchPlaylistAudioTracks(oauth2Client, playlistId);
             res.json(tracks);
         } catch (error: unknown) {
             // eslint-disable-next-line no-console
             console.error("[YouTube] Error fetching playlist tracks:", error);
-            res
-                .status(500)
-                .json({ message: "Error fetching playlist tracks" });
+            res.status(500).json({ message: "Error fetching playlist tracks" });
         }
-    },
+    }
 );
 
 /**
@@ -159,17 +137,15 @@ router.post(
         req: SessionRequest,
         res: Response<
             | {
-            importedPlaylists: number;
-            importedSongs: number;
-            skippedDuplicates: number;
-        }
+                  importedPlaylists: number;
+                  importedSongs: number;
+                  skippedDuplicates: number;
+              }
             | { message: string; error?: string }
-        >,
+        >
     ) => {
         if (!req.session?.youtubeTokens) {
-            return res
-                .status(401)
-                .json({ message: "Not authenticated with YouTube" });
+            return res.status(401).json({ message: "Not authenticated with YouTube" });
         }
 
         const playlistIds = req.body?.playlistIds as string[] | undefined;
@@ -184,17 +160,14 @@ router.post(
             const oauth2Client = createOAuthClient();
             oauth2Client.setCredentials(req.session.youtubeTokens);
 
-            const result = await importSongsFromPlaylists(
-                oauth2Client,
-                playlistIds,
-            );
+            const result = await importSongsFromPlaylists(oauth2Client, playlistIds);
 
             res.status(201).json(result);
         } catch (error: unknown) {
             // eslint-disable-next-line no-console
             console.error("[YouTube] Error importing songs:", error);
 
-            let message = "Internal error importing songs from YouTube";
+            const message = "Internal error importing songs from YouTube";
 
             if (error instanceof Error) {
                 return res.status(500).json({
@@ -208,7 +181,7 @@ router.post(
                 error: String(error),
             });
         }
-    },
+    }
 );
 
 export default router;

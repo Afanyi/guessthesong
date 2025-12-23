@@ -8,16 +8,13 @@ import { makeRoutes } from "./routes";
 import youtubeRoutes from "./routes/youtubeRoutes";
 
 const port = process.env.PORT ? Number(process.env.PORT) : 3000;
-const frontendOrigin = process.env.FRONTEND_ORIGIN || "http://localhost:5173";
+const frontendOrigin = process.env.CORS_ORIGIN || "http://localhost:5173";
 const sessionSecret = process.env.SESSION_SECRET || "dev-secret";
 
 const app = express() as unknown as Application;
 expressWs(app);
 
-const allowedOrigins = [
-    process.env.FRONTEND_ORIGIN || "http://localhost:5173",
-
-];
+const allowedOrigins = [process.env.CORS_ORIGIN || "http://localhost:5173"];
 
 // CORS: allow frontend + cookies
 app.use(

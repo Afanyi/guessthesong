@@ -1,38 +1,36 @@
-import { google } from 'googleapis';
-import type { OAuth2Client } from 'google-auth-library';
+import { google } from "googleapis";
+import type { OAuth2Client } from "google-auth-library";
 import {
     YoutubePlaylistSchema,
     YoutubeAudioTrackSchema,
     type YoutubePlaylistDto,
     type YoutubeAudioTrackDto,
-} from '@guessthesong/dto';
+} from "@guessthesong/dto";
 
 const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID;
 const GOOGLE_CLIENT_SECRET = process.env.GOOGLE_CLIENT_SECRET;
-const GOOGLE_REDIRECT_URI = process.env.GOOGLE_REDIRECT_URI;
+const GOOGLE_REDIRECT_URI = `${
+    process.env.API_BASE_URL ?? "http://localhost:3000/api"
+}/music/youtube/callback`;
 
 if (!GOOGLE_CLIENT_ID || !GOOGLE_CLIENT_SECRET || !GOOGLE_REDIRECT_URI) {
     // eslint-disable-next-line no-console
     console.warn(
-        '[youtubeService] Missing Google OAuth env vars. ' +
-        'GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET / GOOGLE_REDIRECT_URI must be set.',
+        "[youtubeService] Missing Google OAuth env vars. " +
+            "GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET / GOOGLE_REDIRECT_URI must be set."
     );
 }
 
 export function createOAuthClient(): OAuth2Client {
-    return new google.auth.OAuth2(
-        GOOGLE_CLIENT_ID,
-        GOOGLE_CLIENT_SECRET,
-        GOOGLE_REDIRECT_URI,
-    );
+    return new google.auth.OAuth2(GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GOOGLE_REDIRECT_URI);
 }
 
 /** Fetch playlists of the authenticated user. */
 export async function fetchUserPlaylists(
-    oauth2Client: OAuth2Client,
+    oauth2Client: OAuth2Client
 ): Promise<YoutubePlaylistDto[]> {
     const youtube = google.youtube({
-        version: 'v3',
+        version: "v3",
         auth: oauth2Client,
     });
 
@@ -41,7 +39,7 @@ export async function fetchUserPlaylists(
 
     do {
         const res = await youtube.playlists.list({
-            part: ['id', 'snippet', 'contentDetails'],
+            part: ["id", "snippet", "contentDetails"],
             mine: true,
             maxResults: 50,
             pageToken: nextPageToken,
@@ -57,13 +55,11 @@ export async function fetchUserPlaylists(
             if (!playlistId || !snippet) continue;
 
             const thumb =
-                snippet.thumbnails?.medium?.url ??
-                snippet.thumbnails?.default?.url ??
-                null;
+                snippet.thumbnails?.medium?.url ?? snippet.thumbnails?.default?.url ?? null;
 
             const dto = YoutubePlaylistSchema.parse({
                 id: playlistId,
-                title: snippet.title ?? '(no title)',
+                title: snippet.title ?? "(no title)",
                 thumbnailUrl: thumb,
                 itemCount: contentDetails?.itemCount ?? 0,
             });
@@ -80,10 +76,10 @@ export async function fetchUserPlaylists(
 /** Fetch tracks (videos) from a specific playlist. */
 export async function fetchPlaylistAudioTracks(
     oauth2Client: OAuth2Client,
-    playlistId: string,
+    playlistId: string
 ): Promise<YoutubeAudioTrackDto[]> {
     const youtube = google.youtube({
-        version: 'v3',
+        version: "v3",
         auth: oauth2Client,
     });
 
@@ -92,7 +88,7 @@ export async function fetchPlaylistAudioTracks(
 
     do {
         const res = await youtube.playlistItems.list({
-            part: ['snippet', 'contentDetails'],
+            part: ["snippet", "contentDetails"],
             playlistId,
             maxResults: 50,
             pageToken: nextPageToken,
@@ -110,8 +106,8 @@ export async function fetchPlaylistAudioTracks(
             const dto = YoutubeAudioTrackSchema.parse({
                 id: videoId,
                 videoId,
-                title: snippet.title ?? '(no title)',
-                channelTitle: snippet.channelTitle ?? '',
+                title: snippet.title ?? "(no title)",
+                channelTitle: snippet.channelTitle ?? "",
                 audioUrl: `https://www.youtube.com/watch?v=${videoId}`,
             });
 
