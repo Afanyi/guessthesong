@@ -10,7 +10,7 @@ export const YoutubePlaylistSchema = z.object({
     /** Human-readable playlist title */
     title: z.string(),
     /** Thumbnail URL (medium/default) or null if none */
-    thumbnailUrl: z.string().url().nullable(),
+    thumbnailUrl: z.url().nullable(),
     /** Number of items in the playlist */
     itemCount: z.number().int().nonnegative(),
 });
@@ -29,7 +29,7 @@ export const YoutubeAudioTrackSchema = z.object({
     /** Channel / artist name */
     channelTitle: z.string(),
     /** URL to play on YouTube (e.g. https://www.youtube.com/watch?v=videoId) */
-    audioUrl: z.string().url(),
+    audioUrl: z.url(),
 });
 
 /**
@@ -52,6 +52,4 @@ export const StartYoutubeGameResponseSchema = z.object({
 
 export type YoutubePlaylistDto = z.infer<typeof YoutubePlaylistSchema>;
 export type YoutubeAudioTrackDto = z.infer<typeof YoutubeAudioTrackSchema>;
-export type StartYoutubeGameResponseDto = z.infer<
-    typeof StartYoutubeGameResponseSchema
->;
+export type StartYoutubeGameResponseDto = z.infer<typeof StartYoutubeGameResponseSchema>;
