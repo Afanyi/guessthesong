@@ -27,7 +27,8 @@
     // https://ui.shadcn.com/docs/installation/vite
     "baseUrl": ".",
     "paths": {
-      "@/*": ["./src/*"]
+      "@/*": ["./src/*"],
+      "@guessthesong/dto": ["../dto/src"]
     }
   },
   "include": ["src"]

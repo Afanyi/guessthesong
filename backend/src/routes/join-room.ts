@@ -1,7 +1,9 @@
-import { JoinRoomRequest, Room } from "@guessthesong/dto";
+import { JoinRoomRequest, JoinRoomResponse } from "@guessthesong/dto";
 import { db } from "../database";
 import { room } from "../database/schema/rooms.schema";
 import { eq } from "drizzle-orm";
+import jws from "jws";
+import { ROOMS } from "src/gameplay/room-flow";
 
 export class JoinRoomError extends Error {
     constructor(message: string, public statusCode: number = 400) {
@@ -10,9 +12,13 @@ export class JoinRoomError extends Error {
     }
 }
 
-export async function joinRoom(request: JoinRoomRequest, roomId: string): Promise<Room> {
-    console.log(`Player joining room ${roomId}:`, request);
+// TODO: put into env variable
+export const SERVER_SECRET = "your mom";
 
+export async function joinRoom(
+    request: JoinRoomRequest,
+    roomId: string
+): Promise<JoinRoomResponse> {
     // Fetch room from database
     const dbRoom = await db.select().from(room).where(eq(room.id, roomId)).limit(1);
 
@@ -36,13 +42,13 @@ export async function joinRoom(request: JoinRoomRequest, roomId: string): Promis
         }
     }
 
+    ROOMS[roomId]?.addPlayer(request.playerName, request.avatarEmoji);
+
     return {
-        id: roomData.id,
-        name: roomData.name,
-        players: [request.playerName],
-        theme: "default",
-        password: roomData.pin?.toString() || null,
-        numberOfRounds: roomData.roundCount,
-        roundTime: 60,
+        wsToken: jws.sign({
+            header: { alg: "HS256" },
+            payload: JSON.stringify(request),
+            secret: SERVER_SECRET,
+        }),
     };
 }

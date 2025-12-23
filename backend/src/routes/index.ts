@@ -2,9 +2,9 @@ import { listRooms } from "./list-rooms";
 import { createRoom } from "./create-room";
 import { joinRoom, JoinRoomError } from "./join-room";
 import { leaderboard } from "./leaderboard";
-import { handleRoomWebsocket } from "../websocket";
-import { ClientMessage, CreateRoomRequest, JoinRoomRequest } from "@guessthesong/dto";
+import { CreateRoomRequest, JoinRoomRequest } from "@guessthesong/dto";
 import { Application } from "express-ws";
+import { acceptConnection } from "./join-room-ws";
 
 export function makeRoutes(app: Application) {
     app.get("/room", async (_req, res) => {
@@ -40,8 +40,11 @@ export function makeRoutes(app: Application) {
         let parsed;
         try {
             parsed = JoinRoomRequest.parse(req.body);
-        } catch {
-            res.status(400).json({ error: "Invalid request" });
+        } catch (e) {
+            res.status(400).json({
+                error: "Invalid request",
+                details: e,
+            });
             return;
         }
 
@@ -63,18 +66,6 @@ export function makeRoutes(app: Application) {
     });
 
     app.ws("/room/:id/ws", (ws, req) => {
-        const roomId = req.params.id;
-        const callback = handleRoomWebsocket(async (msg) => {
-            await new Promise<void>((resolve, reject) => {
-                ws.send(JSON.stringify(msg), (err) => (err ? reject(err) : resolve()));
-            });
-        }, roomId);
-        ws.onmessage = (data) => {
-            try {
-                callback(ClientMessage.parse(JSON.parse(data.data.toString())));
-            } catch (error) {
-                console.error(`Invalid message from room ${roomId}:`, error);
-            }
-        };
+        acceptConnection(ws, req.params.id, req.query.token);
     });
 }

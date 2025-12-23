@@ -19,11 +19,13 @@
     "license": "ISC",
     "dependencies": {
         "@guessthesong/dto": "0.1.0",
+        "@types/jws": "^3.2.11",
         "cors": "^2.8.5",
         "dotenv": "^17.2.3",
         "drizzle-orm": "^0.44.7",
         "express": "^5.1.0",
         "express-ws": "^5.0.2",
+        "jws": "^4.0.1",
         "pg": "^8.16.3",
         "ws": "^8.18.3",
         "zod": "^4.1.12"

@@ -54,7 +54,7 @@ export function RoomList() {
                             >
                                 <td className="border border-border p-2">{room.name}</td>
                                 <td className="border border-border p-2 text-center">
-                                    {room.theme}
+                                    {room.playlistName}
                                 </td>
                                 <td className="border border-border p-2 text-center">
                                     <button
@@ -76,11 +76,12 @@ export function RoomList() {
                     selectedRoom ?? {
                         id: "",
                         name: "",
-                        theme: "",
+                        playlistName: "",
                         password: null,
                         numberOfRounds: 0,
                         roundTime: 0,
                         players: [],
+                        ownerPlayerName: "",
                     }
                 }
                 requestClose={() => setSelectedRoom(null)}

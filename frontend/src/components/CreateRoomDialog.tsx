@@ -10,8 +10,16 @@ import {
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from "@/components/ui/select";
 import { Tooltipped } from "./Tooltipped";
 import { CreateRoomRequest, CreateRoomResponse } from "@guessthesong/dto";
+import { PLAYLISTS } from "@guessthesong/dto";
 import { useApiRequest } from "@/hooks/useApiRequest";
 
 export function CreateRoomDialog({
@@ -25,7 +33,7 @@ export function CreateRoomDialog({
 }) {
     const { apiRequest } = useApiRequest();
     const [name, setName] = useState("");
-    const [theme, setTheme] = useState("");
+    const [playlistName, setPlaylistName] = useState("");
     const [password, setPassword] = useState<string | null>(null);
     const [numberOfRounds, setNumberOfRounds] = useState(5);
     const [roundTime, setRoundTime] = useState(30);
@@ -33,7 +41,7 @@ export function CreateRoomDialog({
 
     const whyCantSubmit = [
         name.length === 0 && "Room name is required",
-        theme.length === 0 && "Theme is required",
+        playlistName.length === 0 && "Playlist is required",
         numberOfRounds <= 0 && "Number of rounds must be > 0",
         roundTime <= 0 && "Round time must be > 0",
         inProgress && "Currently creating...",
@@ -42,10 +50,11 @@ export function CreateRoomDialog({
     const submit = async () => {
         const payload: CreateRoomRequest = {
             name,
-            theme,
-            password: password ?? null,
+            playlistName,
+            password: password ?? undefined,
             numberOfRounds,
             roundTime,
+            ownerPlayerName: "TODO",
         };
         const room = await apiRequest<CreateRoomRequest, CreateRoomResponse>("/room", "POST", {
             payload,
@@ -83,15 +92,23 @@ export function CreateRoomDialog({
                     </div>
 
                     <div>
-                        <Label htmlFor="theme">Theme</Label>
-                        <Input
-                            id="theme"
-                            type="text"
-                            value={theme}
-                            onChange={(e) => setTheme(e.target.value)}
-                            placeholder="e.g., 2000s Pop"
+                        <Label htmlFor="playlistName">Playlist</Label>
+                        <Select
+                            value={playlistName}
+                            onValueChange={setPlaylistName}
                             disabled={inProgress}
-                        />
+                        >
+                            <SelectTrigger id="playlistName">
+                                <SelectValue placeholder="Select a playlist" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                {PLAYLISTS.map((playlist) => (
+                                    <SelectItem key={playlist.name} value={playlist.name}>
+                                        {playlist.name}
+                                    </SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
                     </div>
 
                     <div>
