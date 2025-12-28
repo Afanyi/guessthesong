@@ -14,11 +14,8 @@
         "declarationMap": true,
         "sourceMap": true,
         "moduleResolution": "node",
-        "baseUrl": ".",
-        "paths": {
-            "@guessthesong/dto": ["../dto/src"]
-        }
+        "baseUrl": "."
     },
-    "include": ["src", "../dto/src/playlists.ts"],
+    "include": ["src"],
     "exclude": ["node_modules", "dist"]
 }

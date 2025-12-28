@@ -8,6 +8,13 @@
       "when": 1764710130157,
       "tag": "0000_stale_serpent_society",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1766915642080,
+      "tag": "0001_complete_hitman",
+      "breakpoints": true
     }
   ]
 }

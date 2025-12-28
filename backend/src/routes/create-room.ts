@@ -1,10 +1,11 @@
+import { eq } from "drizzle-orm";
+
 import { CreateRoomRequest } from "@guessthesong/dto";
 import { Room } from "@guessthesong/dto";
+import { RoomFlow, ROOMS } from "../gameplay/room-flow";
 import { db } from "../database";
 import { room } from "../database/schema/rooms.schema";
 import { user } from "../database/schema/user.schema";
-import { eq } from "drizzle-orm";
-import { RoomFlow, ROOMS } from "../gameplay/room-flow";
 
 function generateRoomCode(): number {
     return Math.floor(100000 + Math.random() * 900000);
@@ -42,6 +43,7 @@ export async function createRoom(request: CreateRoomRequest, hostUserId: string)
             pin: request.password ? parseInt(request.password) : null,
             roomStatus: "open",
             roundCount: request.numberOfRounds,
+            playlistName: request.playlistName,
         })
         .returning();
 
@@ -53,9 +55,10 @@ export async function createRoom(request: CreateRoomRequest, hostUserId: string)
         id: newRoom.id,
         name: newRoom.name,
         players: [],
-        theme: request.theme,
         password: newRoom.pin?.toString() || null,
         numberOfRounds: newRoom.roundCount,
         roundTime: request.roundTime,
+        ownerPlayerName: request.ownerPlayerName, // FIXME: add and set ownerPlayerName properly in database entry
+        playlistName: newRoom.playlistName,
     };
 }
