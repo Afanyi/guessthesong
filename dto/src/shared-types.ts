@@ -2,7 +2,7 @@ import { z } from "zod";
 
 export const RoomSpec = z.object({
     name: z.string(),
-    password: z.string().optional(),
+    password: z.string().nullable().optional(),
     numberOfRounds: z.number(),
     roundTime: z.number(),
     ownerPlayerName: z.string(),
