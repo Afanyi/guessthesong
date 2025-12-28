@@ -52,8 +52,10 @@ export function RoomGameplay({
                         autoplay: true,
                         loop: true,
                         onload: () => console.log("Audio loaded successfully"),
-                        onloaderror: (id, error) => console.error("Audio load error:", error),
-                        onplayerror: (id, error) => console.error("Audio play error:", error),
+                        onloaderror: (id, error) =>
+                            console.error("Audio load error:", { id, error }),
+                        onplayerror: (id, error) =>
+                            console.error("Audio play error:", { id, error }),
                     });
                 },
                 stopTimerAndMusic: () => {
