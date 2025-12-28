@@ -20,6 +20,7 @@ CREATE TABLE "room" (
 	"pin" integer,
 	"room_status" "room_status" DEFAULT 'open' NOT NULL,
 	"round_count" integer DEFAULT 10 NOT NULL,
+	"playlist_name" varchar(256) DEFAULT 'christmas' NOT NULL,
 	CONSTRAINT "room_roomCode_unique" UNIQUE("room_code")
 );
 --> statement-breakpoint

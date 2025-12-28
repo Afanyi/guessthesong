@@ -14,6 +14,7 @@ import { Label } from "@/components/ui/label";
 import { Tooltipped } from "./Tooltipped";
 import { JoinRoomRequest, JoinRoomResponse, Room } from "@guessthesong/dto";
 import { useApiRequest } from "@/hooks/useApiRequest";
+import type { RoomJoinLocationState } from "@/pages/Room";
 
 export function JoinRoomDialog({
     isOpen,
@@ -28,7 +29,6 @@ export function JoinRoomDialog({
     const [playerName, setPlayerName] = useState("");
     const [password, setPassword] = useState("");
     const [inProgress, setInProgress] = useState(false);
-    const [error, setError] = useState<string>("");
     const navigate = useNavigate();
 
     const whyCantSubmit = [
@@ -38,16 +38,21 @@ export function JoinRoomDialog({
     ].filter(Boolean);
 
     const submit = async () => {
-        setError("");
-        const payload: JoinRoomRequest = { playerName };
-        if (room.password) {
-            payload.password = password;
-        }
-        await apiRequest<JoinRoomRequest, JoinRoomResponse>(`/room/${room.id}/player`, "POST", {
-            payload,
-            setInProgress,
+        const { wsToken } = await apiRequest<JoinRoomRequest, JoinRoomResponse>(
+            `/room/${room.id}/player`,
+            "POST",
+            {
+                payload: {
+                    playerName,
+                    avatarEmoji: "🎉", // TODO: create emoji picker
+                    password: room.password ? password : undefined,
+                },
+                setInProgress,
+            }
+        );
+        navigate(`/room/${room.id}`, {
+            state: { wsToken } satisfies RoomJoinLocationState,
         });
-        navigate(`/room/${room.id}`);
     };
 
     return (
@@ -59,12 +64,6 @@ export function JoinRoomDialog({
                 </DialogHeader>
 
                 <div className="space-y-4">
-                    {error && (
-                        <div className="rounded-md bg-red-50 p-3 text-sm text-red-700 border border-red-200">
-                            {error}
-                        </div>
-                    )}
-
                     <div>
                         <Label htmlFor="playerName">Player Name</Label>
                         <Input

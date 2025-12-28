@@ -1,0 +1,1 @@
+ALTER TABLE "room" ADD COLUMN "playlist_name" varchar(256) DEFAULT 'placeholder' NOT NULL;

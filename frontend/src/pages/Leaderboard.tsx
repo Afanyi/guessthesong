@@ -1,3 +1,3 @@
 export function Leaderboard() {
-  return <>(Leaderboard data here)</>;
+    return <>(Leaderboard data here)</>;
 }
