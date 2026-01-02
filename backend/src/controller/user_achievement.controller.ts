@@ -28,7 +28,6 @@ export class UserAchievementController {
   async createUserAchievement(req: Request, res: Response): Promise<void> {
     const payload = createUserAchievementSchema.parse(req.body);
 
-    // optional: prevent duplicates (same style as room existence checks)
     const existing = await this.userAchievementRepository.getUserAchievement(
       payload.userId,
       payload.achievementId,
@@ -54,6 +53,6 @@ export class UserAchievementController {
     }
 
     await this.userAchievementRepository.deleteUserAchievement(userId, achievementId);
-    res.status(204).send({});
+    res.sendStatus(204);
   }
 }

@@ -43,13 +43,13 @@ export async function updateUser(id: string, input: UpdateUser) {
   const dto = updateUserSchema.parse(input);
 
   const res = await fetch(`/api/users/${id}`, {
-    method: "PUT", // ✅ was PATCH
+    method: "PUT",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(dto),
   });
 
   if (!res.ok) throw new Error("Failed to update user");
-  return userWrappedSchema.parse(await res.json()).user; // ✅ unwrap correctly
+  return userWrappedSchema.parse(await res.json()).user; 
 }
 
 export async function deleteUser(id: string) {

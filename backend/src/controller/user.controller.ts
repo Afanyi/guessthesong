@@ -54,15 +54,11 @@ export class UserController{
         return;
     }
 
-    // ✅ defaults:
     const avatarStyle = validateUser.avatarStyle ?? "adventurer";
 
-    // Option A (simple): use username as seed (stable unless username changes)
     const avatarSeed = validateUser.avatarSeed ?? validateUser.username;
 
-    // Option B (best stability): use something permanent like the user id
-    // (but you don't have id yet here unless you generate it yourself)
-
+   
     const createdUser = await this.userRepository.createUser({
         ...validateUser,
         avatarStyle,
@@ -92,7 +88,8 @@ export class UserController{
         ...(avatarSeed ? { avatarSeed } : {}),
         } as any);
 
-        res.send(updatedUser);
+        res.status(200).send({ user: updatedUser });
+
 
     }
 
@@ -117,6 +114,6 @@ export class UserController{
         await this.userRepository.deleteUser(
         validatedId,
         );
-        res.status(204).send({});
+        res.sendStatus(204);
     }
 }
