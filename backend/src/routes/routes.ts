@@ -1,10 +1,16 @@
-// backend/src/routes/routes.ts
 import { Router } from 'express';
 
 import { HealthController } from '../controller/health.controller';
 import { UserController } from '../controller/user.controller';
 import { RoomController } from '../controller/room.controller';
 import { LeaderboardController } from '../controller/leaderboard.controller';
+import { AchievementController } from '../controller/achievement.controller';
+import { UserAchievementController } from '../controller/user_achievement.controller';
+import { SongsController } from '../controller/songs.controller';
+import { GuessController } from '../controller/guesses.controller';
+import { RoundController } from '../controller/round.controller';
+import { ParticipantController } from '../controller/room_players.controller';
+
 export class Routes {
   private router: Router;
 
@@ -13,6 +19,12 @@ export class Routes {
     private readonly userController: UserController,
     private readonly roomController: RoomController,
     private readonly leaderboardController: LeaderboardController,
+    private readonly achievementController: AchievementController,
+    private readonly userAchievementController: UserAchievementController,
+    private readonly songsController: SongsController,
+    private readonly guessController: GuessController,
+    private readonly roundController: RoundController,
+    private readonly participantController: ParticipantController,
   ) {
     this.router = Router();
     this.initializeRoutes();
@@ -76,7 +88,143 @@ export class Routes {
       this.leaderboardController.getLeaderboard.bind(this.leaderboardController),
     );
 
-  
+    // Achievement Routes
+    this.router.get(
+      '/achievements',
+      this.achievementController.getAchievements.bind(this.achievementController),
+    );
+
+    this.router.get(
+      '/achievements/:id',
+      this.achievementController.getAchievementById.bind(this.achievementController),
+    );
+
+    this.router.post(
+      '/achievements',
+      this.achievementController.createAchievement.bind(this.achievementController),
+    );
+
+    this.router.put(
+      '/achievements/:id',
+      this.achievementController.updateAchievement.bind(this.achievementController),
+    );
+
+    this.router.delete(
+      '/achievements/:id',
+      this.achievementController.deleteAchievement.bind(this.achievementController),
+    );
+
+    // UserAchievement Routes
+    this.router.get(
+      '/users/:userId/achievements',
+      this.userAchievementController.getAchievementsForUser.bind(this.userAchievementController),
+    );
+
+    this.router.post(
+      '/user-achievements',
+      this.userAchievementController.createUserAchievement.bind(this.userAchievementController),
+    );
+
+    this.router.delete(
+      '/users/:userId/achievements/:achievementId',
+      this.userAchievementController.deleteUserAchievement.bind(this.userAchievementController),
+    );
+    // Songs Routes
+    this.router.post(
+      '/songs',
+      this.songsController.createSong.bind(this.songsController),
+    );
+
+    this.router.get(
+      '/songs/:id',
+      this.songsController.getSongById.bind(this.songsController),
+    );
+
+    // GET /rooms/:roomId/songs/random?category=Pop
+    this.router.get(
+      '/rooms/:roomId/songs/random',
+      this.songsController.getRandomUnusedSongForRoom.bind(this.songsController),
+    );
+    // Guess Routes
+    this.router.post(
+      '/guesses',
+      this.guessController.createGuess.bind(this.guessController),
+    );
+
+    this.router.get(
+      '/rounds/:roundId/guesses',
+      this.guessController.getGuessesByRound.bind(this.guessController),
+    );
+
+    this.router.get(
+      '/rounds/:roundId/guesses/:userId',
+      this.guessController.getGuessByRoundUser.bind(this.guessController),
+    );
+
+    this.router.get(
+      '/guesses/:id',
+      this.guessController.getGuessById.bind(this.guessController),
+    );
+
+    this.router.patch(
+      '/guesses/:id',
+      this.guessController.updateGuess.bind(this.guessController),
+    );
+
+    this.router.delete(
+      '/guesses/:id',
+      this.guessController.deleteGuess.bind(this.guessController),
+    );
+
+    this.router.delete(
+      '/rounds/:roundId/guesses/:userId',
+      this.guessController.deleteGuessByRoundUser.bind(this.guessController),
+    );
+
+    // Round Routes
+    this.router.post(
+      '/rounds',
+      this.roundController.createRound.bind(this.roundController),
+    );
+
+    // GET /round/:id
+    this.router.get(
+      '/round/:id',
+      this.roundController.getRoundById.bind(this.roundController),
+    );
+
+    // GET /rounds/:id/room  (id = roomId)
+    this.router.get(
+      '/rounds/:id/room',
+      this.roundController.getRoundsOfRoomId.bind(this.roundController),
+    );
+
+    // Participant Routes
+    this.router.post(
+      '/participants',
+      this.participantController.createParticipant.bind(this.participantController),
+    );
+
+    this.router.get(
+      '/rooms/:roomId/participants',
+      this.participantController.getParticipantsByRoom.bind(this.participantController),
+    );
+
+    this.router.get(
+      '/rooms/:roomId/participants/:userId',
+      this.participantController.getParticipant.bind(this.participantController),
+    );
+
+    this.router.patch(
+      '/rooms/:roomId/participants/:userId',
+      this.participantController.updateParticipant.bind(this.participantController),
+    );
+
+    this.router.delete(
+      '/rooms/:roomId/participants/:userId',
+      this.participantController.deleteParticipant.bind(this.participantController),
+    );
+
   }
 
   public getRouter(): Router {

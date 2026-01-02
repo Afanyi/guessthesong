@@ -7,6 +7,15 @@ const roomStatusEnum = z.enum([
   'preparing',
 ]);
 
+export const categoryEnum = z.enum([
+  'Pop',
+  'Hip-Hop',
+  'Rock',
+  'R&B',
+  'Country',
+  'German',
+]);
+
 export const selectRoomSchema = z.object({
   id: z.string(),                         
   hostUserId: z.string(),
@@ -15,6 +24,7 @@ export const selectRoomSchema = z.object({
   pin: z.number().int().max(9999).optional(), 
   roomStatus: roomStatusEnum,
   roundCount: z.number().int(),
+  category: categoryEnum,
   createdAt: z.string().optional(),
   updatedAt: z.string().optional(),
 });
@@ -26,6 +36,7 @@ export const createRoomSchema = z.object({
   pin: z.number().int().max(9999),
   roomStatus: roomStatusEnum.default('open'),
   roundCount: z.number().int().default(10),
+  category: categoryEnum,
 
   createdAt: z.string().optional(),
   updatedAt: z.string().optional(),
@@ -34,6 +45,7 @@ export const createRoomSchema = z.object({
 export const updateRoomSchema = z.object({                
   name: z.string().min(3).max(128).optional(),
   roomStatus: roomStatusEnum.optional(),
+  category: categoryEnum.optional(),
   roundCount: z.number().int().optional(),
 });
 

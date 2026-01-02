@@ -2,6 +2,7 @@ import { relations } from 'drizzle-orm';
 import { pgTable, varchar, unique, integer, index } from 'drizzle-orm/pg-core';
 
 import { commonSchema } from './common.schema';
+import { userAchievement } from './user_achievement.schema';
 
 export const user = pgTable(
   'users',
@@ -32,4 +33,5 @@ export const user = pgTable(
 );
 
 export const userRelations = relations(user, ({ many }) => ({
+  achievements: many(userAchievement),
 }));

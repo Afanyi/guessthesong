@@ -1,4 +1,3 @@
-// backend/src/controller/room.controller.ts
 import { Request, Response } from 'express';
 import { z } from 'zod';
 

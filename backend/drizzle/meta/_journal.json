@@ -8,6 +8,20 @@
       "when": 1764710130157,
       "tag": "0000_stale_serpent_society",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1766701906746,
+      "tag": "0001_lonely_toad",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1766705632947,
+      "tag": "0002_lean_speed_demon",
+      "breakpoints": true
     }
   ]
 }

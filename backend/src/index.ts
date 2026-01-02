@@ -17,10 +17,10 @@ app.use(express.json());
 makeRoutes(app);
 
 async function start() {
-  // ✅ wait for DI (and seeding) to finish
+  // wait for DI (and seeding) to finish
   await initializeDependencyInjection();
 
-  // ✅ now DI.routes is defined
+  // now DI.routes is defined
   app.use("/api", DI.routes.getRouter());
 
   app.get("/", (_req, res) => {

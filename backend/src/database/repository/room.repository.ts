@@ -1,4 +1,3 @@
-// backend/src/database/repository/room.repository.ts
 import type { Database } from '../index';
 import { eq, and } from 'drizzle-orm';
 
@@ -55,6 +54,7 @@ export class RoomRepository {
         pin: data.pin ?? null,
         roomStatus: data.roomStatus,
         roundCount: data.roundCount,
+        category: data.category,
       })
       .returning({
         id: room.id,

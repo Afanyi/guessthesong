@@ -11,7 +11,14 @@ export const statusEnum = pgEnum('room_status', [
   'running',
   'preparing',
 ]);
-
+export const categoryEnum = pgEnum('room_category', [
+  'Pop',
+  'Hip-Hop',
+  'Rock',
+  'R&B',
+  'Country',
+  'German',
+]);
 export const room = pgTable(
   "room",
   {
@@ -26,7 +33,7 @@ export const room = pgTable(
     pin: integer(),
     roomStatus: statusEnum().notNull().default('open'),
     roundCount: integer("round_count").notNull().default(10),
-
+    category: categoryEnum().notNull(),
   },
   (table) => ({
     unq_room_code: unique().on(table.roomCode),
