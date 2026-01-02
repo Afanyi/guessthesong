@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import {
-  leaderboardResponseSchema,
   type LeaderboardEntry,
 } from "@guessthesong/dto";
 import { UserAchievementsModal } from "./UserAchievements";

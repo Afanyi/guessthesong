@@ -1,4 +1,4 @@
-import { CreateRoomRequest } from "@guessthesong/dto";
+import { CreateRoom } from "@guessthesong/dto";
 import { Room } from "@guessthesong/dto";
 import { db } from "../database";
 import { room } from "../database/schema/rooms.schema";
@@ -23,7 +23,7 @@ async function ensureTestUserExists(userId: string): Promise<void> {
     }
 }
 
-export async function createRoom(request: CreateRoomRequest, hostUserId: string): Promise<Room> {
+export async function createRoom(request: CreateRoom, hostUserId: string): Promise<Room> {
     console.log("Creating room: ", request);
     
     // Ensure test user exists (for development purposes)
@@ -33,23 +33,24 @@ export async function createRoom(request: CreateRoomRequest, hostUserId: string)
     
     // Save room to database
     const [newRoom] = await db.insert(room).values({
-        hostUserId: hostUserId,
-        name: request.name,
-        roomCode: roomCode,
-        pin: request.password ? parseInt(request.password) : null,
-        roomStatus: 'open',
-        roundCount: request.numberOfRounds,
+    hostUserId,
+    name: request.name,
+    roomCode,
+    pin: request.pin, 
+    roomStatus: "open",
+    roundCount: request.roundCount,
+    category: request.category as any, 
     }).returning();
-    
+
     console.log("Room created in database: ", newRoom);
     
     return {
         id: newRoom.id,
         name: newRoom.name,
         players: [],
-        theme: request.theme,
+        theme: request.category,
         password: newRoom.pin?.toString() || null,
         numberOfRounds: newRoom.roundCount,
-        roundTime: request.roundTime,
+        roundTime: request.roomCode,  //needs to change
     };
 }

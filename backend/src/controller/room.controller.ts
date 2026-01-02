@@ -27,7 +27,6 @@ export class RoomController {
   async getRooms(_req: Request, res: Response): Promise<void> {
     const rooms = await this.roomRepository.getAllRooms();
 
-    // ✅ convert pin null -> undefined so JSON omits it
     const normalizedRooms = rooms.map((r: any) => ({
       ...r,
       pin: r.pin ?? undefined,
@@ -46,7 +45,6 @@ export class RoomController {
       return;
     }
 
-    // ✅ convert pin null -> undefined so JSON omits it
     res.status(200).send({
       room: {
         ...room,
@@ -69,7 +67,7 @@ export class RoomController {
 
     const updatedRoom = await this.roomRepository.updateRoom(
       roomId,
-      existingRoom.hostUserId, // for now, no req.user so we reuse hostUserId
+      existingRoom.hostUserId, 
       dto,
     );
 

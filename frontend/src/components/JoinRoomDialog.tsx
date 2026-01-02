@@ -82,6 +82,8 @@ export function JoinRoomDialog({
 
           <div>
             <Label htmlFor="username">Username</Label>
+            {resolvedUserId && <div className="text-xs text-muted-foreground">{resolvedUserId}</div>}
+
             <Input
               id="username"
               type="text"

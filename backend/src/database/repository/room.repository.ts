@@ -51,7 +51,7 @@ export class RoomRepository {
         hostUserId: data.hostUserId,
         name: data.name,
         roomCode: data.roomCode,
-        pin: data.pin, // ✅ no null
+        pin: data.pin, 
         roomStatus: data.roomStatus,
         roundCount: data.roundCount,
         category: data.category,
