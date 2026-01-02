@@ -30,7 +30,7 @@ export const room = pgTable(
     name: varchar("name", { length: 128 }).notNull(),
 
     roomCode: integer().notNull(),
-    pin: integer(),
+    pin: integer().notNull(),
     roomStatus: statusEnum().notNull().default('open'),
     roundCount: integer("round_count").notNull().default(10),
     category: categoryEnum().notNull(),

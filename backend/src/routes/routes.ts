@@ -47,6 +47,10 @@ export class Routes {
       '/users/:id',
       this.userController.getUserById.bind(this.userController),
     );
+    this.router.get(
+      '/users/username/:username/id',
+      this.userController.getUserIdByUsername.bind(this.userController),
+    );
     this.router.post(
       '/users',
       this.userController.createUser.bind(this.userController),

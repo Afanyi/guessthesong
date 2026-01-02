@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from "zod";
 
 export const selectParticipantSchema = z.object({
   roomId: z.string(),
@@ -14,6 +14,14 @@ export const createParticipantSchema = z.object({
 
 export const updateParticipantSchema = z.object({
   score: z.number().int().min(0).optional(),
+});
+
+export const participantWrappedSchema = z.object({
+  participant: selectParticipantSchema,
+});
+
+export const participantsWrappedSchema = z.object({
+  participants: z.array(selectParticipantSchema),
 });
 
 export type DbParticipant = z.infer<typeof selectParticipantSchema>;

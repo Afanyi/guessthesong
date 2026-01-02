@@ -26,7 +26,14 @@ export class RoomController {
   // GET /rooms
   async getRooms(_req: Request, res: Response): Promise<void> {
     const rooms = await this.roomRepository.getAllRooms();
-    res.status(200).send({ rooms });
+
+    // ✅ convert pin null -> undefined so JSON omits it
+    const normalizedRooms = rooms.map((r: any) => ({
+      ...r,
+      pin: r.pin ?? undefined,
+    }));
+
+    res.status(200).send({ rooms: normalizedRooms });
   }
 
   // GET /rooms/:id
@@ -35,12 +42,19 @@ export class RoomController {
 
     const room = await this.roomRepository.getRoomById(roomId);
     if (!room) {
-      res.status(404).json({ errors: ['Room not found'] });
+      res.status(404).json({ errors: ["Room not found"] });
       return;
     }
 
-    res.status(200).send({ room });
+    // ✅ convert pin null -> undefined so JSON omits it
+    res.status(200).send({
+      room: {
+        ...room,
+        pin: room.pin ?? undefined,
+      },
+    });
   }
+
 
   // PUT /rooms/:id
   async updateRoom(req: Request, res: Response): Promise<void> {
@@ -59,7 +73,12 @@ export class RoomController {
       dto,
     );
 
-    res.status(200).send({ room: updatedRoom });
+    res.status(200).send({
+      room: {
+        ...updatedRoom,
+        pin: updatedRoom?.pin ?? undefined,
+      },
+    });  
   }
 
   // DELETE /rooms/:id

@@ -51,20 +51,27 @@ export class RoomRepository {
         hostUserId: data.hostUserId,
         name: data.name,
         roomCode: data.roomCode,
-        pin: data.pin ?? null,
+        pin: data.pin, // ✅ no null
         roomStatus: data.roomStatus,
         roundCount: data.roundCount,
         category: data.category,
       })
       .returning({
         id: room.id,
+        hostUserId: room.hostUserId,
         name: room.name,
+        roomCode: room.roomCode,
+        pin: room.pin,
         roomStatus: room.roomStatus,
         roundCount: room.roundCount,
+        category: room.category,
+        createdAt: room.createdAt,
+        updatedAt: room.updatedAt,
       });
 
     return created;
   }
+
 
   async updateRoom(roomId: string, userId: string, data: UpdateRoom) {
     const [updated] = await this.database

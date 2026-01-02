@@ -2,7 +2,9 @@ import type { Database } from "../index";
 import { CreateUser, UpdateUser } from "@guessthesong/dto";
 import { user } from '../schema/user.schema';
 import { eq, desc, sql } from 'drizzle-orm';
+import crypto from "crypto";
 
+const DEFAULT_STYLE = "adventurer";
 export class UserRepository{
     constructor(private readonly database: Database) {}
 
@@ -30,18 +32,28 @@ export class UserRepository{
   async getAllUsers() {
     return this.database.query.user.findMany();
   }
+
   async createUser(data: CreateUser) {
-    const [created] = await this.database
+    const avatarStyle = data.avatarStyle ?? DEFAULT_STYLE;
+    const avatarSeed = data.avatarSeed ?? data.username; 
+    return this.database
       .insert(user)
-      .values(data)
+      .values({
+        username: data.username,
+        email: data.email,
+        password: data.password,
+        avatarStyle,
+        avatarSeed,
+      })
       .returning({
         id: user.id,
         username: user.username,
         email: user.email,
+        avatarStyle: user.avatarStyle,
+        avatarSeed: user.avatarSeed,
       });
-
-    return created; 
   }
+
 
   async updateUser(id: string, data: UpdateUser) {
     const [updated] = await this.database
@@ -73,17 +85,20 @@ export class UserRepository{
           )
         `.as("position"),
 
-
         id: user.id,
         username: user.username,
         gamesWon: user.gamesWon,
         gamesPlayed: user.gamesPlayed,
         totalScore: user.totalScore,
+
+        // ✅ add these
+        avatarStyle: user.avatarStyle,
+        avatarSeed: user.avatarSeed,
       })
       .from(user)
       .orderBy(desc(user.totalScore))
       .limit(limit)
       .offset(offset);
   }
-}
 
+}

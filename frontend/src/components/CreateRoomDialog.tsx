@@ -1,157 +1,192 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogHeader,
-    DialogTitle,
-    DialogFooter,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Tooltipped } from "./Tooltipped";
-import { CreateRoomRequest, CreateRoomResponse } from "@guessthesong/dto";
-import { useApiRequest } from "@/useApiRequest";
+
+import type { Category, DbRoom } from "@guessthesong/dto";
+import { createRoom } from "../api/rooms";
+import { fetchUserIdByUsername } from "../api/user";
+
+const CATEGORIES: Category[] = ["Pop", "Hip-Hop", "Rock", "R&B", "Country", "German"];
+
+function randomRoomCode() {
+  return Math.floor(100000 + Math.random() * 900000);
+}
 
 export function CreateRoomDialog({
-    isOpen,
-    requestClose,
-    onCreated,
+  isOpen,
+  requestClose,
+  onCreated,
 }: {
-    isOpen: boolean;
-    requestClose: () => void;
-    onCreated: (room: CreateRoomResponse) => void;
+  isOpen: boolean;
+  requestClose: () => void;
+  onCreated: (room: DbRoom) => void;
 }) {
-    const { apiRequest } = useApiRequest();
-    const [name, setName] = useState("");
-    const [theme, setTheme] = useState("");
-    const [password, setPassword] = useState<string | null>(null);
-    const [numberOfRounds, setNumberOfRounds] = useState(5);
-    const [roundTime, setRoundTime] = useState(30);
-    const [inProgress, setInProgress] = useState(false);
+  const [username, setUsername] = useState("");
+  const [name, setName] = useState("");
+  const [category, setCategory] = useState<Category>("Pop");
+  const [roundCount, setRoundCount] = useState(10);
+  const [pin, setPin] = useState<string>("");
 
-    const whyCantSubmit = [
-        name.length === 0 && "Room name is required",
-        theme.length === 0 && "Theme is required",
-        numberOfRounds <= 0 && "Number of rounds must be > 0",
-        roundTime <= 0 && "Round time must be > 0",
-        inProgress && "Currently creating...",
-    ].filter(Boolean);
+  const [inProgress, setInProgress] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-    const submit = async () => {
-        const payload: CreateRoomRequest = {
-            name,
-            theme,
-            password: password ?? null,
-            numberOfRounds,
-            roundTime,
-        };
-        const room = await apiRequest<CreateRoomRequest, CreateRoomResponse>("/room", "POST", {
-            payload,
-            setInProgress,
-        });
-        onCreated(room);
-        requestClose();
-    };
+  const roomCode = useMemo(() => randomRoomCode(), [isOpen]);
 
-    return (
-        <Dialog open={isOpen} onOpenChange={requestClose}>
-            <DialogContent>
-                <DialogHeader>
-                    <DialogTitle>Create Room</DialogTitle>
-                    <DialogDescription>Set up a new game room.</DialogDescription>
-                </DialogHeader>
+  const whyCantSubmit = [
+    username.trim().length === 0 && "Username is required",
+    name.trim().length < 3 && "Room name must be at least 3 characters",
+    roundCount <= 0 && "Round count must be > 0",
+    pin.length === 0 && "PIN is required",
+    (pin.length > 0 && (!/^\d+$/.test(pin) || Number(pin) > 9999)) &&
+      "PIN must be a number <= 9999",
+    inProgress && "Currently creating...",
+  ].filter(Boolean) as string[];
 
-                <div className="space-y-4">
-                    <div>
-                        <Label htmlFor="name">Room Name</Label>
-                        <Input
-                            id="name"
-                            type="text"
-                            value={name}
-                            onChange={(e) => setName(e.target.value)}
-                            onKeyDown={(e) => {
-                                if (e.key === "Enter" && whyCantSubmit.length === 0) {
-                                    submit();
-                                }
-                            }}
-                            placeholder="e.g., Friday Night Hits"
-                            disabled={inProgress}
-                            autoFocus
-                        />
-                    </div>
+  const submit = async () => {
+    try {
+      setInProgress(true);
+      setError(null);
 
-                    <div>
-                        <Label htmlFor="theme">Theme</Label>
-                        <Input
-                            id="theme"
-                            type="text"
-                            value={theme}
-                            onChange={(e) => setTheme(e.target.value)}
-                            placeholder="e.g., 2000s Pop"
-                            disabled={inProgress}
-                        />
-                    </div>
+      let hostUserId: string;
+      try {
+        hostUserId = await fetchUserIdByUsername(username.trim());
+      } catch {
+        setError("User not found (check username).");
+        return;
+      }
 
-                    <div>
-                        <Label htmlFor="password">Password (optional)</Label>
-                        <Input
-                            id="password"
-                            type="text"
-                            value={password ?? ""}
-                            onChange={(e) => setPassword(e.target.value || null)}
-                            placeholder="Leave empty for public room"
-                            disabled={inProgress}
-                        />
-                    </div>
+      const room = await createRoom({
+        hostUserId,
+        name: name.trim(),
+        roomCode,
+        pin: Number(pin),
+        category: category.trim() as Category,
+        roundCount,
+        roomStatus: "open",
+      });
 
-                    <div className="grid grid-cols-2 gap-4">
-                        <div>
-                            <Label htmlFor="numberOfRounds">Rounds</Label>
-                            <Input
-                                id="numberOfRounds"
-                                type="number"
-                                min={1}
-                                value={numberOfRounds}
-                                onChange={(e) => setNumberOfRounds(Number(e.target.value))}
-                                disabled={inProgress}
-                            />
-                        </div>
-                        <div>
-                            <Label htmlFor="roundTime">Round Time (sec)</Label>
-                            <Input
-                                id="roundTime"
-                                type="number"
-                                min={5}
-                                value={roundTime}
-                                onChange={(e) => setRoundTime(Number(e.target.value))}
-                                disabled={inProgress}
-                            />
-                        </div>
-                    </div>
+      onCreated(room);
+      requestClose();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Failed to create room");
+    } finally {
+      setInProgress(false);
+    }
+  };
 
-                    <DialogFooter>
-                        <Button
-                            type="button"
-                            variant="outline"
-                            onClick={requestClose}
-                            disabled={inProgress}
-                        >
-                            Cancel
-                        </Button>
-                        <Tooltipped text={whyCantSubmit.join("\n")}>
-                            <Button
-                                type="button"
-                                onClick={submit}
-                                disabled={whyCantSubmit.length > 0}
-                            >
-                                Create
-                            </Button>
-                        </Tooltipped>
-                    </DialogFooter>
-                </div>
-            </DialogContent>
-        </Dialog>
-    );
+  return (
+    <Dialog open={isOpen} onOpenChange={requestClose}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Create Room</DialogTitle>
+          <DialogDescription>Set up a new game room.</DialogDescription>
+        </DialogHeader>
+
+        <div className="space-y-4">
+          {error && (
+            <div className="rounded border border-red-300 bg-red-50 p-2 text-sm text-red-700">
+              {error}
+            </div>
+          )}
+
+          <div>
+            <Label htmlFor="username">Username</Label>
+            <Input
+              id="username"
+              type="text"
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+              placeholder="Enter your username"
+              disabled={inProgress}
+              autoFocus
+            />
+          </div>
+
+          <div>
+            <Label htmlFor="name">Room Name</Label>
+            <Input
+              id="name"
+              type="text"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="e.g., Friday Night Hits"
+              disabled={inProgress}
+            />
+          </div>
+
+          <div>
+            <Label htmlFor="category">Category</Label>
+            <select
+              id="category"
+              value={category}
+              onChange={(e) => setCategory(e.target.value as Category)}
+              disabled={inProgress}
+              className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+            >
+              {CATEGORIES.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <Label htmlFor="roundCount">Rounds</Label>
+              <Input
+                id="roundCount"
+                type="number"
+                min={1}
+                value={roundCount}
+                onChange={(e) => setRoundCount(Number(e.target.value))}
+                disabled={inProgress}
+              />
+            </div>
+
+            <div>
+              <Label htmlFor="pin">PIN</Label>
+              <Input
+                id="pin"
+                type="number"
+                min={0}
+                max={9999}
+                value={pin}
+                onChange={(e) => setPin(e.target.value)}
+                placeholder="0 - 9999"
+                disabled={inProgress}
+              />
+            </div>
+          </div>
+
+          <div>
+            <Label>Room Code</Label>
+            <div className="text-sm text-muted-foreground">{roomCode}</div>
+          </div>
+
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={requestClose} disabled={inProgress}>
+              Cancel
+            </Button>
+
+            <Tooltipped text={whyCantSubmit.join("\n")}>
+              <Button type="button" onClick={submit} disabled={whyCantSubmit.length > 0}>
+                Create
+              </Button>
+            </Tooltipped>
+          </DialogFooter>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
 }

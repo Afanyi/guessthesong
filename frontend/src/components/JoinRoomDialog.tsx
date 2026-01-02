@@ -1,95 +1,117 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogHeader,
-    DialogTitle,
-    DialogFooter,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Tooltipped } from "./Tooltipped";
-import { JoinRoomRequest, JoinRoomResponse, Room } from "@guessthesong/dto";
-import { useApiRequest } from "@/useApiRequest";
+
+import type { DbRoom } from "@guessthesong/dto";
+import { createParticipantByUsername } from "../api/participants";
 
 export function JoinRoomDialog({
-    isOpen,
-    room,
-    requestClose,
+  isOpen,
+  room,
+  requestClose,
 }: {
-    isOpen: boolean;
-    room: Room;
-    requestClose: () => void;
+  isOpen: boolean;
+  room: DbRoom | null;
+  requestClose: () => void;
 }) {
-    const { apiRequest } = useApiRequest();
-    const [playerName, setPlayerName] = useState("");
-    const [inProgress, setInProgress] = useState(false);
-    const navigate = useNavigate();
+  const [username, setUsername] = useState("");
+  const [resolvedUserId, setResolvedUserId] = useState<string | null>(null);
+  const [inProgress, setInProgress] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-    const whyCantSubmit = [
-        playerName.length === 0 && "Please enter a player name",
-        inProgress && "Currently joining...",
-    ].filter(Boolean);
+  const navigate = useNavigate();
 
-    const submit = async () => {
-        await apiRequest<JoinRoomRequest, JoinRoomResponse>(`/room/${room.id}/player`, "POST", {
-            payload: { playerName },
-            setInProgress,
-        });
-        navigate(`/room/${room.id}`);
-    };
+  useMemo(() => {
+    if (!isOpen) return;
+    setUsername("");
+    setResolvedUserId(null);
+    setError(null);
+    setInProgress(false);
+  }, [isOpen, room?.id]);
 
-    return (
-        <Dialog open={isOpen} onOpenChange={requestClose}>
-            <DialogContent>
-                <DialogHeader>
-                    <DialogTitle>Join Room</DialogTitle>
-                    <DialogDescription>{room.name}</DialogDescription>
-                </DialogHeader>
+  const whyCantSubmit = [
+    !room && "No room selected",
+    username.trim().length === 0 && "Please enter a username",
+    inProgress && "Currently joining...",
+  ].filter(Boolean) as string[];
 
-                <div className="space-y-4">
-                    <div>
-                        <Label htmlFor="playerName">Player Name</Label>
-                        <Input
-                            id="playerName"
-                            type="text"
-                            value={playerName}
-                            onChange={(e) => setPlayerName(e.target.value)}
-                            onKeyDown={(e) => {
-                                if (e.key === "Enter" && whyCantSubmit.length === 0) {
-                                    submit();
-                                }
-                            }}
-                            placeholder="Enter your name"
-                            disabled={inProgress}
-                            autoFocus
-                        />
-                    </div>
+  const submit = async () => {
+    if (!room) return;
 
-                    <DialogFooter>
-                        <Button
-                            type="button"
-                            variant="outline"
-                            onClick={requestClose}
-                            disabled={inProgress}
-                        >
-                            Cancel
-                        </Button>
-                        <Tooltipped text={whyCantSubmit.join("\n")}>
-                            <Button
-                                type="button"
-                                onClick={submit}
-                                disabled={whyCantSubmit.length > 0}
-                            >
-                                Join
-                            </Button>
-                        </Tooltipped>
-                    </DialogFooter>
-                </div>
-            </DialogContent>
-        </Dialog>
-    );
+    try {
+      setInProgress(true);
+      setError(null);
+
+      const userId = await createParticipantByUsername(room.id, username.trim());
+      setResolvedUserId(userId);
+
+      navigate(`/room/${room.id}`);
+
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Failed to join room");
+    } finally {
+      setInProgress(false);
+    }
+  };
+
+  return (
+    <Dialog open={isOpen} onOpenChange={requestClose}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Join Room</DialogTitle>
+          <DialogDescription>{room?.name ?? ""}</DialogDescription>
+        </DialogHeader>
+
+        <div className="space-y-4">
+          {error && (
+            <div className="rounded border border-red-300 bg-red-50 p-2 text-sm text-red-700">
+              {error}
+            </div>
+          )}
+
+          <div>
+            <Label htmlFor="username">Username</Label>
+            <Input
+              id="username"
+              type="text"
+              value={username}
+              onChange={(e) => {
+                setUsername(e.target.value);
+                setResolvedUserId(null);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && whyCantSubmit.length === 0) submit();
+              }}
+              placeholder="e.g., Alice"
+              disabled={inProgress || !room}
+              autoFocus
+            />
+          </div>
+
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={requestClose} disabled={inProgress}>
+              Cancel
+            </Button>
+
+            <Tooltipped text={whyCantSubmit.join("\n")}>
+              <Button type="button" onClick={submit} disabled={whyCantSubmit.length > 0}>
+                Join
+              </Button>
+            </Tooltipped>
+          </DialogFooter>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
 }

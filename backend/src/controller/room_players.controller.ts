@@ -97,6 +97,6 @@ export class ParticipantController {
 
     await this.participantRepository.deleteParticipant(roomId, userId);
 
-    res.status(204).send({});
+    res.sendStatus(204);
   }
 }

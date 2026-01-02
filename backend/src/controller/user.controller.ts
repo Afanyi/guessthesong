@@ -4,6 +4,11 @@ import { z } from 'zod';
 import { UserRepository } from '../database/repository/user.repository';
 import { createUserSchema, updateUserSchema } from "@guessthesong/dto";
 
+import crypto from "crypto";
+
+const avatarStyle = "fun-emoji";
+const avatarSeed = crypto.randomUUID();
+
 export class UserController{
     constructor(private readonly userRepository: UserRepository) {}
 
@@ -26,17 +31,45 @@ export class UserController{
         res.status(200).send({ user });
     }
 
-    async createUser(req: Request, res: Response): Promise<void> {
-        const validateUser = createUserSchema.parse(req.body);
+    // GET /users/username/:username/id
+    async getUserIdByUsername(req: Request, res: Response): Promise<void> {
+    const username = z.string().min(1).parse(req.params.username);
 
-        const existingUser = await this.userRepository.getUserByEmail(validateUser.email);
-        if (existingUser) {
-        res.status(400).send({ errors: ['User already exists'] });
+    const userId = await this.userRepository.getUserIdByUsername(username);
+
+    if (!userId) {
+        res.status(404).send({ errors: ["User not found"] });
         return;
-        }
-        const createdUser = await this.userRepository.createUser(validateUser);
+    }
 
-        res.status(201).send({ user: createdUser });
+    res.status(200).send({ userId });
+    }
+
+    async createUser(req: Request, res: Response): Promise<void> {
+    const validateUser = createUserSchema.parse(req.body);
+
+    const existingUser = await this.userRepository.getUserByEmail(validateUser.email);
+    if (existingUser) {
+        res.status(400).send({ errors: ["User already exists"] });
+        return;
+    }
+
+    // ✅ defaults:
+    const avatarStyle = validateUser.avatarStyle ?? "adventurer";
+
+    // Option A (simple): use username as seed (stable unless username changes)
+    const avatarSeed = validateUser.avatarSeed ?? validateUser.username;
+
+    // Option B (best stability): use something permanent like the user id
+    // (but you don't have id yet here unless you generate it yourself)
+
+    const createdUser = await this.userRepository.createUser({
+        ...validateUser,
+        avatarStyle,
+        avatarSeed,
+    });
+
+    res.status(201).send({ user: createdUser });
     }
 
     async updateUser(req: Request, res: Response): Promise<void> {
@@ -50,9 +83,17 @@ export class UserController{
         
         const validateUser = updateUserSchema.parse(req.body);
 
-        const updatedUser = await this.userRepository.updateUser(validatedId,validateUser);
+        const avatarStyle = req.body?.avatarStyle as string | undefined;
+        const avatarSeed = req.body?.avatarSeed as string | undefined;
+
+        const updatedUser = await this.userRepository.updateUser(validatedId, {
+        ...validateUser,
+        ...(avatarStyle ? { avatarStyle } : {}),
+        ...(avatarSeed ? { avatarSeed } : {}),
+        } as any);
 
         res.send(updatedUser);
+
     }
 
     async deleteUser(req: Request, res: Response): Promise<void> {

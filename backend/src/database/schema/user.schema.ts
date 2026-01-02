@@ -1,5 +1,6 @@
 import { relations } from 'drizzle-orm';
 import { pgTable, varchar, unique, integer, index } from 'drizzle-orm/pg-core';
+import {  sql} from 'drizzle-orm';
 
 import { commonSchema } from './common.schema';
 import { userAchievement } from './user_achievement.schema';
@@ -14,8 +15,11 @@ export const user = pgTable(
     gamesWon: integer('games_won').notNull().default(0),
     gamesPlayed: integer('games_played').notNull().default(0),
     totalScore: integer('total_score').notNull().default(0),
-    //TODO
-    // achievment
+
+    avatarStyle: varchar('avatar_style', { length: 64 }).notNull().default('adventurer'),
+    avatarSeed: varchar('avatar_seed', { length: 128 }).notNull().default(sql`gen_random_uuid()`)
+
+
   },
   (table) => ({
     username: unique().on(table.username),

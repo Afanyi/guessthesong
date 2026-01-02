@@ -36,6 +36,13 @@ export const assignSongsSchema = z.object({
     externalId: z.string(),
     category: songsCategory,
 });
+export const songWrappedSchema = z.object({
+  song: selectSongsSchema,
+});
+
+export const songsWrappedSchema = z.object({
+  songs: z.array(selectSongsSchema),
+});
 
 export type DbSongs = z.infer<typeof selectSongsSchema>
 export type CreateSongs = z.infer<typeof createSongsSchema>;

@@ -8,6 +8,9 @@ export const selectUserSchema = z.object({
   gamesPlayed: z.number().int(),
   totalScore: z.number().int(),
 
+  avatarStyle: z.string().min(1).max(64),
+  avatarSeed: z.string().min(1).max(128),
+  
   createdAt: z.string().optional(),
   updatedAt: z.string().optional(),
 });
@@ -16,12 +19,32 @@ export const createUserSchema = z.object({
   username: z.string().min(3).max(256),
   email: z.string().email(),
   password: z.string().min(8),
+  avatarStyle: z.string().min(1).max(64).optional(),
+  avatarSeed: z.string().min(1).max(128).optional(),
+
 });
 
 export const updateUserSchema = z.object({
   username: z.string().min(3).max(256).optional(),
   email: z.string().email().optional(),
+  avatarStyle: z.string().min(1).max(64).optional(),
+  avatarSeed: z.string().min(1).max(128).optional(),
+
 });
+
+// Wrapped API responses (matches controller responses)
+export const usersWrappedSchema = z.object({
+  users: z.array(selectUserSchema),
+});
+
+export const userWrappedSchema = z.object({
+  user: selectUserSchema,
+});
+
+export const userIdWrappedSchema = z.object({
+  userId: z.string(),
+});
+
 
 export type DbUser = z.infer<typeof selectUserSchema>;
 export type CreateUser = z.infer<typeof createUserSchema>;
@@ -35,6 +58,8 @@ export const leaderboardEntrySchema = selectUserSchema
     gamesWon: true,
     gamesPlayed: true,
     totalScore: true,
+    avatarStyle: true,  
+    avatarSeed: true,    
   })
   .extend({
     position: z.number().int().positive(),

@@ -24,7 +24,7 @@ import { ParticipantRepository } from './database/repository/room_players.reposi
 import { Routes } from './routes/routes';
 import { Server } from './server';
 
-import { seedUsers, seedAchievements, seedUserAchievements } from './database/seed';
+import { seedUsers, seedAchievements, seedUserAchievements , seedRooms} from './database/seed';
 
 export const DI = {} as {
   app: App;
@@ -63,7 +63,7 @@ export async function initializeDependencyInjection() {
   await seedUsers(DI.db);
   await seedAchievements(DI.db);
   await seedUserAchievements(DI.db);
-
+  await seedRooms(DI.db);
   // Initialize Repositories
   DI.repositories = {
     user: new UserRepository(DI.db),

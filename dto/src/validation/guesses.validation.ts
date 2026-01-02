@@ -39,6 +39,14 @@ export const updateGuessSchema = z.object({
   points: z.number().int().optional(),
 });
 
+export const guessWrappedSchema = z.object({
+  guess: selectGuessSchema,
+});
+
+export const guessesWrappedSchema = z.object({
+  guesses: z.array(selectGuessSchema),
+});
+
 export type DbGuess = z.infer<typeof selectGuessSchema>;
 export type CreateGuess = z.infer<typeof createGuessSchema>;
 export type UpdateGuess = z.infer<typeof updateGuessSchema>;

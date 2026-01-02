@@ -5,26 +5,9 @@ import {
   selectUserAchievementSchema,
   type LeaderboardEntry,
 } from "@guessthesong/dto";
+import {fetchAllAchievements,fetchUserUnlocked} from '../api/user_achievement';
 
-const achievementsWrappedSchema = z.object({
-  achievements: z.array(selectAchievementSchema),
-});
 
-const userAchievementsWrappedSchema = z.object({
-  userAchievements: z.array(selectUserAchievementSchema),
-});
-
-async function fetchAllAchievements() {
-  const res = await fetch("/api/achievements");
-  if (!res.ok) throw new Error("Failed to load achievements");
-  return achievementsWrappedSchema.parse(await res.json()).achievements;
-}
-
-async function fetchUserUnlocked(userId: string) {
-  const res = await fetch(`/api/users/${userId}/achievements`);
-  if (!res.ok) throw new Error("Failed to load user achievements");
-  return userAchievementsWrappedSchema.parse(await res.json()).userAchievements;
-}
 
 type Achievement = z.infer<typeof selectAchievementSchema>;
 type UserAchievement = z.infer<typeof selectUserAchievementSchema>;
@@ -66,20 +49,19 @@ export function UserAchievementsModal({
     );
   }, [all, unlockedSet]);
 
-  // ✅ sort unlocked first
+  //  sort unlocked first
   const sortedAchievements = useMemo(() => {
     const copy = [...all];
     copy.sort((a, b) => {
       const au = unlockedSet.has(a.id) ? 0 : 1;
       const bu = unlockedSet.has(b.id) ? 0 : 1;
-      if (au !== bu) return au - bu; // unlocked first
+      if (au !== bu) return au - bu; 
       // secondary sort: higher points first (optional)
       return b.points - a.points;
     });
     return copy;
   }, [all, unlockedSet]);
 
-  // helper: progress display
   function getCurrentValue(metric: Achievement["metric"]) {
     if (metric === "wins") return user.gamesWon;
     if (metric === "played") return user.gamesPlayed;
@@ -90,7 +72,7 @@ export function UserAchievementsModal({
     const current = getCurrentValue(a.metric);
     const target = a.threshold;
 
-    const capped = Math.min(current, target); // don’t show 20/10
+    const capped = Math.min(current, target);
     return `${capped} / ${target}`;
   }
 
@@ -129,10 +111,24 @@ export function UserAchievementsModal({
       >
         <div style={{ display: "flex", justifyContent: "space-between", gap: 12 }}>
           <div>
-            <h2 style={{ margin: 0 }}>{user.username}</h2>
-            <div style={{ color: "#666", fontSize: 12 }}>
-              Achievements are calculated from wins/played/score
+            <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+            <img
+              src={`https://api.dicebear.com/9.x/${encodeURIComponent(
+                user.avatarStyle
+              )}/svg?seed=${encodeURIComponent(user.avatarSeed)}`}
+              alt="avatar"
+              width={44}
+              height={44}
+              style={{ borderRadius: 999 }}
+            />
+            <div>
+              <h2 style={{ margin: 0 }}>{user.username}</h2>
+              <div style={{ color: "#666", fontSize: 12 }}>
+                Achievements are calculated from wins/played/score
+              </div>
             </div>
+          </div>
+
           </div>
           <button onClick={onClose} style={{ height: 32 }}>
             ✕

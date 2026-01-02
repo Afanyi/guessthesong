@@ -16,5 +16,13 @@ export const createRoundSchema = z.object({
   updatedAt: z.string().optional(),
 });
 
+export const roundWrappedSchema = z.object({
+  round: selectRoundSchema,
+});
+
+export const roundsWrappedSchema = z.object({
+  rounds: z.array(selectRoundSchema),
+});
+
 export type DbRound = z.infer<typeof selectRoundSchema>
 export type CreateRound = z.infer<typeof createRoundSchema>;

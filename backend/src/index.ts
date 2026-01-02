@@ -1,7 +1,7 @@
 import express from "express";
 import cors from "cors";
 import expressWs, { Application } from "express-ws";
-import { makeRoutes } from "./routes";
+import { makeRoutes }  from"./routes";
 import { initializeDependencyInjection, DI } from "./dependency-injection";
 
 const port = process.env.PORT || 3000;

@@ -38,6 +38,10 @@ export const updateAchievementSchema = z.object({
   threshold: z.number().int().nonnegative(),
 });
 
+export const achievementsWrappedSchema = z.object({
+  achievements: z.array(selectAchievementSchema),
+});
+
 export type DbAchievement = z.infer<typeof selectAchievementSchema>;
 export type CreateAchievement = z.infer<typeof createAchievementSchema>;
 export type UpdateAchievement = z.infer<typeof updateAchievementSchema>;

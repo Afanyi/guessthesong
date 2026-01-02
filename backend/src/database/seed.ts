@@ -2,6 +2,7 @@ import { Database } from ".";
 import { user } from "./schema/user.schema";
 import { achievement } from "./schema/achievment.schema";
 import { userAchievement } from "./schema/user_achievement.schema";
+import { room } from "./schema/rooms.schema"; 
 
 export async function seedUsers(db: Database) {
   const existing = await db.query.user.findFirst();
@@ -105,7 +106,6 @@ export async function seedUserAchievements(db: Database) {
   for (const u of users) {
     const toUnlock: string[] = [];
 
-    // ✅ rules (no schema changes needed)
     if (u.gamesWon >= 1) toUnlock.push(byCode["FIRST_WIN"]);
     if (u.gamesPlayed >= 10) toUnlock.push(byCode["VETERAN"]);
     if (u.totalScore >= 200) toUnlock.push(byCode["HIGH_SCORE"]);
@@ -125,4 +125,65 @@ export async function seedUserAchievements(db: Database) {
   }
 
   console.log("✅ User achievements synced");
+}
+
+export async function seedRooms(db: Database) {
+  const existing = await db.query.room.findFirst();
+
+  if (existing) {
+    console.log("🌱 Rooms already seeded");
+    return;
+  }
+
+  console.log("🌱 Seeding rooms...");
+
+  // Get host ids (based on your seeded users)
+  const users = await db.query.user.findMany({
+    columns: { id: true, username: true, email: true },
+  });
+
+  const byUsername = Object.fromEntries(users.map((u) => [u.username, u.id]));
+
+  const aliceId = byUsername["Alice"];
+  const bobId = byUsername["Bob"];
+  const charlieId = byUsername["Charlie"];
+
+  // If for some reason users aren't there, don't crash silently
+  if (!aliceId || !bobId || !charlieId) {
+    throw new Error(
+      "Cannot seed rooms because seeded users (Alice/Bob/Charlie) were not found.",
+    );
+  }
+
+  await db.insert(room).values([
+    {
+      hostUserId: aliceId,
+      name: "Alice's Pop Room",
+      roomCode: 111111, // must be unique
+      pin: 1234,
+      roomStatus: "open",
+      roundCount: 10,
+      category: "Pop",
+    },
+    {
+      hostUserId: bobId,
+      name: "Bob's Rock Arena",
+      roomCode: 222222,
+      pin: 4321,
+      roomStatus: "preparing",
+      roundCount: 8,
+      category: "Rock",
+    },
+    {
+      hostUserId: charlieId,
+      name: "Charlie Hip-Hop Night",
+      roomCode: 333333,
+      pin: 5555,
+      roomStatus: "open",
+      roundCount: 12,
+      category: "Hip-Hop",
+    },
+  ]);
+
+  console.log("✅ Rooms seeded");
 }
