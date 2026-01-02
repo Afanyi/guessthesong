@@ -10,7 +10,7 @@ import {
     type YouTubeStreamerHandle,
     type YouTubeStreamerStatus,
 } from "../../components/YouTubeStreamer";
-import { StreamingVisualizer } from "../../components/StreamingVisualizer";
+import { GameVisualizer } from "../../components/GameVisualizer.tsx";
 
 import { Button } from "@/components/ui/button";
 
@@ -115,14 +115,18 @@ export default function YouTubeImportPage() {
 
             {/* Streaming UI (no song info) */}
             <div className="grid gap-4 md:grid-cols-[1fr_auto] items-start">
-                <StreamingVisualizer
-                    isActive={streamStatus.isPlaying}
-                    isPaused={
-                        streamStatus.hasTracks &&
-                        !streamStatus.isPlaying &&
-                        !streamStatus.isFinished
+                <GameVisualizer
+                    status={
+                        streamStatus.isPlaying
+                            ? "playing"
+                            : streamStatus.hasTracks && !streamStatus.isFinished
+                                ? "paused"
+                                : "idle"
                     }
+                    variant="bar" // or "circle"
+                    className="w-full"
                 />
+
 
                 <div className="flex flex-col gap-3">
                     <div className="flex gap-2">
