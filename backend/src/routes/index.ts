@@ -4,6 +4,7 @@ import { joinRoom } from "./join-room";
 import { handleRoomWebsocket } from "../websocket";
 import { ClientMessage, CreateRoomRequest, JoinRoomRequest } from "@guessthesong/dto";
 import { Application } from "express-ws";
+import { acceptConnection } from "./join-room-ws";
 
 export function makeRoutes(app: Application) {
     app.get("/room", async (_req, res) => {
@@ -35,30 +36,32 @@ export function makeRoutes(app: Application) {
         }
     });
 
-    app.post("/room/:id/player", (req, res) => {
+    app.post("/room/:id/player", async (req, res) => {
         let parsed;
         try {
             parsed = JoinRoomRequest.parse(req.body);
-        } catch {
-            res.status(400).json({ error: "Invalid request" });
+        } catch (e) {
+            res.status(400).json({
+                error: "Invalid request",
+                details: e,
+            });
             return;
         }
-        res.json(joinRoom(parsed, req.params.id));
+
+        try {
+            const result = await joinRoom(parsed, req.params.id);
+            res.json(result);
+        } catch (error) {
+            if (error instanceof JoinRoomError) {
+                res.status(error.statusCode).json({ error: error.message });
+            } else {
+                console.error("Error joining room:", error);
+                res.status(500).json({ error: "Failed to join room" });
+            }
+        }
     });
 
     app.ws("/room/:id/ws", (ws, req) => {
-        const roomId = req.params.id;
-        const callback = handleRoomWebsocket(async (msg) => {
-            await new Promise<void>((resolve, reject) => {
-                ws.send(JSON.stringify(msg), (err) => (err ? reject(err) : resolve()));
-            });
-        }, roomId);
-        ws.onmessage = (data) => {
-            try {
-                callback(ClientMessage.parse(JSON.parse(data.data.toString())));
-            } catch (error) {
-                console.error(`Invalid message from room ${roomId}:`, error);
-            }
-        };
+        acceptConnection(ws, req.params.id, req.query.token);
     });
 }

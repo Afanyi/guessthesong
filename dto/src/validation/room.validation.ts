@@ -24,6 +24,7 @@ export const selectRoomSchema = z.object({
   category: categoryEnum,
   createdAt: z.string().optional(),
   updatedAt: z.string().optional(),
+  password: z.string().optional(),
 });
 
 export const createRoomSchema = z.object({

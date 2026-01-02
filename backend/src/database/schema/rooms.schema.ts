@@ -1,8 +1,9 @@
+import { pgTable, uuid, pgEnum, integer, unique, varchar, index } from "drizzle-orm/pg-core";
 import { relations } from "drizzle-orm";
-import {pgTable,uuid,pgEnum,integer,unique,varchar,index,date,} from "drizzle-orm/pg-core";
+
 import { commonSchema } from "./common.schema";
-import { user } from "./user.schema";
 import { participant } from "./room_players.schema";
+import { user } from "./user.schema";
 
 
 export const statusEnum = pgEnum('room_status', [
@@ -20,14 +21,14 @@ export const categoryEnum = pgEnum('room_category', [
   'German',
 ]);
 export const room = pgTable(
-  "room",
-  {
-    ...commonSchema, 
-    hostUserId: uuid("host_user_id")
-      .notNull()
-      .references(() => user.id, { onDelete: "cascade" }),
+    "room",
+    {
+        ...commonSchema,
+        hostUserId: uuid("host_user_id")
+            .notNull()
+            .references(() => user.id, { onDelete: "cascade" }),
 
-    name: varchar("name", { length: 128 }).notNull(),
+        name: varchar("name", { length: 128 }).notNull(),
 
     roomCode: integer().notNull(),
     pin: integer().notNull(),
@@ -42,11 +43,10 @@ export const room = pgTable(
 );
 
 export const eventRelations = relations(room, ({ one, many }) => ({
-  user: one(user, {
-    fields: [room.hostUserId],
-    references: [user.id],
-  }),
+    user: one(user, {
+        fields: [room.hostUserId],
+        references: [user.id],
+    }),
 
-  participants: many(participant),
-
+    participants: many(participant),
 }));
