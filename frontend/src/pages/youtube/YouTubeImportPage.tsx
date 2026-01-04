@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { youtubeLogin, fetchPlaylists, importPlaylists } from "../../api/youtubeApi";
 
 import type { YoutubePlaylistDto } from "@guessthesong/dto";
@@ -10,7 +10,7 @@ import {
     type YouTubeStreamerHandle,
     type YouTubeStreamerStatus,
 } from "../../components/YouTubeStreamer";
-import { GameVisualizer } from "../../components/GameVisualizer.tsx";
+import { GameVisualizer } from "../../components/GameVisualizer";
 
 import { Button } from "@/components/ui/button";
 
@@ -29,14 +29,23 @@ export default function YouTubeImportPage() {
     const [loading, setLoading] = useState(false);
     const [result, setResult] = useState<YoutubeImportResult | null>(null);
 
-    const [streamStatus, setStreamStatus] = useState<YouTubeStreamerStatus>(INITIAL_STATUS);
+    const [streamStatus, setStreamStatus] =
+        useState<YouTubeStreamerStatus>(INITIAL_STATUS);
+
     const streamerRef = useRef<YouTubeStreamerHandle | null>(null);
+
+    const [visualizerVariant, setVisualizerVariant] =
+        useState<"bar" | "circle">("bar");
+
+    const wasPlayingRef = useRef(false);
 
     const isExactlyOnePlaylistSelected = selected.length === 1;
     const selectedPlaylistId = isExactlyOnePlaylistSelected ? selected[0] : null;
 
     const toggle = (id: string) => {
-        setSelected((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+        setSelected((prev) =>
+            prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
+        );
     };
 
     const loadPlaylists = async () => {
@@ -71,11 +80,36 @@ export default function YouTubeImportPage() {
         await streamerRef.current?.playPlaylist(selectedPlaylistId);
     };
 
+    const handleResume = async () => {
+        // ✅ resume uses existing playlist queue in streamer
+        setError(null);
+        await streamerRef.current?.resume();
+    };
+
+    useEffect(() => {
+        const justStarted = !wasPlayingRef.current && streamStatus.isPlaying;
+
+        if (justStarted) {
+            setVisualizerVariant((prev) => {
+                const pick: "bar" | "circle" = Math.random() < 0.5 ? "bar" : "circle";
+                return pick === prev ? (prev === "bar" ? "circle" : "bar") : pick;
+            });
+        }
+
+        wasPlayingRef.current = streamStatus.isPlaying;
+    }, [streamStatus.isPlaying]);
+
+    const visualizerStatus =
+        streamStatus.isPlaying
+            ? "playing"
+            : streamStatus.hasTracks && !streamStatus.isFinished
+                ? "paused"
+                : "idle";
+
     return (
         <div className="space-y-6">
             <h2 className="text-2xl font-bold">YouTube Import</h2>
 
-            {/* Top actions */}
             <div className="flex flex-wrap gap-4">
                 <Button type="button" onClick={youtubeLogin}>
                     Login with YouTube
@@ -113,20 +147,16 @@ export default function YouTubeImportPage() {
                 </Button>
             </div>
 
-            {/* Streaming UI (no song info) */}
-            <div className="grid gap-4 md:grid-cols-[1fr_auto] items-start">
-                <GameVisualizer
-                    status={
-                        streamStatus.isPlaying
-                            ? "playing"
-                            : streamStatus.hasTracks && !streamStatus.isFinished
-                                ? "paused"
-                                : "idle"
-                    }
-                    variant="bar" // or "circle"
-                    className="w-full"
-                />
-
+            {/* Streaming UI */}
+            <div className="grid gap-4 md:grid-cols-[auto_1fr] items-start">
+                <div className="w-full max-w-[520px] md:w-[50vw] md:max-w-[520px]">
+                    <GameVisualizer
+                        key={visualizerVariant}
+                        status={visualizerStatus}
+                        variant={visualizerVariant}
+                        className="w-full"
+                    />
+                </div>
 
                 <div className="flex flex-col gap-3">
                     <div className="flex gap-2">
@@ -159,6 +189,25 @@ export default function YouTubeImportPage() {
                             Pause
                         </Button>
 
+                        {/* ✅ Continue / Resume */}
+                        <Button
+                            type="button"
+                            variant="secondary"
+                            onClick={handleResume}
+                            disabled={
+                                !streamStatus.hasTracks ||
+                                streamStatus.isPlaying ||
+                                streamStatus.isFinished
+                            }
+                            title={
+                                streamStatus.isFinished
+                                    ? "Playback finished"
+                                    : "Continue playback"
+                            }
+                        >
+                            Continue
+                        </Button>
+
                         <Button
                             type="button"
                             variant="destructive"
@@ -175,22 +224,22 @@ export default function YouTubeImportPage() {
                 </div>
             </div>
 
-            {/* Error */}
             {error && <p className="text-red-500">{error}</p>}
 
-            {/* Playlists */}
             {playlists.length > 0 && (
-                <YouTubePlaylistList playlists={playlists} selected={selected} onToggle={toggle} />
+                <YouTubePlaylistList
+                    playlists={playlists}
+                    selected={selected}
+                    onToggle={toggle}
+                />
             )}
 
-            {/* Hidden streamer (audio only) */}
             <YouTubeStreamer
                 ref={streamerRef}
                 onStatusChange={setStreamStatus}
                 onError={(msg) => setError(msg)}
             />
 
-            {/* Import result */}
             {result && (
                 <div>
                     <h3 className="font-semibold">Import result</h3>

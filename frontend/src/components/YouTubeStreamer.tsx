@@ -94,6 +94,7 @@ export type YouTubeStreamerStatus = {
 export type YouTubeStreamerHandle = {
     playPlaylist: (playlistId: string) => Promise<void>;
     pause: () => void;
+    resume: () => void; // ✅ NEW
     stop: () => void;
     next: () => void;
     prev: () => void;
@@ -250,16 +251,34 @@ export const YouTubeStreamer = forwardRef<YouTubeStreamerHandle, Props>(
         const pause = () => {
             playerRef.current?.pauseVideo();
             setIsPlaying(false);
+            // ✅ keep tracks + index so Continue works
+            setIsFinished(false);
+        };
+
+        // ✅ NEW: Continue / Resume
+        const resume = () => {
+            if (!playerRef.current) return;
+
+            // If playlist ended or nothing loaded, do nothing here.
+            // The page can fallback to playPlaylist(...)
+            if (tracksRef.current.length === 0 || isFinished) return;
+
+            playerRef.current.playVideo();
+            setIsPlaying(true);
+            setIsFinished(false);
         };
 
         const stop = () => stopInternal();
         const next = () => playNext();
         const prev = () => playPrev();
 
-        useImperativeHandle(ref, () => ({ playPlaylist, pause, stop, next, prev }), []);
+        useImperativeHandle(
+            ref,
+            () => ({ playPlaylist, pause, resume, stop, next, prev }),
+            [],
+        );
 
         return (
-            // Offscreen iframe (keep audio working)
             <div
                 className="absolute -left-[10000px] -top-[10000px] w-px h-px overflow-hidden opacity-0 pointer-events-none"
                 aria-hidden="true"
