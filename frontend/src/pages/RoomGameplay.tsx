@@ -3,6 +3,7 @@ import { useState, useEffect, useRef, useImperativeHandle } from "react";
 import { Howl } from "howler";
 import { Visualizer } from "../components/Visualizer";
 import { Dialog, DialogContent, DialogTitle } from "../components/ui/dialog";
+import { dicebearUrl } from "../lib/avatar";
 
 export type RoomGameplayRef = {
     restartTimerAndMusic: (musicUrl: string) => void;
@@ -64,7 +65,7 @@ export function RoomGameplay({
                         soundRef.current.stop();
                     }
                 },
-            } satisfies RoomGameplayRef)
+            }) satisfies RoomGameplayRef
     );
 
     useEffect(() => {
@@ -291,7 +292,11 @@ export function RoomGameplay({
                             className="flex flex-col items-center gap-2 p-4 bg-gray-700 rounded-lg min-w-max hover:bg-gray-600 transition"
                         >
                             {/* Avatar emoji */}
-                            <div className="text-6xl">{player.avatarEmoji}</div>
+                            <img
+                                src={dicebearUrl(player.avatarStyle, player.avatarSeed)}
+                                alt={`${player.name} avatar`}
+                                className="h-16 w-16 rounded-full border"
+                            />
 
                             {/* Username */}
                             <div className="font-semibold text-white text-center">
@@ -331,7 +336,11 @@ export function RoomGameplay({
                                         <span className="text-lg font-bold text-yellow-400 w-6">
                                             {index + 1}
                                         </span>
-                                        <span className="text-3xl">{player.avatarEmoji}</span>
+                                        <img
+                                            src={dicebearUrl(player.avatarStyle, player.avatarSeed)}
+                                            alt={`${player.name} avatar`}
+                                            className="h-16 w-16 rounded-full border"
+                                        />
                                         <span className="text-white font-semibold">
                                             {player.name}
                                         </span>

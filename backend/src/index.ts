@@ -3,7 +3,7 @@ import cors from "cors";
 import path from "path";
 import fs from "fs";
 import expressWs, { Application } from "express-ws";
-import { makeRoutes }  from"./routes";
+import { makeRoutes } from "./routes";
 import { initializeDependencyInjection, DI } from "./dependency-injection";
 
 const port = process.env.PORT || 3000;
@@ -32,22 +32,22 @@ app.get("/music/:filename", (req, res) => {
 makeRoutes(app);
 
 async function start() {
-  // wait for DI (and seeding) to finish
-  await initializeDependencyInjection();
+    // wait for DI (and seeding) to finish
+    await initializeDependencyInjection();
 
-  // now DI.routes is defined
-  app.use("/api", DI.routes.getRouter());
+    // now DI.routes is defined
+    app.use("/api", DI.routes.getRouter());
 
-  app.get("/", (_req, res) => {
-    res.send("Backend running. Use /api/... or old /room endpoints.");
-  });
+    app.get("/", (_req, res) => {
+        res.send("Backend running. Use /api/... or old /room endpoints.");
+    });
 
-  app.listen(port, () => {
-    console.log(`Server running at http://localhost:${port}`);
-  });
+    app.listen(port, () => {
+        console.log(`Server running at http://localhost:${port}`);
+    });
 }
 
 start().catch((err) => {
-  console.error("Startup failed", err);
-  process.exit(1);
+    console.error("Startup failed", err);
+    process.exit(1);
 });

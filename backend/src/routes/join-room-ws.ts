@@ -1,57 +1,108 @@
 import WebSocket from "ws";
-import { ClientToServerMessage, JoinRoomRequest } from "@guessthesong/dto";
-import { ROOMS, TEST_ROOM } from "src/gameplay/room-flow";
 import jws from "jws";
+import { ClientToServerMessage } from "@guessthesong/dto";
+import { DI } from "../dependency-injection";
 
-export function acceptConnection(ws: WebSocket.WebSocket, roomId: string, tokenRaw: unknown) {
-    console.log(`Accepted connection to room ${roomId} with token ${tokenRaw}`);
-    let room;
-    let playerName;
-    if (roomId === "test") {
-        room = TEST_ROOM;
-        playerName = "dummy name";
+type WsTokenPayload = { roomId: string; userId: string };
+
+function getServerSecret(): string {
+    // Use the same secret you use when you sign tokens in join-room.ts
+    return process.env.JWT_SECRET ?? "dev-secret";
+}
+
+function parseToken(tokenRaw: unknown): WsTokenPayload {
+    if (typeof tokenRaw !== "string") throw new Error("missing token");
+
+    const secret = getServerSecret();
+    const ok = jws.verify(tokenRaw, "HS256", secret);
+    if (!ok) throw new Error("invalid token signature");
+
+    const decoded = jws.decode(tokenRaw);
+    if (!decoded || typeof decoded.payload !== "string") throw new Error("invalid token payload");
+
+    const payload = JSON.parse(decoded.payload) as WsTokenPayload;
+    if (!payload.roomId || !payload.userId) throw new Error("token missing roomId/userId");
+
+    return payload;
+}
+
+async function ensureParticipant(roomId: string, userId: string) {
+    const existing = await DI.repositories.participant.getParticipant(roomId, userId);
+    if (existing) return existing;
+
+    return await DI.repositories.participant.createParticipant({
+        roomId,
+        userId,
+        score: 0,
+    } as any);
+}
+
+export async function acceptConnection(
+    ws: WebSocket.WebSocket,
+    roomIdFromPath: string,
+    tokenRaw: unknown,
+    userIdRaw?: unknown
+) {
+    // 1) resolve identity
+    let userId: string;
+    let roomIdFromToken: string | null = null;
+
+    if (typeof tokenRaw === "string" && tokenRaw.length > 0) {
+        const token = parseToken(tokenRaw);
+        roomIdFromToken = token.roomId;
+        userId = token.userId;
     } else {
-        room = ROOMS[roomId];
-
-        if (typeof tokenRaw !== "string") {
-            throw new Error("missing token");
+        if (typeof userIdRaw !== "string" || userIdRaw.length === 0) {
+            throw new Error("missing token (or userId fallback)");
         }
-        const token = jws.decode(tokenRaw);
-        if (token === null) {
-            throw new Error("invalid token");
-        }
-        playerName = (JSON.parse(token.payload) as JoinRoomRequest).playerName;
+        userId = userIdRaw;
     }
 
-    room.setPlayerWebsocket(playerName, async (msg) => {
-        console.log("Sending message to player ", playerName, msg);
-        await new Promise<void>((resolve, reject) => {
-            ws.send(JSON.stringify(msg), (err) => (err ? reject(err) : resolve()));
-        });
+    if (roomIdFromToken && roomIdFromToken !== roomIdFromPath) {
+        throw new Error("token roomId mismatch");
+    }
+
+    const user = await DI.repositories.user.getUserById(userId);
+    if (!user) throw new Error("user not found");
+
+    const playerName = user.username;
+
+    await ensureParticipant(roomIdFromPath, userId);
+
+    const flow = await DI.gameplay.roomFlowManager.getOrCreate(roomIdFromPath);
+
+    await DI.gameplay.roomFlowManager.attachUserSocket({
+        roomId: roomIdFromPath,
+        userId,
+        send: async (msg) => {
+            await new Promise<void>((resolve, reject) => {
+                ws.send(JSON.stringify(msg), (err) => (err ? reject(err) : resolve()));
+            });
+        },
     });
+
     ws.onmessage = (data) => {
         let msg: ClientToServerMessage;
         try {
             msg = ClientToServerMessage.parse(JSON.parse(data.data.toString()));
         } catch (error) {
-            console.error(`Invalid message from room ${roomId}:`, error);
+            console.error(`Invalid WS message for room ${roomIdFromPath}:`, error);
             return;
         }
 
-        if (msg.type === "chat") {
-            room.processChatMessage(playerName, msg.text);
-        } else if (msg.type === "reaction") {
-            room.processReactionClicked(playerName, msg.emoji);
-        } else if (msg.type === "start") {
-            room.processStartClicked(playerName);
-        } else if (msg.type === "stop") {
-            room.processStopClicked(playerName);
-        } else if (msg.type === "skip") {
-            room.processSkipClicked(playerName);
-        } else if (msg.type === "configure") {
-            room.processConfigureRoom(playerName);
-        } else {
-            msg satisfies never;
-        }
+        if (msg.type === "chat") flow.processChatMessage(playerName, msg.text);
+        else if (msg.type === "reaction") flow.processReactionClicked(playerName, msg.emoji);
+        else if (msg.type === "start") flow.processStartClicked(playerName);
+        else if (msg.type === "stop") flow.processStopClicked(playerName);
+        else if (msg.type === "skip") flow.processSkipClicked(playerName);
+        else if (msg.type === "configure") flow.processConfigureRoom(playerName);
+        else msg satisfies never;
     };
+
+    // 7) cleanup on close
+    ws.on("close", () => {
+        DI.gameplay.roomFlowManager
+            .detachUserSocket({ roomId: roomIdFromPath, userId })
+            .catch((err) => console.error("detachUserSocket error:", err));
+    });
 }

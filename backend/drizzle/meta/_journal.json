@@ -50,6 +50,13 @@
       "when": 1767358959671,
       "tag": "0006_gorgeous_shen",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1767678131268,
+      "tag": "0007_even_nighthawk",
+      "breakpoints": true
     }
   ]
 }

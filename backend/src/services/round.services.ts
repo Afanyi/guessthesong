@@ -1,0 +1,27 @@
+import type { DbSongs } from "@guessthesong/dto";
+
+export class RoundsService {
+    constructor(
+        private roomsRepo: { getRoomById(id: string): Promise<any> },
+        private songsRepo: {
+            getRandomUnusedSongForRoom(roomId: string, category: string): Promise<any>;
+        },
+        private roundsRepo: { createRound(input: any): Promise<any> }
+    ) {}
+
+    async createRoundWithRandomSong(args: { roomId: string; roundNumber: number }) {
+        const room = await this.roomsRepo.getRoomById(args.roomId);
+        if (!room) throw new Error("Room not found");
+
+        const song = await this.songsRepo.getRandomUnusedSongForRoom(args.roomId, room.category);
+        if (!song) throw new Error("No unused songs left");
+
+        const round = await this.roundsRepo.createRound({
+            roomId: args.roomId,
+            roundNumber: args.roundNumber,
+            songId: song.id,
+        });
+
+        return { round, song };
+    }
+}

@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
     Dialog,
@@ -14,7 +14,8 @@ import { Label } from "@/components/ui/label";
 import { Tooltipped } from "./Tooltipped";
 
 import type { DbRoom } from "@guessthesong/dto";
-import { createParticipantByUsername } from "../api/participants";
+import { fetchUserIdByUsername } from "@/api/user";
+import { joinRoomApi } from "@/api/joinRoom";
 
 export function JoinRoomDialog({
     isOpen,
@@ -25,27 +26,34 @@ export function JoinRoomDialog({
     room: DbRoom | null;
     requestClose: () => void;
 }) {
+    const navigate = useNavigate();
+
     const [username, setUsername] = useState("");
     const [password, setPassword] = useState("");
+
     const [resolvedUserId, setResolvedUserId] = useState<string | null>(null);
     const [inProgress, setInProgress] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
-    const navigate = useNavigate();
-
-    useMemo(() => {
+    useEffect(() => {
         if (!isOpen) return;
         setUsername("");
+        setPassword("");
         setResolvedUserId(null);
         setError(null);
         setInProgress(false);
     }, [isOpen, room?.id]);
 
-    const whyCantSubmit = [
-        !room && "No room selected",
-        username.trim().length === 0 && "Please enter a username",
-        inProgress && "Currently joining...",
-    ].filter(Boolean) as string[];
+    const requiresPin = (room as any)?.pin != null;
+
+    const whyCantSubmit = useMemo(() => {
+        const issues: string[] = [];
+        if (!room) issues.push("No room selected");
+        if (username.trim().length === 0) issues.push("Please enter a username");
+        if (requiresPin && password.trim().length === 0) issues.push("Password required");
+        if (inProgress) issues.push("Currently joining...");
+        return issues;
+    }, [room, username, password, requiresPin, inProgress]);
 
     const submit = async () => {
         if (!room) return;
@@ -54,10 +62,17 @@ export function JoinRoomDialog({
             setInProgress(true);
             setError(null);
 
-            const userId = await createParticipantByUsername(room.id, username.trim());
+            const userId = await fetchUserIdByUsername(username.trim());
             setResolvedUserId(userId);
 
-            navigate(`/room/${room.id}`);
+            const wsToken = await joinRoomApi(room.id, {
+                userId,
+                password: requiresPin ? password.trim() : undefined,
+            });
+
+            sessionStorage.setItem(`wsToken:${room.id}`, wsToken);
+
+            navigate(`/room/${room.id}`, { state: { wsToken } });
         } catch (e) {
             setError(e instanceof Error ? e.message : "Failed to join room");
         } finally {
@@ -103,7 +118,7 @@ export function JoinRoomDialog({
                         />
                     </div>
 
-                    {room?.password && (
+                    {requiresPin && (
                         <div>
                             <Label htmlFor="password">Room Password</Label>
                             <Input
@@ -112,12 +127,10 @@ export function JoinRoomDialog({
                                 value={password}
                                 onChange={(e) => setPassword(e.target.value)}
                                 onKeyDown={(e) => {
-                                    if (e.key === "Enter" && whyCantSubmit.length === 0) {
-                                        submit();
-                                    }
+                                    if (e.key === "Enter" && whyCantSubmit.length === 0) submit();
                                 }}
                                 placeholder="Enter the room password"
-                                disabled={inProgress}
+                                disabled={inProgress || !room}
                             />
                         </div>
                     )}

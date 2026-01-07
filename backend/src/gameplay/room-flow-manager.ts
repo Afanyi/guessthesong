@@ -1,0 +1,80 @@
+import type { DbRoom, ServerToClientMessage } from "@guessthesong/dto";
+import { RoomFlow } from "./room-flow";
+import { RoundsService } from "../services/round.services";
+
+import { RoomRepository } from "../database/repository/room.repository";
+import { ParticipantRepository } from "../database/repository/room_players.repository";
+import { UserRepository } from "../database/repository/user.repository";
+
+export class RoomFlowManager {
+    private flows = new Map<string, RoomFlow>();
+
+    constructor(
+        private readonly roomRepository: RoomRepository,
+        private readonly participantRepository: ParticipantRepository,
+        private readonly userRepository: UserRepository,
+        private readonly roundsService: RoundsService,
+        private readonly deps?: { musicBaseUrl?: string }
+    ) {}
+
+    async getOrCreate(roomId: string): Promise<RoomFlow> {
+        const cached = this.flows.get(roomId);
+        if (cached) return cached;
+
+        const room = await this.roomRepository.getRoomById(roomId);
+        if (!room) throw new Error("ROOM_NOT_FOUND");
+
+        const flow = new RoomFlow(room as unknown as DbRoom, {
+            createRoundWithRandomSong: (args) => this.roundsService.createRoundWithRandomSong(args),
+            musicBaseUrl: this.deps?.musicBaseUrl,
+        });
+
+        const participants = await this.participantRepository.getParticipantsByRoom(roomId);
+
+        for (const p of participants) {
+            const user = await this.userRepository.getUserById(p.userId);
+            if (!user) continue;
+
+            flow.ensurePlayerInLobby(user.username, user.avatarStyle, user.avatarSeed);
+        }
+
+        this.flows.set(roomId, flow);
+        return flow;
+    }
+
+    async attachUserSocket(args: {
+        roomId: string;
+        userId: string;
+        send: (_: ServerToClientMessage) => Promise<void>;
+    }): Promise<void> {
+        const { roomId, userId, send } = args;
+
+        const flow = await this.getOrCreate(roomId);
+
+        const participant = await this.participantRepository.getParticipant(roomId, userId);
+        if (!participant) throw new Error("NOT_IN_ROOM");
+
+        const user = await this.userRepository.getUserById(userId);
+        if (!user) throw new Error("USER_NOT_FOUND");
+
+        flow.ensurePlayerInLobby(user.username, user.avatarStyle, user.avatarSeed);
+
+        await flow.setPlayerWebsocket(user.username, send);
+    }
+
+    async detachUserSocket(args: { roomId: string; userId: string }): Promise<void> {
+        const { roomId, userId } = args;
+
+        const flow = this.flows.get(roomId);
+        if (!flow) return;
+
+        const user = await this.userRepository.getUserById(userId);
+        if (!user) return;
+
+        await flow.detachPlayerWebsocket(user.username);
+    }
+
+    delete(roomId: string) {
+        this.flows.delete(roomId);
+    }
+}

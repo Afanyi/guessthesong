@@ -1,32 +1,33 @@
-import { PLAYLISTS, RoomSpec, ServerToClientMessage } from "@guessthesong/dto";
+import { DbRoom, DbSongs, ServerToClientMessage } from "@guessthesong/dto";
 import { generateHints } from "./hints";
 
-function chooseNRandomly<T>(items: T[], n: number): T[] {
-    // Source - https://stackoverflow.com/a/12646864
-    // Posted by Laurens Holst, modified by community. See post 'Timeline' for change history
-    // Retrieved 2025-12-18, License - CC BY-SA 4.0
-    function shuffleArray(array: Array<unknown>) {
-        for (let i = array.length - 1; i > 0; i--) {
-            const j = Math.floor(Math.random() * (i + 1));
-            [array[i], array[j]] = [array[j], array[i]];
-        }
-    }
+type ClientRoomOptions = {
+    roomName: string;
+    roundCount: number;
+    roundDurationSeconds: number;
+    category: string;
+};
 
-    items = [...items];
-    shuffleArray(items);
-    return items.slice(0, n);
-}
+type RoundWithSong = { round: unknown; song: DbSongs };
 
 export class RoomFlow {
-    private options: RoomSpec;
-    private playlist: { songs: { title: string; url: string }[] };
+    private room: DbRoom;
+
+    private createRoundWithRandomSong: (args: {
+        roomId: string;
+        roundNumber: number;
+    }) => Promise<RoundWithSong>;
+
+    private musicBaseUrl: string;
+
     private state:
         | {
               lobby: {
                   players: {
                       name: string;
                       send: undefined | ((_: ServerToClientMessage) => Promise<void>);
-                      avatarEmoji: string;
+                      avatarStyle: string;
+                      avatarSeed: string;
                   }[];
                   chat: { author: string; text: string }[];
               };
@@ -36,12 +37,10 @@ export class RoomFlow {
                   players: {
                       name: string;
                       send: undefined | ((_: ServerToClientMessage) => Promise<void>);
-                      currentReaction?: {
-                          emoji: string;
-                          timeout: NodeJS.Timeout;
-                      };
+                      currentReaction?: { emoji: string; timeout: NodeJS.Timeout };
                       done: boolean;
-                      avatarEmoji: string;
+                      avatarStyle: string;
+                      avatarSeed: string;
                       points: number;
                   }[];
                   chat: { author: string; text: string }[];
@@ -55,15 +54,37 @@ export class RoomFlow {
               };
           };
 
-    constructor(options: RoomSpec) {
-        this.options = options;
-        this.playlist = PLAYLISTS.find((x) => x.name === options.playlistName)!;
+    constructor(
+        room: DbRoom,
+        deps: {
+            createRoundWithRandomSong: (args: {
+                roomId: string;
+                roundNumber: number;
+            }) => Promise<RoundWithSong>;
+            musicBaseUrl?: string;
+        }
+    ) {
+        this.room = room;
+        this.createRoundWithRandomSong = deps.createRoundWithRandomSong;
+        this.musicBaseUrl = deps.musicBaseUrl ?? "http://localhost:3000";
         this.state = { lobby: { players: [], chat: [] } };
     }
 
-    public async addTestPlayer() {
-        if (!("lobby" in this.state)) return;
-        this.state.lobby.players.push({ name: "dummy name", avatarEmoji: "🎵", send: undefined });
+    public setRoom(room: DbRoom) {
+        this.room = room;
+    }
+
+    private getRoundSeconds(): number {
+        return this.room.roundDurationSeconds ?? 60;
+    }
+
+    private toClientRoomOptions(room: DbRoom): ClientRoomOptions {
+        return {
+            roomName: room.name,
+            roundCount: room.roundCount,
+            roundDurationSeconds: room.roundDurationSeconds ?? 60,
+            category: room.category,
+        };
     }
 
     private async sleep(seconds: number) {
@@ -74,7 +95,6 @@ export class RoomFlow {
         const players =
             "lobby" in this.state ? this.state.lobby.players : this.state.gameplay.players;
 
-        console.log(`Broadcasting to ${players.length} players`);
         players.forEach((p) =>
             p.send?.({
                 type: "roomState",
@@ -82,29 +102,32 @@ export class RoomFlow {
                     "lobby" in this.state
                         ? {
                               state: "lobby",
-                              options: this.options,
+                              options: this.toClientRoomOptions(this.room) as any,
                               chat: this.state.lobby.chat,
-                              players: this.state.lobby.players.map((p) => ({
-                                  name: p.name,
+                              players: this.state.lobby.players.map((pl) => ({
+                                  name: pl.name,
+                                  avatarStyle: pl.avatarStyle,
+                                  avatarSeed: pl.avatarSeed,
                               })),
                           }
                         : {
                               state: "gameplay",
-                              options: this.options,
+                              options: this.toClientRoomOptions(this.room) as any,
                               chat: this.state.gameplay.chat,
-                              players: this.state.gameplay.players.map((p) => ({
-                                  name: p.name,
-                                  done: p.done,
-                                  reaction: p.currentReaction?.emoji,
-                                  avatarEmoji: p.avatarEmoji,
-                                  points: p.points,
+                              players: this.state.gameplay.players.map((pl) => ({
+                                  name: pl.name,
+                                  done: pl.done,
+                                  reaction: pl.currentReaction?.emoji,
+                                  avatarStyle: pl.avatarStyle,
+                                  avatarSeed: pl.avatarSeed,
+                                  points: pl.points,
                                   typing: false,
                               })),
                               round: this.state.gameplay.currentRound.index + 1,
                               titleHint: this.state.gameplay.currentRound.currentTitleHint,
                               leaderboardOpen: this.state.gameplay.leaderboardOpen,
                           },
-            })
+            } as any)
         );
     }
 
@@ -113,7 +136,8 @@ export class RoomFlow {
 
         const musicUrl =
             this.state.gameplay.songSelection[this.state.gameplay.currentRound.index].url;
-        const fullMusicUrl = `http://localhost:3000/music/${musicUrl}`;
+
+        const fullMusicUrl = `${this.musicBaseUrl}/music/${musicUrl}`;
 
         this.state.gameplay.players.forEach((p) =>
             p.send?.({
@@ -138,24 +162,30 @@ export class RoomFlow {
 
         const correctTitle =
             this.state.gameplay.songSelection[this.state.gameplay.currentRound.index].title;
+
         return correctTitle.trim().toLowerCase() === guess.trim().toLowerCase();
     }
 
-    public async addPlayer(playerName: string, avatarEmoji: string) {
+    public ensurePlayerInLobby(playerName: string, avatarStyle: string, avatarSeed: string) {
         if (!("lobby" in this.state)) return;
+
+        const exists = this.state.lobby.players.some((p) => p.name === playerName);
+        if (exists) return;
 
         this.state.lobby.players.push({
             name: playerName,
             send: undefined,
-            avatarEmoji,
+            avatarStyle,
+            avatarSeed,
         });
+
+        this.broadcastState();
     }
 
     public async setPlayerWebsocket(
         playerName: string,
         send: (_: ServerToClientMessage) => Promise<void>
     ) {
-        console.log("GOt new player websocket!");
         const players =
             "lobby" in this.state ? this.state.lobby.players : this.state.gameplay.players;
 
@@ -163,28 +193,43 @@ export class RoomFlow {
         if (!player) return;
 
         player.send = send;
-        await this.broadcastState();
+        this.broadcastState();
+    }
+
+    public async detachPlayerWebsocket(playerName: string) {
+        const players =
+            "lobby" in this.state ? this.state.lobby.players : this.state.gameplay.players;
+
+        const player = players.find((p) => p.name === playerName);
+        if (!player) return;
+
+        player.send = undefined;
+        this.broadcastState();
     }
 
     public async processChatMessage(author: string, text: string) {
         if ("lobby" in this.state) {
             this.state.lobby.chat.push({ author, text });
             this.broadcastState();
-        } else if ("gameplay" in this.state) {
+            return;
+        }
+
+        if ("gameplay" in this.state) {
             const player = this.state.gameplay.players.find((x) => x.name === author);
             if (!player) return;
 
-            console.log([this.state.gameplay.songSelection, this.state.gameplay.currentRound]);
             if (this.isCorrectGuess(text) && !player.done) {
                 player.points += this.state.gameplay.players.filter((p) => !p.done).length;
                 player.done = true;
             } else {
                 this.state.gameplay.chat.push({ author, text });
             }
+
             this.broadcastState();
-        } else {
-            this.state satisfies never;
+            return;
         }
+
+        this.state satisfies never;
     }
 
     public async processReactionClicked(playerName: string, emoji: string) {
@@ -193,9 +238,8 @@ export class RoomFlow {
         const player = this.state.gameplay.players.find((x) => x.name === playerName);
         if (!player) return;
 
-        if (player.currentReaction) {
-            clearTimeout(player.currentReaction.timeout);
-        }
+        if (player.currentReaction) clearTimeout(player.currentReaction.timeout);
+
         player.currentReaction = {
             emoji,
             timeout: setTimeout(() => {
@@ -203,16 +247,24 @@ export class RoomFlow {
                 this.broadcastState();
             }, 3000),
         };
+
         this.broadcastState();
     }
 
     public async processStartClicked(playerName: string) {
         if (!("lobby" in this.state)) return;
 
-        // TODO: uncomment when the owner player name is properly set (create room must take user name and join the user immediately)
-        // if (playerName !== this.options.ownerPlayerName) return;
+        const songSelection: { title: string; url: string }[] = [];
 
-        const songSelection = chooseNRandomly(this.playlist.songs, this.options.numberOfRounds);
+        // DB-backed: create rounds + pick songs (source of truth)
+        for (let roundNumber = 1; roundNumber <= this.room.roundCount; roundNumber++) {
+            const { song } = await this.createRoundWithRandomSong({
+                roomId: this.room.id,
+                roundNumber,
+            });
+
+            songSelection.push({ title: song.title, url: song.externalId });
+        }
 
         this.state = {
             gameplay: {
@@ -221,7 +273,8 @@ export class RoomFlow {
                     send: p.send,
                     currentReaction: undefined,
                     done: false,
-                    avatarEmoji: p.avatarEmoji,
+                    avatarStyle: p.avatarStyle,
+                    avatarSeed: p.avatarSeed,
                     points: 0,
                     typing: false,
                 })),
@@ -235,32 +288,43 @@ export class RoomFlow {
                 leaderboardOpen: false,
             },
         };
-        const gameplay = this.state.gameplay;
 
-        for (let roundI = 0; roundI < this.options.numberOfRounds; roundI++) {
+        const gameplay = this.state.gameplay;
+        const roundSeconds = this.getRoundSeconds();
+
+        for (let roundI = 0; roundI < this.room.roundCount; roundI++) {
             gameplay.players.forEach((p) => (p.done = false));
+            gameplay.currentRound.hintTimeouts.forEach(clearTimeout);
+
             const hints = generateHints(songSelection[roundI].title, 5, 0.5);
+
             gameplay.currentRound = {
                 index: roundI,
                 currentTitleHint: hints[0],
                 hintTimeouts: [],
             };
+
+            const hintIntervalMs = (roundSeconds * 1000) / hints.length;
+
             for (let i = 1; i < hints.length; i++) {
                 const timeout = setTimeout(() => {
                     gameplay.currentRound.currentTitleHint = hints[i];
                     this.broadcastState();
-                }, (i / hints.length) * this.options.roundTime * 1000);
+                }, i * hintIntervalMs);
+
                 gameplay.currentRound.hintTimeouts.push(timeout);
             }
 
             this.broadcastState();
             this.startMusicAndTimer();
 
-            await this.sleep(this.options.roundTime);
+            await this.sleep(roundSeconds);
+
             gameplay.leaderboardOpen = true;
             this.broadcastState();
 
             await this.sleep(3);
+
             gameplay.leaderboardOpen = false;
             this.broadcastState();
         }
@@ -269,24 +333,20 @@ export class RoomFlow {
 
         this.state = {
             lobby: {
-                players: gameplay.players,
+                players: gameplay.players.map((p) => ({
+                    name: p.name,
+                    send: p.send,
+                    avatarStyle: p.avatarStyle,
+                    avatarSeed: p.avatarSeed,
+                })),
                 chat: gameplay.chat,
             },
         };
+
         this.broadcastState();
     }
+
     public async processStopClicked(playerName: string) {}
     public async processSkipClicked(playerName: string) {}
     public async processConfigureRoom(playerName: string) {}
 }
-
-export const ROOMS: Record<string, RoomFlow> = {};
-export const TEST_ROOM = new RoomFlow({
-    name: "Test Room",
-    password: undefined,
-    roundTime: 30,
-    numberOfRounds: 3,
-    ownerPlayerName: "dummy name",
-    playlistName: "Christmas",
-});
-TEST_ROOM.addTestPlayer();
