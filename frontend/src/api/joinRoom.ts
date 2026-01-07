@@ -1,5 +1,3 @@
-// frontend/src/api/joinRoom.ts
-
 const API_BASE = "/api";
 
 export async function joinRoomApi(
