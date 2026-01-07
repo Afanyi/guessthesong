@@ -118,7 +118,7 @@ export async function initializeDependencyInjection() {
             DI.repositories.participant,
             DI.repositories.user,
             DI.services.rounds,
-            { musicBaseUrl: ENV.DATABASE_URL } // adjust if you have a better env
+            { musicBaseUrl: ENV.DATABASE_URL ?? "http://localhost:3000" }
         ),
     };
 

@@ -75,6 +75,7 @@ export function CreateRoomDialog({
                 category: category.trim() as Category,
                 roundCount,
                 roomStatus: "open",
+                roundDurationSeconds:30,
             });
 
             onCreated(room);
