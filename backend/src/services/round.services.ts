@@ -10,7 +10,10 @@ export class RoundsService {
         private songsRepo: {
             getRandomUnusedSongForRoom(roomId: string, category: string): Promise<any>;
         },
-        private roundsRepo: { createRound(input: any): Promise<any> }
+        private roundsRepo: {
+            createRound(input: any): Promise<any>;
+            deleteRoundsByRoomId(roomId: string): Promise<void>;
+        }
     ) {}
 
     async createRoundWithRandomSong(args: {
@@ -33,5 +36,9 @@ export class RoundsService {
         });
 
         return { ok: true as const, round, song };
+    }
+
+    async resetRoundsForRoom(roomId: string): Promise<void> {
+        await this.roundsRepo.deleteRoundsByRoomId(roomId);
     }
 }

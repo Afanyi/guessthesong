@@ -1,10 +1,9 @@
-import type { DbRoom, ServerToClientMessage } from "@guessthesong/dto";
-import { RoomFlow } from "./room-flow";
 import type { CreateRoundResult } from "../services/round.services";
-import { RoundsService } from "../services/round.services";
-
-import { RoomRepository } from "../database/repository/room.repository";
+import type { DbRoom, ServerToClientMessage } from "@guessthesong/dto";
 import { ParticipantRepository } from "../database/repository/room_players.repository";
+import { RoomFlow } from "./room-flow";
+import { RoomRepository } from "../database/repository/room.repository";
+import { RoundsService } from "../services/round.services";
 import { UserRepository } from "../database/repository/user.repository";
 
 export class RoomFlowManager {
@@ -28,6 +27,7 @@ export class RoomFlowManager {
         const flow = new RoomFlow(room as unknown as DbRoom, {
             createRoundWithRandomSong: (args): Promise<CreateRoundResult> =>
                 this.roundsService.createRoundWithRandomSong(args),
+            resetRoundsForRoom: (roomId: string) => this.roundsService.resetRoundsForRoom(roomId),
             musicBaseUrl: this.deps?.musicBaseUrl,
         });
 

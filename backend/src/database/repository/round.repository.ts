@@ -1,8 +1,8 @@
-import type { Database } from "../index";
-import { eq, and } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 
-import { round } from "../schema/round.schema";
+import type { Database } from "../index";
 import { CreateRound } from "@guessthesong/dto";
+import { round } from "../schema/round.schema";
 
 export class RoundRepository {
     constructor(private readonly database: Database) {}
@@ -22,6 +22,10 @@ export class RoundRepository {
                 roundNumber: round.roundNumber,
             });
         return created;
+    }
+
+    async deleteRoundsByRoomId(roomId: string) {
+        await this.database.delete(round).where(eq(round.roomId, roomId));
     }
 
     async getRoundById(id: string) {

@@ -20,6 +20,8 @@ export class RoomFlow {
         roundNumber: number;
     }) => Promise<CreateRoundResult>;
 
+    private resetRoundsForRoom: undefined | ((roomId: string) => Promise<void>);
+
     private musicBaseUrl: string;
 
     private state:
@@ -63,13 +65,15 @@ export class RoomFlow {
                 roomId: string;
                 roundNumber: number;
             }) => Promise<CreateRoundResult>;
+            resetRoundsForRoom?: (roomId: string) => Promise<void>;
             musicBaseUrl?: string;
         }
     ) {
         this.room = room;
         this.createRoundWithRandomSong = deps.createRoundWithRandomSong;
+        this.resetRoundsForRoom = deps.resetRoundsForRoom;
 
-        // ✅ IMPORTANT: this must be HTTP base, never DATABASE_URL
+        // IMPORTANT: this must be HTTP base, never DATABASE_URL
         this.musicBaseUrl = deps.musicBaseUrl ?? "http://localhost:3000";
 
         this.state = { lobby: { players: [], chat: [] } };
@@ -143,7 +147,7 @@ export class RoomFlow {
         const trackId =
             this.state.gameplay.songSelection[this.state.gameplay.currentRound.index].url;
 
-        // ✅ build a real HTTP URL
+        // build a real HTTP URL
         const fullMusicUrl = `http://localhost:3000/songs/${trackId}`;
 
         this.state.gameplay.players.forEach((p) =>
@@ -260,6 +264,9 @@ export class RoomFlow {
 
     public async processStartClicked(playerName: string) {
         if (!("lobby" in this.state)) return;
+
+        // NOTE: Allow restarting the same room: clear previously created rounds so songs are not "used" forever.
+        await this.resetRoundsForRoom?.(this.room.id);
 
         const songSelection: { title: string; url: string }[] = [];
 
