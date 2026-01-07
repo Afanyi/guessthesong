@@ -5,9 +5,9 @@ import App from "./App.tsx";
 import { ColorModeProvider } from "./providers/ColorModeProvider";
 
 createRoot(document.getElementById("root")!).render(
-  <StrictMode>
-    <ColorModeProvider>
-      <App />
-    </ColorModeProvider>
-  </StrictMode>
+    <StrictMode>
+        <ColorModeProvider>
+            <App />
+        </ColorModeProvider>
+    </StrictMode>
 );

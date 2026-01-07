@@ -1,12 +1,13 @@
+import { useEffect, useState, useRef, useMemo } from "react";
+import { useLocation, useParams } from "react-router-dom";
+
 import type {
     ClientToServerMessage,
     ClientRoomState,
     ServerToClientMessage,
 } from "@guessthesong/dto";
-import { useEffect, useState, useRef } from "react";
-import { useLocation, useParams } from "react-router-dom";
-import { RoomLobby } from "./RoomLobby";
 import { RoomGameplay, type RoomGameplayRef } from "./RoomGameplay";
+import { RoomLobby } from "./RoomLobby";
 
 export type RoomJoinLocationState = {
     wsToken: string;
@@ -17,6 +18,7 @@ async function openWebsocket(
     onMessage: (msg: ServerToClientMessage) => void
 ): Promise<(msg: ClientToServerMessage) => void> {
     const ws = new WebSocket(url);
+
     await new Promise((resolve) => {
         ws.onopen = resolve;
     });
@@ -33,41 +35,70 @@ async function openWebsocket(
 
 export function Room() {
     const { roomId } = useParams();
-    if (!roomId) {
-        throw new Error("roomId must always be present in the URL");
-    }
+    const location = useLocation();
 
-    const joinRoomLocationState = useLocation().state as RoomJoinLocationState;
-    const wsToken = roomId === "test" ? "UNUSED" : joinRoomLocationState.wsToken;
+    const roomGameplayRef = useRef<RoomGameplayRef>(null);
 
     const [roomState, setRoomState] = useState<ClientRoomState | null>(null);
     const [sendMessage, setSendMessage] = useState<((msg: ClientToServerMessage) => void) | null>(
         null
     );
-    const roomGameplayRef = useRef<RoomGameplayRef>(null);
+    const [pendingMusicUrl, setPendingMusicUrl] = useState<string | null>(null);
 
+    const wsToken = useMemo(() => {
+        if (!roomId) return null;
+
+        const stateToken = (location.state as RoomJoinLocationState | null)?.wsToken;
+        if (stateToken) return stateToken;
+
+        const stored = sessionStorage.getItem(`wsToken:${roomId}`);
+        return stored ?? null;
+    }, [location.state, roomId]);
+
+    // Open WebSocket connection and handle incoming messages
     useEffect(() => {
-        openWebsocket(`ws://localhost:3000/room/${roomId}/ws?token=${wsToken}`, (msg) => {
+        if (!roomId || !wsToken) return;
+
+        openWebsocket(`ws://localhost:3000/api/rooms/${roomId}/ws?token=${wsToken}`, (msg) => {
             console.log("Server sent WS message ", msg);
             if (msg.type === "startTimerAndMusic") {
-                roomGameplayRef.current?.restartTimerAndMusic(msg.musicUrl);
+                if (roomGameplayRef.current) {
+                    roomGameplayRef.current.restartTimerAndMusic(msg.musicUrl);
+                } else {
+                    setPendingMusicUrl(msg.musicUrl);
+                }
             } else if (msg.type === "stopTimerAndMusic") {
                 roomGameplayRef.current?.stopTimerAndMusic();
             } else if (msg.type === "roomState") {
                 setRoomState(msg.roomState);
-            } else {
-                msg satisfies never;
             }
-        }).then((x) => setSendMessage(() => x));
+        }).then((send) => setSendMessage(() => send));
     }, [roomId, wsToken]);
 
+    // Handle pending music URL when room state changes to gameplay (fixes song start timing issue)
+    useEffect(() => {
+        if (!pendingMusicUrl) return;
+        if (roomState?.state !== "gameplay") return;
+        if (!roomGameplayRef.current) return;
+
+        roomGameplayRef.current.restartTimerAndMusic(pendingMusicUrl);
+        setPendingMusicUrl(null);
+    }, [pendingMusicUrl, roomState]);
+
+    if (!roomId) return "Missing roomId";
+    if (!wsToken) return "Missing wsToken. Please re-join the room from the Home page.";
     if (!sendMessage) return "Connecting to server...";
     if (!roomState) return "Waiting for initial game state...";
+
     if (roomState.state === "lobby") {
         return <RoomLobby sendMessage={sendMessage} roomState={roomState} />;
-    } else if (roomState.state === "gameplay") {
+    }
+
+    if (roomState.state === "gameplay") {
         return (
             <RoomGameplay ref={roomGameplayRef} sendMessage={sendMessage} roomState={roomState} />
         );
     }
+
+    return null;
 }

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import {
     Dialog,
     DialogContent,
@@ -10,17 +10,17 @@ import {
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from "@/components/ui/select";
 import { Tooltipped } from "./Tooltipped";
-import { CreateRoomRequest, CreateRoomResponse } from "@guessthesong/dto";
-import { PLAYLISTS } from "@guessthesong/dto";
-import { useApiRequest } from "@/hooks/useApiRequest";
+
+import type { Category, DbRoom } from "@guessthesong/dto";
+import { createRoom } from "../api/rooms";
+import { fetchUserIdByUsername } from "../api/user";
+
+const CATEGORIES: Category[] = ["Pop", "Hip-Hop", "Rock", "R&B", "Country", "German"];
+
+function randomRoomCode() {
+    return Math.floor(100000 + Math.random() * 900000);
+}
 
 export function CreateRoomDialog({
     isOpen,
@@ -29,39 +29,62 @@ export function CreateRoomDialog({
 }: {
     isOpen: boolean;
     requestClose: () => void;
-    onCreated: (room: CreateRoomResponse) => void;
+    onCreated: (room: DbRoom) => void;
 }) {
-    const { apiRequest } = useApiRequest();
+    const [username, setUsername] = useState("");
+    const [category, setCategory] = useState<Category>("Pop");
+    const [roundCount, setRoundCount] = useState(10);
+    const [pin, setPin] = useState<string>("");
+
+    const [error, setError] = useState<string | null>(null);
+
+    const roomCode = useMemo(() => randomRoomCode(), [isOpen]);
+
     const [name, setName] = useState("");
-    const [playlistName, setPlaylistName] = useState("");
-    const [password, setPassword] = useState<string | null>(null);
-    const [numberOfRounds, setNumberOfRounds] = useState(5);
-    const [roundTime, setRoundTime] = useState(30);
     const [inProgress, setInProgress] = useState(false);
 
     const whyCantSubmit = [
-        name.length === 0 && "Room name is required",
-        playlistName.length === 0 && "Playlist is required",
-        numberOfRounds <= 0 && "Number of rounds must be > 0",
-        roundTime <= 0 && "Round time must be > 0",
+        username.trim().length === 0 && "Username is required",
+        name.trim().length < 3 && "Room name must be at least 3 characters",
+        roundCount <= 0 && "Round count must be > 0",
+        pin.length === 0 && "PIN is required",
+        pin.length > 0 &&
+            (!/^\d+$/.test(pin) || Number(pin) > 9999) &&
+            "PIN must be a number <= 9999",
         inProgress && "Currently creating...",
-    ].filter(Boolean);
+    ].filter(Boolean) as string[];
 
     const submit = async () => {
-        const payload: CreateRoomRequest = {
-            name,
-            playlistName,
-            password: password ?? undefined,
-            numberOfRounds,
-            roundTime,
-            ownerPlayerName: "TODO",
-        };
-        const room = await apiRequest<CreateRoomRequest, CreateRoomResponse>("/room", "POST", {
-            payload,
-            setInProgress,
-        });
-        onCreated(room);
-        requestClose();
+        try {
+            setInProgress(true);
+            setError(null);
+
+            let hostUserId: string;
+            try {
+                hostUserId = await fetchUserIdByUsername(username.trim());
+            } catch {
+                setError("User not found (check username).");
+                return;
+            }
+
+            const room = await createRoom({
+                hostUserId,
+                name: name.trim(),
+                roomCode,
+                pin: Number(pin),
+                category: category.trim() as Category,
+                roundCount,
+                roomStatus: "open",
+                roundDurationSeconds: 30,
+            });
+
+            onCreated(room);
+            requestClose();
+        } catch (e) {
+            setError(e instanceof Error ? e.message : "Failed to create room");
+        } finally {
+            setInProgress(false);
+        }
     };
 
     return (
@@ -73,6 +96,25 @@ export function CreateRoomDialog({
                 </DialogHeader>
 
                 <div className="space-y-4">
+                    {error && (
+                        <div className="rounded border border-red-300 bg-red-50 p-2 text-sm text-red-700">
+                            {error}
+                        </div>
+                    )}
+
+                    <div>
+                        <Label htmlFor="username">Username</Label>
+                        <Input
+                            id="username"
+                            type="text"
+                            value={username}
+                            onChange={(e) => setUsername(e.target.value)}
+                            placeholder="Enter your username"
+                            disabled={inProgress}
+                            autoFocus
+                        />
+                    </div>
+
                     <div>
                         <Label htmlFor="name">Room Name</Label>
                         <Input
@@ -80,72 +122,59 @@ export function CreateRoomDialog({
                             type="text"
                             value={name}
                             onChange={(e) => setName(e.target.value)}
-                            onKeyDown={(e) => {
-                                if (e.key === "Enter" && whyCantSubmit.length === 0) {
-                                    submit();
-                                }
-                            }}
                             placeholder="e.g., Friday Night Hits"
                             disabled={inProgress}
-                            autoFocus
                         />
                     </div>
 
                     <div>
-                        <Label htmlFor="playlistName">Playlist</Label>
-                        <Select
-                            value={playlistName}
-                            onValueChange={setPlaylistName}
+                        <Label htmlFor="category">Category</Label>
+                        <select
+                            id="category"
+                            value={category}
+                            onChange={(e) => setCategory(e.target.value as Category)}
                             disabled={inProgress}
+                            className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
                         >
-                            <SelectTrigger id="playlistName">
-                                <SelectValue placeholder="Select a playlist" />
-                            </SelectTrigger>
-                            <SelectContent>
-                                {PLAYLISTS.map((playlist) => (
-                                    <SelectItem key={playlist.name} value={playlist.name}>
-                                        {playlist.name}
-                                    </SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
-                    </div>
-
-                    <div>
-                        <Label htmlFor="password">Password (optional)</Label>
-                        <Input
-                            id="password"
-                            type="text"
-                            value={password ?? ""}
-                            onChange={(e) => setPassword(e.target.value || null)}
-                            placeholder="Leave empty for public room"
-                            disabled={inProgress}
-                        />
+                            {CATEGORIES.map((c) => (
+                                <option key={c} value={c}>
+                                    {c}
+                                </option>
+                            ))}
+                        </select>
                     </div>
 
                     <div className="grid grid-cols-2 gap-4">
                         <div>
-                            <Label htmlFor="numberOfRounds">Rounds</Label>
+                            <Label htmlFor="roundCount">Rounds</Label>
                             <Input
-                                id="numberOfRounds"
+                                id="roundCount"
                                 type="number"
                                 min={1}
-                                value={numberOfRounds}
-                                onChange={(e) => setNumberOfRounds(Number(e.target.value))}
+                                value={roundCount}
+                                onChange={(e) => setRoundCount(Number(e.target.value))}
                                 disabled={inProgress}
                             />
                         </div>
+
                         <div>
-                            <Label htmlFor="roundTime">Round Time (sec)</Label>
+                            <Label htmlFor="pin">PIN</Label>
                             <Input
-                                id="roundTime"
+                                id="pin"
                                 type="number"
-                                min={5}
-                                value={roundTime}
-                                onChange={(e) => setRoundTime(Number(e.target.value))}
+                                min={0}
+                                max={9999}
+                                value={pin}
+                                onChange={(e) => setPin(e.target.value)}
+                                placeholder="0 - 9999"
                                 disabled={inProgress}
                             />
                         </div>
+                    </div>
+
+                    <div>
+                        <Label>Room Code</Label>
+                        <div className="text-sm text-muted-foreground">{roomCode}</div>
                     </div>
 
                     <DialogFooter>
@@ -157,6 +186,7 @@ export function CreateRoomDialog({
                         >
                             Cancel
                         </Button>
+
                         <Tooltipped text={whyCantSubmit.join("\n")}>
                             <Button
                                 type="button"

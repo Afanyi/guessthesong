@@ -1,10 +1,10 @@
-// backend/src/index.ts
-import express from "express";
 import cors from "cors";
-import path from "path";
-import fs from "fs";
+import express from "express";
 import expressWs, { Application } from "express-ws";
-import { makeRoutes } from "./routes";
+import path from "path";
+import { fileURLToPath } from "url";
+
+import { acceptConnection } from "./routes/join-room-ws";
 import { initializeDependencyInjection, DI } from "./dependency-injection";
 
 const port = process.env.PORT || 3000;
@@ -12,36 +12,40 @@ const port = process.env.PORT || 3000;
 const app = express() as unknown as Application;
 expressWs(app);
 
-// Middleware
 app.use(cors());
 app.use(express.json());
 
-// Music endpoint
-app.get("/music/:filename", (req, res) => {
-    const filename = req.params.filename;
-    const filepath = path.join(process.cwd(), "public", filename);
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
-    if (fs.existsSync(filepath)) {
-        res.setHeader("Content-Type", "audio/mpeg");
-        res.sendFile(filepath);
-    } else {
-        res.status(404).send("File not found");
-    }
-});
+app.use("/songs", express.static(path.join(__dirname, "../public/songs")));
 
-// game / websocket routes
-makeRoutes(app);
+async function start() {
+    await initializeDependencyInjection();
 
-// initialize DI + mount REST API
-initializeDependencyInjection();
-app.use("/api", DI.routes.getRouter());
+    // REST API
+    app.use("/api", DI.routes.getRouter());
 
-// root info
-app.get("/", (_req, res) => {
-    res.send("Backend running. Use /api/... or old /room endpoints.");
-});
+    // WebSocket API (single source of truth)
+    app.ws("/api/rooms/:roomId/ws", (ws, req) => {
+        acceptConnection(ws, req.params.roomId, req.query.token, req.query.userId).catch((err) => {
+            console.error("[WS] acceptConnection failed:", err);
+            try {
+                ws.close(1008, "WS auth failed");
+            } catch {
+                //
+            }
+        });
+    });
 
-// Start server
-app.listen(port, () => {
-    console.log(`Server running at http://localhost:${port}`);
+    app.get("/", (_req, res) => {
+        res.send("Backend running. Use /api/...");
+    });
+
+    app.listen(port, () => console.log(`Server running at http://localhost:${port}`));
+}
+
+start().catch((err) => {
+    console.error("Startup failed", err);
+    process.exit(1);
 });

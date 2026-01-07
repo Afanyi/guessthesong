@@ -3,23 +3,32 @@ import { db } from "../database";
 import { room } from "../database/schema/rooms.schema";
 import { eq } from "drizzle-orm";
 import jws from "jws";
-import { ROOMS } from "src/gameplay/room-flow";
+
+import { ParticipantRepository } from "../database/repository/room_players.repository";
 
 export class JoinRoomError extends Error {
-    constructor(message: string, public statusCode: number = 400) {
+    constructor(
+        message: string,
+        public statusCode: number = 400
+    ) {
         super(message);
         this.name = "JoinRoomError";
     }
 }
 
-// TODO: put into env variable
-export const SERVER_SECRET = "your mom";
+function getServerSecret(): string {
+    const secret = process.env.JWT_SECRET;
+    if (!secret) {
+        return "dev-secret";
+    }
+    return secret;
+}
 
 export async function joinRoom(
     request: JoinRoomRequest,
     roomId: string
 ): Promise<JoinRoomResponse> {
-    // Fetch room from database
+    // 1) Fetch room from database
     const dbRoom = await db.select().from(room).where(eq(room.id, roomId)).limit(1);
 
     if (dbRoom.length === 0) {
@@ -28,7 +37,7 @@ export async function joinRoom(
 
     const roomData = dbRoom[0];
 
-    // Validate password if room has one
+    // 2) Validate PIN if room has one
     if (roomData.pin !== null) {
         const providedPassword = request.password;
         const roomPin = roomData.pin.toString();
@@ -42,13 +51,35 @@ export async function joinRoom(
         }
     }
 
-    ROOMS[roomId]?.addPlayer(request.playerName, request.avatarEmoji);
+    // 3) Ensure participant exists in DB
+    const userId = (request as any).userId as string | undefined;
+    if (!userId) {
+        throw new JoinRoomError("Missing userId in join request", 400);
+    }
 
-    return {
-        wsToken: jws.sign({
-            header: { alg: "HS256" },
-            payload: JSON.stringify(request),
-            secret: SERVER_SECRET,
+    const participantRepo = new ParticipantRepository(db);
+
+    const existing = await participantRepo.getParticipant(roomId, userId);
+    if (!existing) {
+        await participantRepo.createParticipant({
+            roomId,
+            userId,
+            score: 0,
+        });
+    }
+
+    // 4) Return WS token that contains ONLY trusted identity references
+
+    const secret = getServerSecret();
+
+    const wsToken = jws.sign({
+        header: { alg: "HS256" },
+        payload: JSON.stringify({
+            roomId,
+            userId,
         }),
-    };
+        secret,
+    });
+
+    return { wsToken };
 }

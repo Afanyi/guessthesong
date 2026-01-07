@@ -1,13 +1,18 @@
-import { Request, Response } from 'express';
-import { z } from 'zod';
+import { Request, Response } from "express";
+import { z } from "zod";
 
-import { UserRepository } from '../database/repository/user.repository';
+import { UserRepository } from "../database/repository/user.repository";
 import { createUserSchema, updateUserSchema } from "@guessthesong/dto";
 
-export class UserController{
+import crypto from "crypto";
+
+const avatarStyle = "fun-emoji";
+const avatarSeed = crypto.randomUUID();
+
+export class UserController {
     constructor(private readonly userRepository: UserRepository) {}
 
-      // GET /users
+    // GET /users
     async getUsers(_req: Request, res: Response): Promise<void> {
         const users = await this.userRepository.getAllUsers();
         res.status(200).send({ users });
@@ -19,11 +24,25 @@ export class UserController{
         const user = await this.userRepository.getUserById(id);
 
         if (!user) {
-        res.status(404).send({ errors: ['User not found'] });
-        return;
+            res.status(404).send({ errors: ["User not found"] });
+            return;
         }
 
         res.status(200).send({ user });
+    }
+
+    // GET /users/username/:username/id
+    async getUserIdByUsername(req: Request, res: Response): Promise<void> {
+        const username = z.string().min(1).parse(req.params.username);
+
+        const userId = await this.userRepository.getUserIdByUsername(username);
+
+        if (!userId) {
+            res.status(404).send({ errors: ["User not found"] });
+            return;
+        }
+
+        res.status(200).send({ userId });
     }
 
     async createUser(req: Request, res: Response): Promise<void> {
@@ -31,10 +50,19 @@ export class UserController{
 
         const existingUser = await this.userRepository.getUserByEmail(validateUser.email);
         if (existingUser) {
-        res.status(400).send({ errors: ['User already exists'] });
-        return;
+            res.status(400).send({ errors: ["User already exists"] });
+            return;
         }
-        const createdUser = await this.userRepository.createUser(validateUser);
+
+        const avatarStyle = validateUser.avatarStyle ?? "adventurer";
+
+        const avatarSeed = validateUser.avatarSeed ?? validateUser.username;
+
+        const createdUser = await this.userRepository.createUser({
+            ...validateUser,
+            avatarStyle,
+            avatarSeed,
+        });
 
         res.status(201).send({ user: createdUser });
     }
@@ -44,38 +72,40 @@ export class UserController{
         const validatedId = z
             .string()
             .uuid({
-                message: 'Invalid user id format. Please provide a valid UUID.',
+                message: "Invalid user id format. Please provide a valid UUID.",
             })
-        .parse(id);
-        
+            .parse(id);
+
         const validateUser = updateUserSchema.parse(req.body);
 
-        const updatedUser = await this.userRepository.updateUser(validatedId,validateUser);
+        const avatarStyle = req.body?.avatarStyle as string | undefined;
+        const avatarSeed = req.body?.avatarSeed as string | undefined;
 
-        res.send(updatedUser);
+        const updatedUser = await this.userRepository.updateUser(validatedId, {
+            ...validateUser,
+            ...(avatarStyle ? { avatarStyle } : {}),
+            ...(avatarSeed ? { avatarSeed } : {}),
+        } as any);
+
+        res.status(200).send({ user: updatedUser });
     }
 
     async deleteUser(req: Request, res: Response): Promise<void> {
         const { id } = req.params;
         const validatedId = z
-        .string()
-        .uuid({
-            message: 'Invalid user id format. Please provide a valid UUID.',
-        })
-        .parse(id);
+            .string()
+            .uuid({
+                message: "Invalid user id format. Please provide a valid UUID.",
+            })
+            .parse(id);
 
-        const existingUser =
-        await this.userRepository.getUserById(
-            validatedId,
-        );
+        const existingUser = await this.userRepository.getUserById(validatedId);
         if (!existingUser) {
-        res.status(404).json({ errors: ['user not found'] });
-        return;
+            res.status(404).json({ errors: ["user not found"] });
+            return;
         }
 
-        await this.userRepository.deleteUser(
-        validatedId,
-        );
-        res.status(204).send({});
+        await this.userRepository.deleteUser(validatedId);
+        res.sendStatus(204);
     }
 }

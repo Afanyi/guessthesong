@@ -5,50 +5,41 @@ import { useLocalStorage } from "@/hooks/useLocalStorage.ts";
 export type ColorMode = "light" | "dark" | "system";
 
 interface ColorModeContextType {
-  colorMode: ColorMode;
-  isDarkMode: boolean;
-  setColorMode: (mode: ColorMode) => void;
+    colorMode: ColorMode;
+    isDarkMode: boolean;
+    setColorMode: (mode: ColorMode) => void;
 }
 
-const ColorModeContext = createContext<ColorModeContextType | undefined>(
-  undefined,
-);
+const ColorModeContext = createContext<ColorModeContextType | undefined>(undefined);
 
 interface ColorModeProviderProps {
-  children: ReactNode;
+    children: ReactNode;
 }
 
 export const ColorModeProvider = ({ children }: ColorModeProviderProps) => {
-  const [colorMode, setColorMode] = useLocalStorage<ColorMode>(
-    "colorMode",
-    "system",
-  );
+    const [colorMode, setColorMode] = useLocalStorage<ColorMode>("colorMode", "system");
 
-  // Get initial system preference
-  const initialSystemPrefersDark = window.matchMedia(
-    "(prefers-color-scheme: dark)",
-  ).matches;
+    // Get initial system preference
+    const initialSystemPrefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
 
-  // Calculate isDarkMode based on current colorMode and system preference
-  const isDarkMode =
-    colorMode === "dark" ||
-    (colorMode === "system" && initialSystemPrefersDark);
+    // Calculate isDarkMode based on current colorMode and system preference
+    const isDarkMode = colorMode === "dark" || (colorMode === "system" && initialSystemPrefersDark);
 
-  useEffect(() => {
-    document.documentElement.classList.toggle("dark", isDarkMode);
-  }, [isDarkMode]);
+    useEffect(() => {
+        document.documentElement.classList.toggle("dark", isDarkMode);
+    }, [isDarkMode]);
 
-  return (
-    <ColorModeContext.Provider value={{ colorMode, setColorMode, isDarkMode }}>
-      {children}
-    </ColorModeContext.Provider>
-  );
+    return (
+        <ColorModeContext.Provider value={{ colorMode, setColorMode, isDarkMode }}>
+            {children}
+        </ColorModeContext.Provider>
+    );
 };
 
 export const useColorMode = () => {
-  const context = React.useContext(ColorModeContext);
-  if (!context) {
-    throw new Error("useColorMode must be used within ColorModeProvider");
-  }
-  return context;
+    const context = React.useContext(ColorModeContext);
+    if (!context) {
+        throw new Error("useColorMode must be used within ColorModeProvider");
+    }
+    return context;
 };
