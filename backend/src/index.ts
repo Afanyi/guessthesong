@@ -1,12 +1,11 @@
-import express from "express";
 import cors from "cors";
+import express from "express";
+import expressWs, { Application } from "express-ws";
 import path from "path";
 import { fileURLToPath } from "url";
 
-import fs from "fs";
-import expressWs, { Application } from "express-ws";
-import { initializeDependencyInjection, DI } from "./dependency-injection";
 import { acceptConnection } from "./routes/join-room-ws";
+import { initializeDependencyInjection, DI } from "./dependency-injection";
 
 const port = process.env.PORT || 3000;
 
@@ -19,7 +18,7 @@ app.use(express.json());
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-app.use("/songs", express.static(path.join(__dirname, "../public")));
+app.use("/songs", express.static(path.join(__dirname, "../public/songs")));
 
 async function start() {
     await initializeDependencyInjection();
@@ -27,13 +26,15 @@ async function start() {
     // REST API
     app.use("/api", DI.routes.getRouter());
 
-    // ✅ WebSocket API (single source of truth)
+    // WebSocket API (single source of truth)
     app.ws("/api/rooms/:roomId/ws", (ws, req) => {
         acceptConnection(ws, req.params.roomId, req.query.token, req.query.userId).catch((err) => {
             console.error("[WS] acceptConnection failed:", err);
             try {
                 ws.close(1008, "WS auth failed");
-            } catch {}
+            } catch {
+                //
+            }
         });
     });
 

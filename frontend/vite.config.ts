@@ -16,11 +16,13 @@ export default defineConfig({
         port: 5173,
         proxy: {
             "/api": {
-                // FIXME: make it usable for Local and Docker development
-                // target: "http://gts-backend:3000",
-                target: "http://localhost:3000",
+                target: process.env.VITE_BACKEND_ORIGIN ?? "http://localhost:3000",
                 changeOrigin: true,
                 ws: true,
+            },
+            "/songs": {
+                target: process.env.VITE_BACKEND_ORIGIN ?? "http://localhost:3000",
+                changeOrigin: true,
             },
         },
     },

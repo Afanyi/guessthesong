@@ -224,7 +224,7 @@ export const RoomGameplay = forwardRef<
                             {/* Emoji picker button */}
                             <button
                                 onClick={() => setShowEmojiPicker(!showEmojiPicker)}
-                                className="flex-shrink-0 px-3 py-2 bg-gray-700 hover:bg-gray-600 rounded transition text-lg"
+                                className="shrink-0 px-3 py-2 bg-gray-700 hover:bg-gray-600 rounded transition text-lg"
                             >
                                 😊
                             </button>

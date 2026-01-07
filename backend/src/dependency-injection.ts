@@ -119,7 +119,7 @@ export async function initializeDependencyInjection() {
             DI.repositories.user,
             DI.services.rounds,
             // must be HTTP base, never DATABASE_URL (see comment in room-flow.ts)
-            { musicBaseUrl: undefined }
+            { musicBaseUrl: process.env.BACKEND_BASE_URL }
         ),
     };
 
