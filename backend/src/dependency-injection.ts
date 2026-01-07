@@ -118,7 +118,8 @@ export async function initializeDependencyInjection() {
             DI.repositories.participant,
             DI.repositories.user,
             DI.services.rounds,
-            { musicBaseUrl: ENV.DATABASE_URL ?? "http://localhost:3000" }
+            // must be HTTP base, never DATABASE_URL (see comment in room-flow.ts)
+            { musicBaseUrl: undefined }
         ),
     };
 

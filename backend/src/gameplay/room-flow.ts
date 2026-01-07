@@ -74,6 +74,7 @@ export class RoomFlow {
         this.resetRoundsForRoom = deps.resetRoundsForRoom;
 
         // IMPORTANT: this must be HTTP base, never DATABASE_URL
+        // FIXME: make this usable for local and Docker development (backend container instead of localhost in Docker)
         this.musicBaseUrl = deps.musicBaseUrl ?? "http://localhost:3000";
 
         this.state = { lobby: { players: [], chat: [] } };
@@ -148,7 +149,7 @@ export class RoomFlow {
             this.state.gameplay.songSelection[this.state.gameplay.currentRound.index].url;
 
         // build a real HTTP URL
-        const fullMusicUrl = `http://localhost:3000/songs/${trackId}`;
+        const fullMusicUrl = `${this.musicBaseUrl}/songs/${trackId}`;
 
         this.state.gameplay.players.forEach((p) =>
             p.send?.({
@@ -178,18 +179,33 @@ export class RoomFlow {
     }
 
     public ensurePlayerInLobby(playerName: string, avatarStyle: string, avatarSeed: string) {
-        if (!("lobby" in this.state)) return;
+        const players =
+            "lobby" in this.state ? this.state.lobby.players : this.state.gameplay.players;
 
-        const exists = this.state.lobby.players.some((p) => p.name === playerName);
+        const exists = players.some((p) => p.name === playerName);
         if (exists) return;
 
-        this.state.lobby.players.push({
+        if ("lobby" in this.state) {
+            this.state.lobby.players.push({
+                name: playerName,
+                send: undefined,
+                avatarStyle,
+                avatarSeed,
+            });
+            this.broadcastState();
+            return;
+        }
+
+        // Allow late-join while a game is running
+        this.state.gameplay.players.push({
             name: playerName,
             send: undefined,
+            currentReaction: undefined,
+            done: false,
             avatarStyle,
             avatarSeed,
+            points: 0,
         });
-
         this.broadcastState();
     }
 
@@ -205,6 +221,14 @@ export class RoomFlow {
 
         player.send = send;
         this.broadcastState();
+
+        // Late joiner: ensure they also start hearing the current track
+        if ("gameplay" in this.state) {
+            const trackId =
+                this.state.gameplay.songSelection[this.state.gameplay.currentRound.index].url;
+            const fullMusicUrl = `${this.musicBaseUrl}/songs/${trackId}`;
+            await send({ type: "startTimerAndMusic", musicUrl: fullMusicUrl } as any);
+        }
     }
 
     public async detachPlayerWebsocket(playerName: string) {

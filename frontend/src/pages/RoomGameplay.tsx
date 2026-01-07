@@ -1,8 +1,9 @@
-import type { ClientToServerMessage, ClientRoomState } from "@guessthesong/dto";
-import { useState, useEffect, useRef, useImperativeHandle } from "react";
 import { Howl } from "howler";
-import { Visualizer } from "../components/Visualizer";
+import { useState, useEffect, useRef, useImperativeHandle, forwardRef } from "react";
+
+import type { ClientToServerMessage, ClientRoomState } from "@guessthesong/dto";
 import { Dialog, DialogContent, DialogTitle } from "../components/ui/dialog";
+import { Visualizer } from "../components/Visualizer";
 import { dicebearUrl } from "../lib/avatar";
 
 export type RoomGameplayRef = {
@@ -10,15 +11,10 @@ export type RoomGameplayRef = {
     stopTimerAndMusic: () => void;
 };
 
-export function RoomGameplay({
-    roomState,
-    sendMessage,
-    ref,
-}: {
-    roomState: ClientRoomState;
-    sendMessage: (msg: ClientToServerMessage) => void;
-    ref: React.ForwardedRef<RoomGameplayRef>;
-}) {
+export const RoomGameplay = forwardRef<
+    RoomGameplayRef,
+    { roomState: ClientRoomState; sendMessage: (msg: ClientToServerMessage) => void }
+>(function RoomGameplay({ roomState, sendMessage }, ref) {
     const [message, setMessage] = useState("");
     const [showEmojiPicker, setShowEmojiPicker] = useState(false);
     const [elapsedTime, setElapsedTime] = useState(0);
@@ -65,7 +61,7 @@ export function RoomGameplay({
                         soundRef.current.stop();
                     }
                 },
-            }) satisfies RoomGameplayRef
+            } satisfies RoomGameplayRef)
     );
 
     useEffect(() => {
@@ -238,7 +234,7 @@ export function RoomGameplay({
                                 type="text"
                                 value={message}
                                 onChange={(e) => setMessage(e.target.value)}
-                                onKeyPress={(e) => e.key === "Enter" && handleSend()}
+                                onKeyDown={(e) => e.key === "Enter" && handleSend()}
                                 placeholder="Chat or guess here"
                                 className="flex-1 min-w-0 px-3 py-2 bg-gray-700 text-white placeholder-gray-500 rounded focus:outline-none focus:ring-2 focus:ring-blue-500"
                             />
@@ -246,7 +242,7 @@ export function RoomGameplay({
                             {/* Send button */}
                             <button
                                 onClick={handleSend}
-                                className="flex-shrink-0 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded transition font-semibold"
+                                className="shrink-0 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded transition font-semibold"
                             >
                                 Send
                             </button>
@@ -355,4 +351,4 @@ export function RoomGameplay({
             </Dialog>
         </div>
     );
-}
+});

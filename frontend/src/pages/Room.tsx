@@ -1,12 +1,13 @@
+import { useEffect, useState, useRef, useMemo } from "react";
+import { useLocation, useParams } from "react-router-dom";
+
 import type {
     ClientToServerMessage,
     ClientRoomState,
     ServerToClientMessage,
 } from "@guessthesong/dto";
-import { useEffect, useState, useRef, useMemo } from "react";
-import { useLocation, useParams } from "react-router-dom";
-import { RoomLobby } from "./RoomLobby";
 import { RoomGameplay, type RoomGameplayRef } from "./RoomGameplay";
+import { RoomLobby } from "./RoomLobby";
 
 export type RoomJoinLocationState = {
     wsToken: string;
@@ -42,6 +43,7 @@ export function Room() {
     const [sendMessage, setSendMessage] = useState<((msg: ClientToServerMessage) => void) | null>(
         null
     );
+    const [pendingMusicUrl, setPendingMusicUrl] = useState<string | null>(null);
 
     const wsToken = useMemo(() => {
         if (!roomId) return null;
@@ -53,13 +55,18 @@ export function Room() {
         return stored ?? null;
     }, [location.state, roomId]);
 
+    // Open WebSocket connection and handle incoming messages
     useEffect(() => {
         if (!roomId || !wsToken) return;
 
         openWebsocket(`ws://localhost:3000/api/rooms/${roomId}/ws?token=${wsToken}`, (msg) => {
             console.log("Server sent WS message ", msg);
             if (msg.type === "startTimerAndMusic") {
-                roomGameplayRef.current?.restartTimerAndMusic(msg.musicUrl);
+                if (roomGameplayRef.current) {
+                    roomGameplayRef.current.restartTimerAndMusic(msg.musicUrl);
+                } else {
+                    setPendingMusicUrl(msg.musicUrl);
+                }
             } else if (msg.type === "stopTimerAndMusic") {
                 roomGameplayRef.current?.stopTimerAndMusic();
             } else if (msg.type === "roomState") {
@@ -67,6 +74,16 @@ export function Room() {
             }
         }).then((send) => setSendMessage(() => send));
     }, [roomId, wsToken]);
+
+    // Handle pending music URL when room state changes to gameplay (fixes song start timing issue)
+    useEffect(() => {
+        if (!pendingMusicUrl) return;
+        if (roomState?.state !== "gameplay") return;
+        if (!roomGameplayRef.current) return;
+
+        roomGameplayRef.current.restartTimerAndMusic(pendingMusicUrl);
+        setPendingMusicUrl(null);
+    }, [pendingMusicUrl, roomState]);
 
     if (!roomId) return "Missing roomId";
     if (!wsToken) return "Missing wsToken. Please re-join the room from the Home page.";

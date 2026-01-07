@@ -81,8 +81,15 @@ export async function acceptConnection(
         roomId: roomIdFromPath,
         userId,
         send: async (msg) => {
-            await new Promise<void>((resolve, reject) => {
-                ws.send(JSON.stringify(msg), (err) => (err ? reject(err) : resolve()));
+            // Do not crash the server if the client disconnects mid-broadcast
+            if (ws.readyState !== WebSocket.OPEN) return;
+
+            await new Promise<void>((resolve) => {
+                try {
+                    ws.send(JSON.stringify(msg), () => resolve());
+                } catch {
+                    resolve();
+                }
             });
         },
     });
