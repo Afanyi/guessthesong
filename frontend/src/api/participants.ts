@@ -7,17 +7,16 @@ import {
     type UpdateParticipant,
 } from "@guessthesong/dto";
 import { fetchUserIdByUsername } from "./user";
-
-const API_BASE = "/api";
+import { routes } from "@/utils/routes";
 
 export async function fetchParticipantsByRoom(roomId: string) {
-    const res = await fetch(`${API_BASE}/rooms/${roomId}/participants`);
+    const res = await fetch(`${routes.api.rooms}/${roomId}/participants`);
     if (!res.ok) throw new Error("Failed to load participants");
     return participantsWrappedSchema.parse(await res.json()).participants;
 }
 
 export async function fetchParticipant(roomId: string, userId: string) {
-    const res = await fetch(`${API_BASE}/rooms/${roomId}/participants/${userId}`);
+    const res = await fetch(`${routes.api.rooms}/${roomId}/participants/${userId}`);
     if (!res.ok) throw new Error("Failed to load participant");
     return participantWrappedSchema.parse(await res.json()).participant;
 }
@@ -30,7 +29,7 @@ export async function createParticipantByUsername(roomId: string, username: stri
         userId,
     });
 
-    const res = await fetch(`${API_BASE}/participants`, {
+    const res = await fetch(`${routes.api.participants}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(dto),
@@ -46,7 +45,7 @@ export async function createParticipantByUsername(roomId: string, username: stri
 export async function createParticipant(input: CreateParticipant) {
     const dto = createParticipantSchema.parse(input);
 
-    const res = await fetch(`${API_BASE}/participants`, {
+    const res = await fetch(routes.api.participants, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(dto),
@@ -59,11 +58,11 @@ export async function createParticipant(input: CreateParticipant) {
 export async function updateParticipant(
     roomId: string,
     userId: string,
-    input: UpdateParticipant // ✅ object
+    input: UpdateParticipant // object
 ) {
     const dto = updateParticipantSchema.parse(input);
 
-    const res = await fetch(`/api/rooms/${roomId}/participants/${userId}`, {
+    const res = await fetch(`${routes.api.rooms}/${roomId}/participants/${userId}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(dto),
@@ -74,7 +73,7 @@ export async function updateParticipant(
 }
 
 export async function deleteParticipant(roomId: string, userId: string) {
-    const res = await fetch(`${API_BASE}/rooms/${roomId}/participants/${userId}`, {
+    const res = await fetch(`${routes.api.rooms}/${roomId}/participants/${userId}`, {
         method: "DELETE",
     });
 

@@ -13,7 +13,13 @@ export class RoomController {
 
     // POST /rooms
     async createRoom(req: Request, res: Response): Promise<void> {
-        const dto = createRoomSchema.parse(req.body);
+        // Ensure that the hostUserId is set from the authenticated user
+        if (!req.user) {
+            res.status(401).json({ errors: ["No or invalid authorization provided"] });
+            return;
+        }
+
+        const dto = createRoomSchema.parse({ ...(req.body ?? {}), hostUserId: req.user.id });
 
         const createdRoom = await this.roomRepository.createRoom(dto);
 
@@ -61,11 +67,11 @@ export class RoomController {
             return;
         }
 
-        const updatedRoom = await this.roomRepository.updateRoom(
-            roomId,
-            existingRoom.hostUserId,
-            dto
-        );
+        if (!req.user) {
+            res.status(401).json({ errors: ["No or invalid authorization provided"] });
+            return;
+        }
+        const updatedRoom = await this.roomRepository.updateRoom(roomId, req.user.id, dto);
 
         res.status(200).send({
             room: {
@@ -85,7 +91,11 @@ export class RoomController {
             return;
         }
 
-        await this.roomRepository.deleteRoom(roomId, existingRoom.hostUserId);
+        if (!req.user) {
+            res.status(401).json({ errors: ["No or invalid authorization provided"] });
+            return;
+        }
+        await this.roomRepository.deleteRoom(roomId, req.user.id);
 
         res.status(204).send({});
     }

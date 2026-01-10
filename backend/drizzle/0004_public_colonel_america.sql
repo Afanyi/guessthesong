@@ -1,1 +1,0 @@
-ALTER TABLE "users" ALTER COLUMN "avatar_seed" SET DEFAULT gen_random_uuid();

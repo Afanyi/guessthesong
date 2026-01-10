@@ -41,28 +41,18 @@ async function ensureParticipant(roomId: string, userId: string) {
 export async function acceptConnection(
     ws: WebSocket.WebSocket,
     roomIdFromPath: string,
-    tokenRaw: unknown,
-    userIdRaw?: unknown
+    tokenRaw: unknown
+    // userIdRaw?: unknown
 ) {
-    // 1) resolve identity
-    let userId: string;
-    let roomIdFromToken: string | null = null;
-
-    if (typeof tokenRaw === "string" && tokenRaw.length > 0) {
-        const token = parseToken(tokenRaw);
-        roomIdFromToken = token.roomId;
-        userId = token.userId;
-    } else {
-        // fallback support (optional)
-        if (typeof userIdRaw !== "string" || userIdRaw.length === 0) {
-            throw new Error("missing token (or userId fallback)");
-        }
-        userId = userIdRaw;
+    // 1) resolve identity (token required)
+    if (typeof tokenRaw !== "string" || tokenRaw.length === 0) {
+        throw new Error("missing token");
     }
-
-    if (roomIdFromToken && roomIdFromToken !== roomIdFromPath) {
+    const token = parseToken(tokenRaw);
+    if (token.roomId !== roomIdFromPath) {
         throw new Error("token roomId mismatch");
     }
+    const userId = token.userId;
 
     // 2) fetch user (source of truth for username + avatar)
     const user = await DI.repositories.user.getUserById(userId);

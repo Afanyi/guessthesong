@@ -30,6 +30,11 @@ export const updateUserSchema = z.object({
     avatarSeed: z.string().min(1).max(128).optional(),
 });
 
+export const loginSchema = z.object({
+    email: z.string().email(),
+    password: z.string().min(8),
+});
+
 // Wrapped API responses (matches controller responses)
 export const usersWrappedSchema = z.object({
     users: z.array(selectUserSchema),

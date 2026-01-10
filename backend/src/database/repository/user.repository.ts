@@ -1,8 +1,9 @@
-import type { Database } from "../index";
-import { CreateUser, UpdateUser } from "@guessthesong/dto";
-import { user } from "../schema/user.schema";
 import { eq, desc, sql } from "drizzle-orm";
-import crypto from "crypto";
+
+import { CreateUser, UpdateUser, type DbUser } from "@guessthesong/dto";
+
+import type { Database } from "../index";
+import { user } from "../schema/user.schema";
 
 const DEFAULT_STYLE = "adventurer";
 export class UserRepository {
@@ -12,6 +13,25 @@ export class UserRepository {
         return this.database.query.user.findFirst({
             where: (user, { eq }) => eq(user.id, id),
         });
+    }
+
+    async getPublicUserById(id: string): Promise<DbUser | undefined> {
+        const row = await this.database.query.user.findFirst({
+            where: eq(user.id, id),
+            columns: {
+                id: true,
+                username: true,
+                email: true,
+                gamesWon: true,
+                gamesPlayed: true,
+                totalScore: true,
+                avatarStyle: true,
+                avatarSeed: true,
+                // NOTE: omit createdAt/updatedAt (DbUser has them optional)
+                // NOTE: omit password
+            },
+        });
+        return row ?? undefined;
     }
 
     async getUserByEmail(email: string) {
@@ -87,7 +107,6 @@ export class UserRepository {
                 gamesPlayed: user.gamesPlayed,
                 totalScore: user.totalScore,
 
-                // ✅ add these
                 avatarStyle: user.avatarStyle,
                 avatarSeed: user.avatarSeed,
             })
@@ -95,5 +114,21 @@ export class UserRepository {
             .orderBy(desc(user.totalScore))
             .limit(limit)
             .offset(offset);
+    }
+
+    // Apply game result to user stats
+    async applyGameResult(userId: string, args: { scoreDelta: number; won: boolean }) {
+        const set: any = {
+            totalScore: sql`${user.totalScore} + ${args.scoreDelta}`,
+            gamesPlayed: sql`${user.gamesPlayed} + 1`,
+        };
+        if (args.won) set.gamesWon = sql`${user.gamesWon} + 1`;
+
+        const [updated] = await this.database
+            .update(user)
+            .set(set)
+            .where(eq(user.id, userId))
+            .returning();
+        return updated;
     }
 }
