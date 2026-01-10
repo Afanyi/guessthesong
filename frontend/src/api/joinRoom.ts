@@ -4,7 +4,7 @@ const API_BASE = "/api";
  * Retrieves the access token from local storage.
  * @returns The access token string or null if not found.
  */
-function getAccessToken(): string | null {
+export function getAccessToken(): string | null {
     const raw = localStorage.getItem("accessToken");
     if (!raw) return null;
     try {

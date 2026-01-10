@@ -1,10 +1,17 @@
+import { useNavigate } from "react-router-dom";
 import { useState, useEffect } from "react";
+
 import type { DbRoom } from "@guessthesong/dto";
-import { JoinRoomDialog } from "./JoinRoomDialog";
 import { CreateRoomDialog } from "./CreateRoomDialog";
+import { JoinRoomDialog } from "./JoinRoomDialog";
 import { getRooms } from "../api/rooms";
+import { routes } from "@/utils/routes";
+import { useAuth } from "@/providers/AuthProvider";
 
 export function RoomList() {
+    const { isLoggedIn } = useAuth();
+    const navigate = useNavigate();
+
     const [rooms, setRooms] = useState<DbRoom[]>([]);
     const [loading, setLoading] = useState(true);
     const [selectedRoom, setSelectedRoom] = useState<DbRoom | null>(null);
@@ -46,7 +53,10 @@ export function RoomList() {
             <div className="flex items-center justify-between mb-4">
                 <h1 className="text-2xl font-bold">Game Rooms</h1>
                 <button
-                    onClick={() => setIsCreateOpen(true)}
+                    onClick={() => {
+                        if (!isLoggedIn) return navigate(routes.login);
+                        setIsCreateOpen(true);
+                    }}
                     className="bg-green-600 hover:bg-green-700 text-white font-semibold py-2 px-3 rounded"
                 >
                     Create Room
@@ -90,7 +100,11 @@ export function RoomList() {
                                 </td>
                                 <td className="border border-border p-2 text-center">
                                     <button
-                                        onClick={() => setSelectedRoom(room)}
+                                        onClick={(e) => {
+                                            e.stopPropagation();
+                                            if (!isLoggedIn) return navigate(routes.login);
+                                            setSelectedRoom(room);
+                                        }}
                                         className="bg-blue-500 hover:bg-blue-600 text-white font-semibold py-1 px-3 rounded"
                                     >
                                         Join

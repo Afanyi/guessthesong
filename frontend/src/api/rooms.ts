@@ -6,6 +6,7 @@ import {
     type CreateRoom,
     type UpdateRoom,
 } from "@guessthesong/dto";
+import { getAccessToken } from "./joinRoom";
 import { routes } from "@/utils/routes";
 
 export async function getRooms() {
@@ -15,11 +16,17 @@ export async function getRooms() {
 }
 
 export async function createRoom(input: CreateRoom) {
+    const token = getAccessToken();
+    if (!token) throw new Error("Not authenticated");
+
     const dto = createRoomSchema.parse(input);
 
     const res = await fetch(routes.api.rooms, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+            "Content-Type": "application/json",
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
         body: JSON.stringify(dto),
     });
 
@@ -35,11 +42,17 @@ export async function getRoomById(id: string) {
 }
 
 export async function updateRoom(id: string, input: UpdateRoom) {
+    const token = getAccessToken();
+    if (!token) throw new Error("Not authenticated");
+
     const dto = updateRoomSchema.parse(input);
 
     const res = await fetch(`${routes.api.rooms}/${id}`, {
         method: "PUT",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+            "Content-Type": "application/json",
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
         body: JSON.stringify(dto),
     });
 
@@ -49,11 +62,15 @@ export async function updateRoom(id: string, input: UpdateRoom) {
 }
 
 export async function deleteRoom(id: string) {
+    const token = getAccessToken();
+    if (!token) throw new Error("Not authenticated");
+
     const res = await fetch(`${routes.api.rooms}/${id}`, {
         method: "DELETE",
+        headers: {
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
     });
 
-    if (!res.ok && res.status !== 204) {
-        throw new Error("Failed to delete room");
-    }
+    if (!res.ok) throw new Error("Failed to delete room");
 }

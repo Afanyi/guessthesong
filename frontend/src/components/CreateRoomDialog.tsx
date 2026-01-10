@@ -1,4 +1,6 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
+
 import {
     Dialog,
     DialogContent,
@@ -7,14 +9,14 @@ import {
     DialogTitle,
     DialogFooter,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
+import type { Category, DbRoom } from "@guessthesong/dto";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tooltipped } from "./Tooltipped";
-
-import type { Category, DbRoom } from "@guessthesong/dto";
 import { createRoom } from "../api/rooms";
-import { fetchUserIdByUsername } from "../api/user";
+import { routes } from "@/utils/routes";
+import { useAuth } from "@/providers/AuthProvider";
 
 const CATEGORIES: Category[] = ["Pop", "Hip-Hop", "Rock", "R&B", "Country", "German"];
 
@@ -31,7 +33,10 @@ export function CreateRoomDialog({
     requestClose: () => void;
     onCreated: (room: DbRoom) => void;
 }) {
-    const [username, setUsername] = useState("");
+    const navigate = useNavigate();
+    const { user: authUser, isLoggedIn } = useAuth();
+    const username = authUser?.username ?? "";
+
     const [category, setCategory] = useState<Category>("Pop");
     const [roundCount, setRoundCount] = useState(10);
     const [pin, setPin] = useState<string>("");
@@ -43,8 +48,20 @@ export function CreateRoomDialog({
     const [name, setName] = useState("");
     const [inProgress, setInProgress] = useState(false);
 
+    // Reset state when opened or redirected due to not being logged in
+    useEffect(() => {
+        if (!isOpen) return;
+        setError(null);
+        setInProgress(false);
+
+        if (!isLoggedIn) {
+            requestClose();
+            navigate(routes.login);
+        }
+    }, [isOpen, isLoggedIn, navigate, requestClose]);
+
     const whyCantSubmit = [
-        username.trim().length === 0 && "Username is required",
+        !isLoggedIn && "Please log in",
         name.trim().length < 3 && "Room name must be at least 3 characters",
         roundCount <= 0 && "Round count must be > 0",
         pin.length === 0 && "PIN is required",
@@ -59,16 +76,14 @@ export function CreateRoomDialog({
             setInProgress(true);
             setError(null);
 
-            let hostUserId: string;
-            try {
-                hostUserId = await fetchUserIdByUsername(username.trim());
-            } catch {
-                setError("User not found (check username).");
+            if (!authUser?.id) {
+                requestClose();
+                navigate(routes.login);
                 return;
             }
 
             const room = await createRoom({
-                hostUserId,
+                hostUserId: authUser.id,
                 name: name.trim(),
                 roomCode,
                 pin: Number(pin),
@@ -108,9 +123,9 @@ export function CreateRoomDialog({
                             id="username"
                             type="text"
                             value={username}
-                            onChange={(e) => setUsername(e.target.value)}
+                            onChange={() => {}}
                             placeholder="Enter your username"
-                            disabled={inProgress}
+                            disabled
                             autoFocus
                         />
                     </div>

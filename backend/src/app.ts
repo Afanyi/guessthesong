@@ -46,16 +46,14 @@ export class App {
     private initializeWebsocketRoutes() {
         // WebSocket API (single source of truth)
         this.express.ws("/api/rooms/:roomId/ws", (ws, req) => {
-            acceptConnection(ws, req.params.roomId, req.query.token, req.query.userId).catch(
-                (err) => {
-                    console.error("[WS] acceptConnection failed:", err);
-                    try {
-                        ws.close(1008, "WS auth failed");
-                    } catch {
-                        //
-                    }
+            acceptConnection(ws, req.params.roomId, req.query.token).catch((err) => {
+                console.error("[WS] acceptConnection failed:", err);
+                try {
+                    ws.close(1008, "WS auth failed");
+                } catch {
+                    //
                 }
-            );
+            });
         });
     }
 

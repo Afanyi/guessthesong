@@ -14,7 +14,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tooltipped } from "./Tooltipped";
-import { fetchUserIdByUsername } from "@/api/user";
 import { joinRoomApi } from "@/api/joinRoom";
 import { routes } from "@/utils/routes";
 import { useAuth } from "@/providers/AuthProvider";
@@ -30,53 +29,50 @@ export function JoinRoomDialog({
 }) {
     const navigate = useNavigate();
 
-    const { user: authUser } = useAuth();
-    const [username, setUsername] = useState("");
-    const [password, setPassword] = useState("");
+    const { user: authUser, isLoggedIn } = useAuth();
+    const username = authUser?.username ?? "";
 
-    const [resolvedUserId, setResolvedUserId] = useState<string | null>(null);
+    const [password, setPassword] = useState("");
     const [inProgress, setInProgress] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
     useEffect(() => {
         if (!isOpen) return;
-        setUsername("");
         setPassword("");
-        setResolvedUserId(null);
         setError(null);
         setInProgress(false);
 
-        // If user is logged in, prefill username and user ID
-        if (authUser?.id && authUser?.username) {
-            setUsername(authUser.username);
-            setResolvedUserId(authUser.id);
+        // NOTE: current implementation hard locks for unauthenticated users: dialog should not be usable when logged out
+        if (!isLoggedIn) {
+            requestClose();
+            navigate(routes.login);
         }
-    }, [isOpen, room?.id, authUser]);
+    }, [isOpen, room?.id, isLoggedIn, navigate, requestClose]);
 
     const requiresPin = (room as any)?.pin != null;
 
     const whyCantSubmit = useMemo(() => {
         const issues: string[] = [];
         if (!room) issues.push("No room selected");
-        if (!authUser && username.trim().length === 0) issues.push("Please enter a username");
+        if (!isLoggedIn) issues.push("Please log in");
         if (requiresPin && password.trim().length === 0) issues.push("Password required");
         if (inProgress) issues.push("Currently joining...");
         return issues;
-    }, [room, username, password, requiresPin, inProgress, authUser]);
+    }, [room, password, requiresPin, inProgress, isLoggedIn]);
 
     const submit = async () => {
         if (!room) return;
-
+        if (!authUser?.id) {
+            requestClose();
+            navigate(routes.login);
+            return;
+        }
         try {
             setInProgress(true);
             setError(null);
 
-            // If user is logged in, use their user ID
-            const userId = resolvedUserId ?? (await fetchUserIdByUsername(username.trim()));
-            if (!resolvedUserId) setResolvedUserId(userId);
-
             const wsToken = await joinRoomApi(room.id, {
-                userId,
+                userId: authUser.id,
                 password: requiresPin ? password.trim() : undefined,
             });
 
@@ -107,23 +103,16 @@ export function JoinRoomDialog({
 
                     <div>
                         <Label htmlFor="username">Username</Label>
-                        {resolvedUserId && (
-                            <div className="text-xs text-muted-foreground">{resolvedUserId}</div>
-                        )}
 
                         <Input
                             id="username"
                             type="text"
                             value={username}
-                            onChange={(e) => {
-                                setUsername(e.target.value);
-                                setResolvedUserId(null);
-                            }}
                             onKeyDown={(e) => {
                                 if (e.key === "Enter" && whyCantSubmit.length === 0) submit();
                             }}
                             placeholder="e.g., Alice"
-                            disabled={inProgress || !room}
+                            disabled
                             autoFocus
                         />
                     </div>
