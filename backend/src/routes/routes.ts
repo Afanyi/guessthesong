@@ -174,6 +174,14 @@ export class Routes {
                 const roomId = req.params.roomId;
                 const joinReq = JoinRoomRequest.parse(req.body); // expects { userId: uuid, password?: string }
 
+                // NOTE: If authenticated, userId must match the auth identity (prevents spoofing).
+                // TODO: refactoring -> if we lock the app behind accounts because of user achievements then we won't allow guest access
+                // This currently keeps the username-based join (no Authorization header) working for now.
+                if (req.user && joinReq.userId !== req.user.id) {
+                    res.status(403).json({ error: "userId does not match authenticated user" });
+                    return;
+                }
+
                 const out = await joinRoom(joinReq, roomId); // returns { wsToken }
                 res.status(200).json(out);
             } catch (err) {
