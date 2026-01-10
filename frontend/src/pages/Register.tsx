@@ -9,6 +9,7 @@ import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/componen
 import { Form } from "@/components/ui/form";
 import { FormInput } from "@/components/FormInput";
 import { handleFormError } from "@/utils/formErrorHandler";
+import { routes } from "@/utils/routes";
 import { useAuth } from "@/providers/AuthProvider";
 
 const registerSchema = z.object({
@@ -98,7 +99,7 @@ export const RegisterPage = () => {
                     </CardContent>
                     <CardFooter className="flex justify-center">
                         <Link
-                            to="/auth/login"
+                            to={routes.login}
                             className="font-medium text-primary hover:text-primary/90"
                         >
                             Already have an account? Log in

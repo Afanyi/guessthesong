@@ -1,14 +1,14 @@
 import { Link, useLocation } from "react-router-dom";
 
-import { AuthButton } from "@/components/AuthButton.tsx";
 import { Button } from "@/components/ui/button";
+import { routes } from "@/utils/routes";
 import { useAuth } from "@/providers/AuthProvider";
 
 export function TopBar() {
-    const location = useLocation();
-    const { isLoggedIn } = useAuth();
-    const isHome = location.pathname === "/";
-    const isLeaderboard = location.pathname === "/leaderboard";
+    const {
+        isLoggedIn,
+        actions: { onLogout },
+    } = useAuth();
 
     return (
         <header className="bg-slate-900 text-white p-4 sticky top-0 z-40">
@@ -16,82 +16,69 @@ export function TopBar() {
                 <h1 className="text-3xl font-bold">Guess The Song</h1>
 
                 <nav className="flex gap-2">
-                    <Link to="/">
-                        <Button
-                            variant={isHome ? "default" : "outline"}
-                            className={
-                                isHome
-                                    ? "bg-blue-600 hover:bg-blue-700"
-                                    : "bg-slate-700 text-white border-slate-600 hover:bg-slate-600"
-                            }
-                        >
-                            Room List
-                        </Button>
-                    </Link>
-                    <Link to="/leaderboard">
-                        <Button
-                            variant={isLeaderboard ? "default" : "outline"}
-                            className={
-                                isLeaderboard
-                                    ? "bg-blue-600 hover:bg-blue-700"
-                                    : "bg-slate-700 text-white border-slate-600 hover:bg-slate-600"
-                            }
-                        >
-                            Leaderboard
-                        </Button>
-                    </Link>
-                    <Link to="/settings">
-                        <Button
-                            variant={location.pathname === "/settings" ? "default" : "outline"}
-                            className={
-                                location.pathname === "/settings"
-                                    ? "bg-blue-600 hover:bg-blue-700"
-                                    : "bg-slate-700 text-white border-slate-600 hover:bg-slate-600"
-                            }
-                        >
-                            Settings
-                        </Button>
-                    </Link>
-                    <Link to="/gameplay">
-                        <Button
-                            variant={location.pathname === "/gameplay" ? "default" : "outline"}
-                            className={
-                                location.pathname === "/gameplay"
-                                    ? "bg-blue-600 hover:bg-blue-700"
-                                    : "bg-slate-700 text-white border-slate-600 hover:bg-slate-600"
-                            }
-                        >
-                            Gameplay
-                        </Button>
-                    </Link>
+                    <NavigationLink url={routes.home} label="Room List" />
+                    <NavigationLink url={routes.leaderboard} label="Leaderboard" />
+                    <NavigationLink url={routes.settings} label="Settings" />
+                    <NavigationLink url={routes.gameplay} label="Gameplay" />
+                    {isLoggedIn && <NavigationLink url={routes.achievement} label="Achievements" />}
+                    <NavigationLink url={`${routes.youtube}/import`} label="YouTube" />
 
-                    {isLoggedIn && (
-                        <Link to="/achievement">
-                            <Button
-                                variant={
-                                    location.pathname === "/achievement" ? "default" : "outline"
-                                }
-                                className={
-                                    location.pathname === "/achievement"
-                                        ? "bg-blue-600 hover:bg-blue-700"
-                                        : "bg-slate-700 text-white border-slate-600 hover:bg-slate-600"
-                                }
-                            >
-                                Achievements
-                            </Button>
-                        </Link>
+                    {!isLoggedIn ? (
+                        <NavigationLink url={routes.login} label="Login" activePrefix="/auth" />
+                    ) : (
+                        <NavigationLink
+                            url={routes.login} // unused when onClick is set, but required by props
+                            label="Logout"
+                            onClick={onLogout}
+                        />
                     )}
-
-                    <AuthButton
-                        variant={location.pathname.startsWith("/auth/") ? "default" : "outline"}
-                        className={
-                            location.pathname.startsWith("/auth/")
-                                ? "bg-blue-600 hover:bg-blue-700"
-                                : "bg-slate-700 text-white border-slate-600 hover:bg-slate-600"
-                        }
-                    />
                 </nav>
             </div>
         </header>
     );
+}
+
+/**
+ * A navigation link that highlights itself when active.
+ * If an onClick handler is provided, it behaves as an action button instead of a navigation link.
+ * It works with sub-routes as well.
+ */
+function NavigationLink({
+    url,
+    label,
+    exact = false,
+    activePrefix,
+    onClick,
+}: {
+    url: string;
+    label: string;
+    exact?: boolean;
+    activePrefix?: string;
+    onClick?: () => void;
+}) {
+    const { pathname } = useLocation();
+
+    // NOTE: Determine if the link should be highlighted
+    const isHighlighted = activePrefix
+        ? pathname.startsWith(activePrefix)
+        : exact
+        ? pathname === url
+        : pathname === url || pathname.startsWith(`${url}/`);
+
+    const variant = isHighlighted ? "default" : "outline";
+    const className = isHighlighted
+        ? "bg-blue-600 hover:bg-blue-700"
+        : "bg-slate-700 text-white border-slate-600 hover:bg-slate-600";
+
+    const button = (
+        <Button variant={variant} className={className} onClick={onClick}>
+            {label}
+        </Button>
+    );
+
+    // Action button (e.g. Logout)
+    if (onClick) return button;
+
+    // Normal navigation link
+    return <Link to={url}>{button}</Link>;
 }

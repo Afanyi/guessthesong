@@ -1,6 +1,7 @@
 import { useNavigate } from "react-router-dom";
 
 import { Button, type ButtonProps } from "@/components/ui/button.tsx";
+import { routes } from "@/utils/routes";
 import { useAuth } from "@/providers/AuthProvider.tsx";
 
 export const AuthButton = ({ variant = "outline", className, ...props }: ButtonProps) => {
@@ -18,7 +19,7 @@ export const AuthButton = ({ variant = "outline", className, ...props }: ButtonP
                 onClick={(e) => {
                     // Invoke any provided onClick then perform navigation
                     if (typeof props.onClick === "function") props.onClick(e);
-                    navigate("/auth/login");
+                    navigate(routes.login);
                 }}
                 {...props}
             >

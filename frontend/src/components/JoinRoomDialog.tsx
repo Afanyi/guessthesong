@@ -16,6 +16,7 @@ import { Label } from "@/components/ui/label";
 import { Tooltipped } from "./Tooltipped";
 import { fetchUserIdByUsername } from "@/api/user";
 import { joinRoomApi } from "@/api/joinRoom";
+import { routes } from "@/utils/routes";
 import { useAuth } from "@/providers/AuthProvider";
 
 export function JoinRoomDialog({
@@ -29,7 +30,7 @@ export function JoinRoomDialog({
 }) {
     const navigate = useNavigate();
 
-    const { user: authUser, isLoggedIn } = useAuth();
+    const { user: authUser } = useAuth();
     const [username, setUsername] = useState("");
     const [password, setPassword] = useState("");
 
@@ -81,7 +82,7 @@ export function JoinRoomDialog({
 
             sessionStorage.setItem(`wsToken:${room.id}`, wsToken);
 
-            navigate(`/room/${room.id}`, { state: { wsToken } });
+            navigate(`${routes.room}/${room.id}`, { state: { wsToken } });
         } catch (e) {
             setError(e instanceof Error ? e.message : "Failed to join room");
         } finally {

@@ -1,6 +1,7 @@
 import { useNavigate } from "react-router-dom";
 
 import { createContext, type ReactNode, useCallback, useContext, useEffect } from "react";
+import { routes } from "@/utils/routes";
 import { useApiRequest } from "@/hooks/useApiRequest";
 import { useLocalStorage } from "@/hooks/useLocalStorage.ts";
 
@@ -86,7 +87,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
     const onLogout = useCallback(() => {
         setAccessToken(null);
-        navigate("/");
+        navigate(routes.home);
     }, [navigate, setAccessToken]);
 
     useEffect(() => {
@@ -103,12 +104,12 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
                     {
                         accessToken: string;
                     }
-                >("/auth/login", "POST", {
+                >(routes.api.login, "POST", {
                     payload: { email, password },
                 });
 
                 setAccessToken(res.accessToken);
-                navigate("/");
+                navigate(routes.home);
             } catch (error) {
                 console.error("Login API error:", error);
                 throw new Error("Login failed. Please try again.");
@@ -126,7 +127,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
                     {
                         user: unknown;
                     }
-                >("/auth/register", "POST", {
+                >(routes.api.register, "POST", {
                     payload: {
                         email: registerData.email,
                         password: registerData.password,
