@@ -8,6 +8,11 @@ type ClientRoomOptions = {
     category: string;
 };
 
+export type GameFinishedPayload = {
+    roomId: string;
+    results: { username: string; points: number }[];
+};
+
 export type CreateRoundResult =
     | { ok: true; round: unknown; song: DbSongs }
     | { ok: false; reason: "NO_UNUSED_SONGS_LEFT" };
@@ -58,6 +63,8 @@ export class RoomFlow {
               };
           };
 
+    private onGameFinished?: (payload: GameFinishedPayload) => Promise<void>;
+
     constructor(
         room: DbRoom,
         deps: {
@@ -67,12 +74,13 @@ export class RoomFlow {
             }) => Promise<CreateRoundResult>;
             resetRoundsForRoom?: (roomId: string) => Promise<void>;
             musicBaseUrl?: string;
+            onGameFinished?: (payload: GameFinishedPayload) => Promise<void>;
         }
     ) {
         this.room = room;
         this.createRoundWithRandomSong = deps.createRoundWithRandomSong;
         this.resetRoundsForRoom = deps.resetRoundsForRoom;
-
+        this.onGameFinished = deps.onGameFinished;
         // IMPORTANT: this must be HTTP base, never DATABASE_URL
         // FIXME: make this usable for local and Docker development (backend container instead of localhost in Docker)
         this.musicBaseUrl = deps.musicBaseUrl ?? "http://localhost:3000";
@@ -376,6 +384,16 @@ export class RoomFlow {
         }
 
         this.stopMusicAndTimer();
+
+        // Final cleanup and persist results
+        try {
+            await this.onGameFinished?.({
+                roomId: this.room.id,
+                results: gameplay.players.map((p) => ({ username: p.name, points: p.points })),
+            });
+        } catch (err) {
+            console.error("Persist game result failed", err);
+        }
 
         this.state = {
             lobby: {

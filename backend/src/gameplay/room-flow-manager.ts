@@ -1,7 +1,7 @@
 import type { CreateRoundResult } from "../services/round.services";
 import type { DbRoom, ServerToClientMessage } from "@guessthesong/dto";
 import { ParticipantRepository } from "../database/repository/room_players.repository";
-import { RoomFlow } from "./room-flow";
+import { RoomFlow, type GameFinishedPayload } from "./room-flow";
 import { RoomRepository } from "../database/repository/room.repository";
 import { RoundsService } from "../services/round.services";
 import { UserRepository } from "../database/repository/user.repository";
@@ -29,6 +29,7 @@ export class RoomFlowManager {
                 this.roundsService.createRoundWithRandomSong(args),
             resetRoundsForRoom: (roomId: string) => this.roundsService.resetRoundsForRoom(roomId),
             musicBaseUrl: this.deps?.musicBaseUrl,
+            onGameFinished: (payload) => this.persistGameResult(payload),
         });
 
         const participants = await this.participantRepository.getParticipantsByRoom(roomId);
@@ -76,5 +77,33 @@ export class RoomFlowManager {
 
     delete(roomId: string) {
         this.flows.delete(roomId);
+    }
+
+    private async persistGameResult(payload: GameFinishedPayload) {
+        const { roomId, results } = payload;
+        if (!results.length) return;
+
+        const maxPoints = Math.max(...results.map((r) => r.points));
+
+        // determine winners (by points) - if maxPoints is 0, no winners
+        const winners = new Set(
+            maxPoints > 0
+                ? results.filter((r) => r.points === maxPoints).map((r) => r.username)
+                : []
+        );
+
+        for (const r of results) {
+            const userId = await this.userRepository.getUserIdByUsername(r.username);
+            if (!userId) continue;
+
+            // store latest room score (optional but consistent)
+            await this.participantRepository.updateParticipant(roomId, userId, { score: r.points });
+
+            // update leaderboard stats
+            await this.userRepository.applyGameResult(userId, {
+                scoreDelta: r.points,
+                won: winners.has(r.username),
+            });
+        }
     }
 }

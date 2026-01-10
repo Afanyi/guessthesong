@@ -96,4 +96,20 @@ export class UserRepository {
             .limit(limit)
             .offset(offset);
     }
+
+    // Apply game result to user stats
+    async applyGameResult(userId: string, args: { scoreDelta: number; won: boolean }) {
+        const set: any = {
+            totalScore: sql`${user.totalScore} + ${args.scoreDelta}`,
+            gamesPlayed: sql`${user.gamesPlayed} + 1`,
+        };
+        if (args.won) set.gamesWon = sql`${user.gamesWon} + 1`;
+
+        const [updated] = await this.database
+            .update(user)
+            .set(set)
+            .where(eq(user.id, userId))
+            .returning();
+        return updated;
+    }
 }
