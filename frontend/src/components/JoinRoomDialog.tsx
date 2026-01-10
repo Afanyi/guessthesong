@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
+
+import type { DbRoom } from "@guessthesong/dto";
 import {
     Dialog,
     DialogContent,
@@ -8,14 +10,13 @@ import {
     DialogTitle,
     DialogFooter,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tooltipped } from "./Tooltipped";
-
-import type { DbRoom } from "@guessthesong/dto";
 import { fetchUserIdByUsername } from "@/api/user";
 import { joinRoomApi } from "@/api/joinRoom";
+import { useAuth } from "@/providers/AuthProvider";
 
 export function JoinRoomDialog({
     isOpen,
@@ -28,6 +29,7 @@ export function JoinRoomDialog({
 }) {
     const navigate = useNavigate();
 
+    const { user: authUser, isLoggedIn } = useAuth();
     const [username, setUsername] = useState("");
     const [password, setPassword] = useState("");
 
@@ -42,18 +44,24 @@ export function JoinRoomDialog({
         setResolvedUserId(null);
         setError(null);
         setInProgress(false);
-    }, [isOpen, room?.id]);
+
+        // If user is logged in, prefill username and user ID
+        if (authUser?.id && authUser?.username) {
+            setUsername(authUser.username);
+            setResolvedUserId(authUser.id);
+        }
+    }, [isOpen, room?.id, authUser]);
 
     const requiresPin = (room as any)?.pin != null;
 
     const whyCantSubmit = useMemo(() => {
         const issues: string[] = [];
         if (!room) issues.push("No room selected");
-        if (username.trim().length === 0) issues.push("Please enter a username");
+        if (!authUser && username.trim().length === 0) issues.push("Please enter a username");
         if (requiresPin && password.trim().length === 0) issues.push("Password required");
         if (inProgress) issues.push("Currently joining...");
         return issues;
-    }, [room, username, password, requiresPin, inProgress]);
+    }, [room, username, password, requiresPin, inProgress, authUser]);
 
     const submit = async () => {
         if (!room) return;
@@ -62,8 +70,9 @@ export function JoinRoomDialog({
             setInProgress(true);
             setError(null);
 
-            const userId = await fetchUserIdByUsername(username.trim());
-            setResolvedUserId(userId);
+            // If user is logged in, use their user ID
+            const userId = resolvedUserId ?? (await fetchUserIdByUsername(username.trim()));
+            if (!resolvedUserId) setResolvedUserId(userId);
 
             const wsToken = await joinRoomApi(room.id, {
                 userId,

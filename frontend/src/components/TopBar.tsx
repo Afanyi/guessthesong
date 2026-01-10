@@ -1,8 +1,12 @@
 import { Link, useLocation } from "react-router-dom";
+
+import { AuthButton } from "@/components/AuthButton.tsx";
 import { Button } from "@/components/ui/button";
+import { useAuth } from "@/providers/AuthProvider";
 
 export function TopBar() {
     const location = useLocation();
+    const { isLoggedIn } = useAuth();
     const isHome = location.pathname === "/";
     const isLeaderboard = location.pathname === "/leaderboard";
 
@@ -48,6 +52,44 @@ export function TopBar() {
                             Settings
                         </Button>
                     </Link>
+                    <Link to="/gameplay">
+                        <Button
+                            variant={location.pathname === "/gameplay" ? "default" : "outline"}
+                            className={
+                                location.pathname === "/gameplay"
+                                    ? "bg-blue-600 hover:bg-blue-700"
+                                    : "bg-slate-700 text-white border-slate-600 hover:bg-slate-600"
+                            }
+                        >
+                            Gameplay
+                        </Button>
+                    </Link>
+
+                    {isLoggedIn && (
+                        <Link to="/achievement">
+                            <Button
+                                variant={
+                                    location.pathname === "/achievement" ? "default" : "outline"
+                                }
+                                className={
+                                    location.pathname === "/achievement"
+                                        ? "bg-blue-600 hover:bg-blue-700"
+                                        : "bg-slate-700 text-white border-slate-600 hover:bg-slate-600"
+                                }
+                            >
+                                Achievements
+                            </Button>
+                        </Link>
+                    )}
+
+                    <AuthButton
+                        variant={location.pathname.startsWith("/auth/") ? "default" : "outline"}
+                        className={
+                            location.pathname.startsWith("/auth/")
+                                ? "bg-blue-600 hover:bg-blue-700"
+                                : "bg-slate-700 text-white border-slate-600 hover:bg-slate-600"
+                        }
+                    />
                 </nav>
             </div>
         </header>
