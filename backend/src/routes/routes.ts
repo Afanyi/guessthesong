@@ -1,33 +1,35 @@
 import { Router } from "express";
-
-import { HealthController } from "../controller/health.controller";
-import { UserController } from "../controller/user.controller";
-import { RoomController } from "../controller/room.controller";
-import { LeaderboardController } from "../controller/leaderboard.controller";
-import { AchievementController } from "../controller/achievement.controller";
-import { UserAchievementController } from "../controller/user_achievement.controller";
-import { SongsController } from "../controller/songs.controller";
-import { GuessController } from "../controller/guesses.controller";
-import { RoundController } from "../controller/round.controller";
-import { ParticipantController } from "../controller/room_players.controller";
-import { JoinRoomRequest } from "@guessthesong/dto";
-import { joinRoom, JoinRoomError } from "./join-room";
 import { z } from "zod";
+
+import { AchievementController } from "../controller/achievement.controller";
+import { AuthController } from "../controller/auth.controller";
+import { GuessController } from "../controller/guesses.controller";
+import { HealthController } from "../controller/health.controller";
+import { JoinRoomRequest } from "@guessthesong/dto";
+import { LeaderboardController } from "../controller/leaderboard.controller";
+import { ParticipantController } from "../controller/room_players.controller";
+import { RoomController } from "../controller/room.controller";
+import { RoundController } from "../controller/round.controller";
+import { SongsController } from "../controller/songs.controller";
+import { UserAchievementController } from "../controller/user_achievement.controller";
+import { UserController } from "../controller/user.controller";
+import { joinRoom, JoinRoomError } from "./join-room";
 
 export class Routes {
     private router: Router;
 
     constructor(
-        private readonly healthController: HealthController,
-        private readonly userController: UserController,
-        private readonly roomController: RoomController,
-        private readonly leaderboardController: LeaderboardController,
         private readonly achievementController: AchievementController,
-        private readonly userAchievementController: UserAchievementController,
-        private readonly songsController: SongsController,
+        private readonly authController: AuthController,
         private readonly guessController: GuessController,
+        private readonly healthController: HealthController,
+        private readonly leaderboardController: LeaderboardController,
+        private readonly participantController: ParticipantController,
+        private readonly roomController: RoomController,
         private readonly roundController: RoundController,
-        private readonly participantController: ParticipantController
+        private readonly songsController: SongsController,
+        private readonly userAchievementController: UserAchievementController,
+        private readonly userController: UserController
     ) {
         this.router = Router();
         this.initializeRoutes();

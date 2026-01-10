@@ -5,6 +5,7 @@ const envSchema = z.object({
     PORT: z.coerce.number().default(3000),
     DATABASE_URL: z.string().min(1, "DATABASE_URL is required"),
     NODE_ENV: z.string().default("development"),
+    JWT_SECRET: z.string().min(1).default("dev-secret"),
 });
 
 export const ENV = envSchema.parse(process.env);
