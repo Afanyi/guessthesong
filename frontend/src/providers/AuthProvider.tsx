@@ -103,7 +103,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
                     {
                         accessToken: string;
                     }
-                >("/api/auth/login", "POST", {
+                >("/auth/login", "POST", {
                     payload: { email, password },
                 });
 
@@ -126,7 +126,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
                     {
                         user: unknown;
                     }
-                >("/api/auth/register", "POST", {
+                >("/auth/register", "POST", {
                     payload: {
                         email: registerData.email,
                         password: registerData.password,

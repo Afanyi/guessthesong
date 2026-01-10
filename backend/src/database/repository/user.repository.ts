@@ -1,8 +1,9 @@
-import type { Database } from "../index";
-import { CreateUser, UpdateUser } from "@guessthesong/dto";
-import { user } from "../schema/user.schema";
 import { eq, desc, sql } from "drizzle-orm";
-import crypto from "crypto";
+
+import { CreateUser, UpdateUser } from "@guessthesong/dto";
+
+import type { Database } from "../index";
+import { user } from "../schema/user.schema";
 
 const DEFAULT_STYLE = "adventurer";
 export class UserRepository {
@@ -87,7 +88,6 @@ export class UserRepository {
                 gamesPlayed: user.gamesPlayed,
                 totalScore: user.totalScore,
 
-                // ✅ add these
                 avatarStyle: user.avatarStyle,
                 avatarSeed: user.avatarSeed,
             })
