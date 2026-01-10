@@ -75,6 +75,16 @@ const isTokenExpired = (token: string | null): boolean => {
 };
 
 /**
+ * Clears all WebSocket tokens stored in sessionStorage.
+ */
+const clearWSToken = () => {
+    for (let i = sessionStorage.length - 1; i >= 0; i--) {
+        const key = sessionStorage.key(i);
+        if (key?.startsWith("wsToken:")) sessionStorage.removeItem(key);
+    }
+};
+
+/**
  * AuthProvider component that provides authentication context to its children.
  * @param children - The child components that will have access to the AuthContext.
  * @returns The AuthContext provider wrapping the children.
@@ -87,6 +97,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
     const onLogout = useCallback(() => {
         setAccessToken(null);
+        clearWSToken();
         navigate(routes.home);
     }, [navigate, setAccessToken]);
 
