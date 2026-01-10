@@ -1,6 +1,6 @@
 import { eq, desc, sql } from "drizzle-orm";
 
-import { CreateUser, UpdateUser } from "@guessthesong/dto";
+import { CreateUser, UpdateUser, type DbUser } from "@guessthesong/dto";
 
 import type { Database } from "../index";
 import { user } from "../schema/user.schema";
@@ -13,6 +13,25 @@ export class UserRepository {
         return this.database.query.user.findFirst({
             where: (user, { eq }) => eq(user.id, id),
         });
+    }
+
+    async getPublicUserById(id: string): Promise<DbUser | undefined> {
+        const row = await this.database.query.user.findFirst({
+            where: eq(user.id, id),
+            columns: {
+                id: true,
+                username: true,
+                email: true,
+                gamesWon: true,
+                gamesPlayed: true,
+                totalScore: true,
+                avatarStyle: true,
+                avatarSeed: true,
+                // NOTE: omit createdAt/updatedAt (DbUser has them optional)
+                // NOTE: omit password
+            },
+        });
+        return row ?? undefined;
     }
 
     async getUserByEmail(email: string) {

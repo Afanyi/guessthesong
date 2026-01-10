@@ -29,7 +29,7 @@ export const prepareAuthentication = async (req: Request, _res: Response, next: 
     }
 
     try {
-        const user = await DI.repositories.user.getUserById(token.id);
+        const user = await DI.repositories.user.getPublicUserById(token.id);
         if (user) {
             req.user = user;
             req.token = token;
