@@ -14,6 +14,7 @@ import { SongsController } from "../controller/songs.controller";
 import { UserAchievementController } from "../controller/user_achievement.controller";
 import { UserController } from "../controller/user.controller";
 import { joinRoom, JoinRoomError } from "./join-room";
+import { verifyAccess } from "../middleware/auth.middleware";
 
 export class Routes {
     private router: Router;
@@ -41,6 +42,17 @@ export class Routes {
             "/health",
             this.healthController.getHealthStatus.bind(this.healthController)
         );
+
+        // Auth routes
+        this.router.post(
+            "/auth/register",
+            this.authController.registerUser.bind(this.authController)
+        );
+        this.router.post("/auth/login", this.authController.loginUser.bind(this.authController));
+        // minimal “who am I” endpoint for frontend
+        this.router.get("/auth/me", verifyAccess, (req, res) => {
+            res.status(200).send({ user: req.user });
+        });
 
         // User Routes
         this.router.get("/users", this.userController.getUsers.bind(this.userController));
