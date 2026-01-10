@@ -90,6 +90,7 @@ export async function seedAchievements(db: Database) {
 
     console.log("✅ Achievements seeded");
 }
+
 export async function seedUserAchievements(db: Database) {
     console.log("🌱 Syncing user achievements based on user stats...");
 
@@ -111,15 +112,13 @@ export async function seedUserAchievements(db: Database) {
         if (u.totalScore >= 200) toUnlock.push(byCode["HIGH_SCORE"]);
 
         // insert missing unlocks (ignore duplicates)
-        await db
-            .insert(userAchievement)
-            .values(
-                toUnlock.filter(Boolean).map((achievementId) => ({
-                    userId: u.id,
-                    achievementId,
-                }))
-            )
-            .onConflictDoNothing();
+        const rows = toUnlock
+            .filter(Boolean)
+            .map((achievementId) => ({ userId: u.id, achievementId }));
+
+        if (!rows.length) continue;
+
+        await db.insert(userAchievement).values(rows).onConflictDoNothing();
     }
 
     console.log("✅ User achievements synced");
