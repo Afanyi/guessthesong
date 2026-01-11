@@ -4,11 +4,6 @@ import { z } from "zod";
 import { UserRepository } from "../database/repository/user.repository";
 import { createUserSchema, updateUserSchema } from "@guessthesong/dto";
 
-import crypto from "crypto";
-
-const avatarStyle = "fun-emoji";
-const avatarSeed = crypto.randomUUID();
-
 export class UserController {
     constructor(private readonly userRepository: UserRepository) {}
 
@@ -20,7 +15,7 @@ export class UserController {
 
     // GET /users/:id
     async getUserById(req: Request, res: Response): Promise<void> {
-        const id = req.params.id;
+        const id = z.string().parse(req.params.id);
         const user = await this.userRepository.getUserById(id);
 
         if (!user) {

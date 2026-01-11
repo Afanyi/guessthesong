@@ -86,6 +86,11 @@ CREATE TABLE "songs" (
 	"artist" varchar(256) NOT NULL,
 	"album" varchar(256),
 	"category" "room_category" NOT NULL,
+	"url" varchar(512),
+	"playlist_external_id" varchar(128),
+	"playlist_name" varchar(256),
+	"track_number" integer,
+	"duration_seconds" integer,
 	CONSTRAINT "songs_external_source_unique" UNIQUE("external_id","source")
 );
 --> statement-breakpoint

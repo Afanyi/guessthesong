@@ -1,6 +1,10 @@
 import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { Toaster } from "sonner";
 
+import YouTubeAuthError from "./pages/youtube/YouTubeAuthError";
+import YouTubeAuthSuccess from "./pages/youtube/YouTubeAuthSuccess";
+import YouTubeImportPage from "./pages/youtube/YouTubeImportPage";
+import { Achievement } from "./pages/Achievement";
 import { AuthProvider, useAuth } from "./providers/AuthProvider";
 import { Gameplay } from "./pages/Gameplay";
 import { Home } from "./pages/Home";
@@ -10,7 +14,6 @@ import { RegisterPage } from "./pages/Register";
 import { Room } from "./pages/Room";
 import { Settings } from "./pages/Settings";
 import { TopBar } from "./components/TopBar";
-import { Achievement } from "./pages/Achievement";
 import { routes } from "./utils/routes";
 
 function App() {
@@ -25,6 +28,14 @@ function App() {
                         <Route path={routes.leaderboard} element={<Leaderboard />} />
                         <Route path={routes.settings} element={<Settings />} />
                         <Route path={routes.gameplay} element={<Gameplay />} />
+
+                        <Route path={`${routes.youtube}/import`} element={<YouTubeImportPage />} />
+                        <Route
+                            path={`${routes.youtube}/success`}
+                            element={<YouTubeAuthSuccess />}
+                        />
+                        <Route path={`${routes.youtube}/error`} element={<YouTubeAuthError />} />
+
                         <Route
                             path={routes.achievement}
                             element={
@@ -33,6 +44,7 @@ function App() {
                                 </AuthRequired>
                             }
                         />
+
                         <Route path={routes.login} element={<LoginPage />} />
                         <Route path={routes.register} element={<RegisterPage />} />
                     </Routes>

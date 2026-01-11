@@ -1,10 +1,15 @@
+import "dotenv/config";
+
 import cors from "cors";
 import express from "express";
 import expressWs, { Application as WsApplication } from "express-ws";
 import path from "path";
+import session from "express-session";
 import { fileURLToPath } from "url";
+import { z } from "zod";
 
 import type { Routes } from "./routes/routes";
+import youtubeRoutes from "./routes/youtubeRoutes";
 import { acceptConnection } from "./routes/join-room-ws";
 import { prepareAuthentication } from "./middleware/auth.middleware";
 
@@ -23,7 +28,30 @@ export class App {
     }
 
     private initializeMiddleware() {
-        this.express.use(cors());
+        const FRONTEND_ORIGIN = process.env.CORS_ORIGIN ?? "http://localhost:5173";
+        const SESSION_SECRET = process.env.SESSION_SECRET ?? "dev-secret";
+        const NODE_ENV = process.env.NODE_ENV ?? "development";
+
+        this.express.use(
+            cors({
+                origin: FRONTEND_ORIGIN,
+                credentials: true,
+            })
+        );
+
+        // Sessions: used to store YouTube OAuth tokens
+        this.express.use(
+            session({
+                secret: SESSION_SECRET,
+                resave: false,
+                saveUninitialized: false,
+                cookie: {
+                    secure: NODE_ENV === "production", // NOTE: set true in production with HTTPS
+                    sameSite: "lax",
+                },
+            })
+        );
+
         this.express.use(express.json());
         this.express.use(prepareAuthentication);
     }
@@ -38,6 +66,9 @@ export class App {
         // REST API
         this.express.use("/api", this.routes.getRouter());
 
+        // NOTE: New YouTube routes (login, callback, playlists, import -> songs), these are for external YouTube OAuth
+        this.express.use("/api/music/youtube", youtubeRoutes);
+
         this.express.get("/", (_req, res) => {
             res.send("Backend running. Use /api/...");
         });
@@ -46,7 +77,9 @@ export class App {
     private initializeWebsocketRoutes() {
         // WebSocket API (single source of truth)
         this.express.ws("/api/rooms/:roomId/ws", (ws, req) => {
-            acceptConnection(ws, req.params.roomId, req.query.token).catch((err) => {
+            const roomId = z.string().parse(req.params.roomId);
+
+            acceptConnection(ws, roomId, req.query.token).catch((err) => {
                 console.error("[WS] acceptConnection failed:", err);
                 try {
                     ws.close(1008, "WS auth failed");

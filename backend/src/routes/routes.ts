@@ -92,7 +92,7 @@ export class Routes {
         // Participant Routes
         this.router.post("/rooms/:roomId/join", verifyAccess, async (req, res) => {
             try {
-                const roomId = req.params.roomId;
+                const roomId = z.string().parse(req.params.roomId);
 
                 const joinReq = JoinRoomRequest.parse({
                     ...(req.body ?? {}),
