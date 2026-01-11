@@ -48,6 +48,7 @@ export async function importSongsFromPlaylists(
                     title: track.title,
                     artist: track.channelTitle || "Unknown",
                     album: null,
+                    category: "Pop", // FIXME: can we get dynamic categories from YouTube meta data?
                     url,
                     playlistExternalId: playlistId,
                     playlistName: playlistTitle,
