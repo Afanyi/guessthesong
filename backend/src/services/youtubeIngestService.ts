@@ -1,8 +1,9 @@
-import type { OAuth2Client } from 'google-auth-library';
-import { fetchPlaylistAudioTracks, fetchUserPlaylists } from './youtubeService';
-import { db } from '../database'; // ⬅️ Pfad ggf. anpassen
-import { songs } from '../database/schema'; // ⬅️ Pfad ggf. anpassen
-import type { YoutubePlaylistDto } from '@guessthesong/dto';
+import type { OAuth2Client } from "google-auth-library";
+
+import type { YoutubePlaylistDto } from "@guessthesong/dto";
+import { db } from "../database";
+import { fetchPlaylistAudioTracks, fetchUserPlaylists } from "./youtubeService";
+import { songs } from "../database/schema";
 
 export type ImportResult = {
     importedPlaylists: number;
@@ -12,16 +13,14 @@ export type ImportResult = {
 
 export async function importSongsFromPlaylists(
     oauth2Client: OAuth2Client,
-    playlistIds: string[],
+    playlistIds: string[]
 ): Promise<ImportResult> {
     let importedPlaylists = 0;
     let importedSongs = 0;
     let skippedDuplicates = 0;
 
     // 1) Einmal alle Playlists holen, um Titel zu kennen
-    const allPlaylists: YoutubePlaylistDto[] = await fetchUserPlaylists(
-        oauth2Client,
-    );
+    const allPlaylists: YoutubePlaylistDto[] = await fetchUserPlaylists(oauth2Client);
     const playlistById = new Map<string, YoutubePlaylistDto>();
     for (const p of allPlaylists) {
         playlistById.set(p.id, p);
@@ -32,10 +31,7 @@ export async function importSongsFromPlaylists(
         const playlistMeta = playlistById.get(playlistId) ?? null;
         const playlistTitle = playlistMeta?.title ?? null;
 
-        const tracks = await fetchPlaylistAudioTracks(
-            oauth2Client,
-            playlistId,
-        );
+        const tracks = await fetchPlaylistAudioTracks(oauth2Client, playlistId);
         importedPlaylists += 1;
 
         for (let index = 0; index < tracks.length; index++) {
@@ -48,9 +44,9 @@ export async function importSongsFromPlaylists(
                 .insert(songs)
                 .values({
                     externalId: track.videoId,
-                    source: 'youtube',
+                    source: "youtube",
                     title: track.title,
-                    artist: track.channelTitle || 'Unknown',
+                    artist: track.channelTitle || "Unknown",
                     album: null,
                     url,
                     playlistExternalId: playlistId,

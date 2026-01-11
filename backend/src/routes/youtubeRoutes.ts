@@ -1,7 +1,6 @@
-// backend/src/routes/youtubeRoutes.ts
-
 import express, { Request, Response } from "express";
 import type { Auth } from "googleapis";
+import { z } from "zod";
 
 import {
     createOAuthClient,
@@ -110,7 +109,7 @@ router.get(
             return res.status(401).json({ message: "Not authenticated with YouTube" });
         }
 
-        const playlistId = req.params.id;
+        const playlistId = z.string().parse(req.params.id);
 
         try {
             const oauth2Client = createOAuthClient();
