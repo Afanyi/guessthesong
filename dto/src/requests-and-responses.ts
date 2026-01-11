@@ -17,17 +17,10 @@ export type EditRoomRequest = z.infer<typeof EditRoomRequest>;
 
 // POST /room/:id/player
 export const JoinRoomRequest = z.object({
-  playerName: z.string(),
+    userId: z.string().uuid(),
+    password: z.string().optional(),
 });
-export type JoinRoomRequest = z.infer<typeof JoinRoomRequest>;
-export const JoinRoomResponse = Room;
-export type JoinRoomResponse = z.infer<typeof JoinRoomResponse>;
 
-// GET /leaderboard
-export const LeaderboardResponse = z.array(
-  z.object({
-    playerName: z.string(),
-    gamesPlayed: z.number(),
-  })
-);
-export type LeaderboardResponse = z.infer<typeof LeaderboardResponse>;
+export type JoinRoomRequest = z.infer<typeof JoinRoomRequest>;
+export const JoinRoomResponse = z.object({ wsToken: z.string() });
+export type JoinRoomResponse = z.infer<typeof JoinRoomResponse>;

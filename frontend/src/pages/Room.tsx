@@ -1,114 +1,104 @@
-import type { ClientMessage, ServerMessage } from "@guessthesong/dto";
-import { useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { useEffect, useState, useRef, useMemo } from "react";
+import { useLocation, useParams } from "react-router-dom";
+
+import type {
+    ClientToServerMessage,
+    ClientRoomState,
+    ServerToClientMessage,
+} from "@guessthesong/dto";
+import { RoomGameplay, type RoomGameplayRef } from "./RoomGameplay";
+import { RoomLobby } from "./RoomLobby";
+
+export type RoomJoinLocationState = {
+    wsToken: string;
+};
 
 async function openWebsocket(
-    roomId: string,
-    onMessage: (msg: ServerMessage) => void
-): Promise<(msg: ClientMessage) => void> {
-    const ws = new WebSocket(`ws://localhost:3000/room/${roomId}/ws`);
+    url: string,
+    onMessage: (msg: ServerToClientMessage) => void
+): Promise<(msg: ClientToServerMessage) => void> {
+    const ws = new WebSocket(url);
+
     await new Promise((resolve) => {
         ws.onopen = resolve;
     });
 
     ws.onmessage = (event) => {
-        onMessage(JSON.parse(event.data));
+        onMessage(JSON.parse(event.data) as ServerToClientMessage);
     };
 
-    return (msg: ClientMessage) => {
+    return (msg: ClientToServerMessage) => {
         console.log(msg);
         ws.send(JSON.stringify(msg));
     };
 }
 
-function RoomInner({
-    sendMessage,
-    gameState,
-}: {
-    sendMessage: (msg: ClientMessage) => void;
-    gameState: ServerMessage;
-}) {
-    const [chatMessage, setChatMessage] = useState("");
-
-    const handleSendMessage = () => {
-        if (!chatMessage.trim() || !sendMessage) return;
-
-        const msg: ClientMessage = {
-            type: "chat",
-            text: chatMessage,
-        };
-
-        sendMessage(msg);
-        setChatMessage("");
-    };
-
-    const handleKeyDown = (e: React.KeyboardEvent) => {
-        if (e.key === "Enter" && !e.shiftKey) {
-            e.preventDefault();
-            handleSendMessage();
-        }
-    };
-
-    return (
-        <div className="min-h-screen bg-background flex flex-col">
-            <main className="flex-1 flex flex-col p-4">
-                <div className="max-w-4xl mx-auto w-full h-full flex flex-col">
-                    <div className="flex-1 bg-gray-50 rounded-lg border border-gray-300 p-4 mb-4 overflow-y-auto">
-                        <div className="space-y-2">
-                            {gameState.chat.length === 0 ? (
-                                <div className="text-gray-500 text-center py-8">
-                                    No messages yet
-                                </div>
-                            ) : (
-                                gameState.chat.map((msg, idx) => (
-                                    <div key={idx} className="text-sm">
-                                        <span className="font-semibold text-blue-600">
-                                            {msg.author}:
-                                        </span>{" "}
-                                        <span className="text-gray-800">{msg.text}</span>
-                                    </div>
-                                ))
-                            )}
-                        </div>
-                    </div>
-
-                    <div className="flex gap-2">
-                        <Input
-                            value={chatMessage}
-                            onChange={(e) => setChatMessage(e.target.value)}
-                            onKeyDown={handleKeyDown}
-                            placeholder="Type your message..."
-                            disabled={!sendMessage}
-                        />
-                        <Button onClick={handleSendMessage} disabled={!sendMessage}>
-                            Send
-                        </Button>
-                    </div>
-                </div>
-            </main>
-        </div>
-    );
-}
-
 export function Room() {
     const { roomId } = useParams();
-    if (!roomId) {
-        throw new Error("roomId must always be present in the URL");
+    const location = useLocation();
+
+    const roomGameplayRef = useRef<RoomGameplayRef>(null);
+
+    const [roomState, setRoomState] = useState<ClientRoomState | null>(null);
+    const [sendMessage, setSendMessage] = useState<((msg: ClientToServerMessage) => void) | null>(
+        null
+    );
+    const [pendingMusicUrl, setPendingMusicUrl] = useState<string | null>(null);
+
+    const wsToken = useMemo(() => {
+        if (!roomId) return null;
+
+        const stateToken = (location.state as RoomJoinLocationState | null)?.wsToken;
+        if (stateToken) return stateToken;
+
+        const stored = sessionStorage.getItem(`wsToken:${roomId}`);
+        return stored ?? null;
+    }, [location.state, roomId]);
+
+    // Open WebSocket connection and handle incoming messages
+    useEffect(() => {
+        if (!roomId || !wsToken) return;
+
+        openWebsocket(`ws://localhost:3000/api/rooms/${roomId}/ws?token=${wsToken}`, (msg) => {
+            console.log("Server sent WS message ", msg);
+            if (msg.type === "startTimerAndMusic") {
+                if (roomGameplayRef.current) {
+                    roomGameplayRef.current.restartTimerAndMusic(msg.musicUrl);
+                } else {
+                    setPendingMusicUrl(msg.musicUrl);
+                }
+            } else if (msg.type === "stopTimerAndMusic") {
+                roomGameplayRef.current?.stopTimerAndMusic();
+            } else if (msg.type === "roomState") {
+                setRoomState(msg.roomState);
+            }
+        }).then((send) => setSendMessage(() => send));
+    }, [roomId, wsToken]);
+
+    // Handle pending music URL when room state changes to gameplay (fixes song start timing issue)
+    useEffect(() => {
+        if (!pendingMusicUrl) return;
+        if (roomState?.state !== "gameplay") return;
+        if (!roomGameplayRef.current) return;
+
+        roomGameplayRef.current.restartTimerAndMusic(pendingMusicUrl);
+        setPendingMusicUrl(null);
+    }, [pendingMusicUrl, roomState]);
+
+    if (!roomId) return "Missing roomId";
+    if (!wsToken) return "Missing wsToken. Please re-join the room from the Home page.";
+    if (!sendMessage) return "Connecting to server...";
+    if (!roomState) return "Waiting for initial game state...";
+
+    if (roomState.state === "lobby") {
+        return <RoomLobby sendMessage={sendMessage} roomState={roomState} />;
     }
 
-    const [gameState, setGameState] = useState<ServerMessage | null>(null);
-    const [sendMessage, setSendMessage] = useState<((msg: ClientMessage) => void) | null>(null);
+    if (roomState.state === "gameplay") {
+        return (
+            <RoomGameplay ref={roomGameplayRef} sendMessage={sendMessage} roomState={roomState} />
+        );
+    }
 
-    useEffect(() => {
-        openWebsocket(roomId, (msg) => {
-            console.log("Server sent WS message ", msg);
-            setGameState(msg);
-        }).then((x) => setSendMessage(() => x));
-    }, [roomId]);
-
-    if (!sendMessage) return "Connecting to server...";
-    if (!gameState) return "Waiting for initial game state...";
-    return <RoomInner sendMessage={sendMessage} gameState={gameState} />;
+    return null;
 }

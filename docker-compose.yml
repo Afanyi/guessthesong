@@ -5,7 +5,7 @@ services:
         env_file:
             - .env.docker
         ports:
-            - "5433:5432"
+            - "5435:5432"
         volumes:
             - postgres-data:/var/lib/postgresql/data
         healthcheck:
@@ -28,19 +28,21 @@ services:
                 condition: service_healthy
         command: >
             sh -c "yarn workspace game-backend db:migrate &&
-                  yarn workspace game-backend dev"
+                   yarn workspace game-backend dev"
+        restart: on-failure
 
     frontend:
         build:
             context: .
             dockerfile: frontend/Dockerfile
         container_name: gts-frontend
-        depends_on:
-            - backend
         env_file:
             - .env.docker
         ports:
             - "5173:5173"
+        depends_on:
+            backend:
+                condition: service_started
 
 volumes:
     postgres-data:

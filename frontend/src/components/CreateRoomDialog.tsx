@@ -1,4 +1,6 @@
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
+
 import {
     Dialog,
     DialogContent,
@@ -7,12 +9,20 @@ import {
     DialogTitle,
     DialogFooter,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
+import type { Category, DbRoom } from "@guessthesong/dto";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tooltipped } from "./Tooltipped";
-import { CreateRoomRequest, CreateRoomResponse } from "@guessthesong/dto";
-import { useApiRequest } from "@/useApiRequest";
+import { createRoom } from "../api/rooms";
+import { routes } from "@/utils/routes";
+import { useAuth } from "@/providers/AuthProvider";
+
+const CATEGORIES: Category[] = ["Pop", "Hip-Hop", "Rock", "R&B", "Country", "German"];
+
+function randomRoomCode() {
+    return Math.floor(100000 + Math.random() * 900000);
+}
 
 export function CreateRoomDialog({
     isOpen,
@@ -21,38 +31,75 @@ export function CreateRoomDialog({
 }: {
     isOpen: boolean;
     requestClose: () => void;
-    onCreated: (room: CreateRoomResponse) => void;
+    onCreated: (room: DbRoom) => void;
 }) {
-    const { apiRequest } = useApiRequest();
+    const navigate = useNavigate();
+    const { user: authUser, isLoggedIn } = useAuth();
+    const username = authUser?.username ?? "";
+
+    const [category, setCategory] = useState<Category>("Pop");
+    const [roundCount, setRoundCount] = useState(10);
+    const [pin, setPin] = useState<string>("");
+
+    const [error, setError] = useState<string | null>(null);
+
+    const roomCode = useMemo(() => randomRoomCode(), [isOpen]);
+
     const [name, setName] = useState("");
-    const [theme, setTheme] = useState("");
-    const [password, setPassword] = useState<string | null>(null);
-    const [numberOfRounds, setNumberOfRounds] = useState(5);
-    const [roundTime, setRoundTime] = useState(30);
     const [inProgress, setInProgress] = useState(false);
 
+    // Reset state when opened or redirected due to not being logged in
+    useEffect(() => {
+        if (!isOpen) return;
+        setError(null);
+        setInProgress(false);
+
+        if (!isLoggedIn) {
+            requestClose();
+            navigate(routes.login);
+        }
+    }, [isOpen, isLoggedIn, navigate, requestClose]);
+
     const whyCantSubmit = [
-        name.length === 0 && "Room name is required",
-        theme.length === 0 && "Theme is required",
-        numberOfRounds <= 0 && "Number of rounds must be > 0",
-        roundTime <= 0 && "Round time must be > 0",
+        !isLoggedIn && "Please log in",
+        name.trim().length < 3 && "Room name must be at least 3 characters",
+        roundCount <= 0 && "Round count must be > 0",
+        pin.length === 0 && "PIN is required",
+        pin.length > 0 &&
+            (!/^\d+$/.test(pin) || Number(pin) > 9999) &&
+            "PIN must be a number <= 9999",
         inProgress && "Currently creating...",
-    ].filter(Boolean);
+    ].filter(Boolean) as string[];
 
     const submit = async () => {
-        const payload: CreateRoomRequest = {
-            name,
-            theme,
-            password: password ?? null,
-            numberOfRounds,
-            roundTime,
-        };
-        const room = await apiRequest<CreateRoomRequest, CreateRoomResponse>("/room", "POST", {
-            payload,
-            setInProgress,
-        });
-        onCreated(room);
-        requestClose();
+        try {
+            setInProgress(true);
+            setError(null);
+
+            if (!authUser?.id) {
+                requestClose();
+                navigate(routes.login);
+                return;
+            }
+
+            const room = await createRoom({
+                hostUserId: authUser.id,
+                name: name.trim(),
+                roomCode,
+                pin: Number(pin),
+                category: category.trim() as Category,
+                roundCount,
+                roomStatus: "open",
+                roundDurationSeconds: 30,
+            });
+
+            onCreated(room);
+            requestClose();
+        } catch (e) {
+            setError(e instanceof Error ? e.message : "Failed to create room");
+        } finally {
+            setInProgress(false);
+        }
     };
 
     return (
@@ -64,6 +111,25 @@ export function CreateRoomDialog({
                 </DialogHeader>
 
                 <div className="space-y-4">
+                    {error && (
+                        <div className="rounded border border-red-300 bg-red-50 p-2 text-sm text-red-700">
+                            {error}
+                        </div>
+                    )}
+
+                    <div>
+                        <Label htmlFor="username">Username</Label>
+                        <Input
+                            id="username"
+                            type="text"
+                            value={username}
+                            onChange={() => {}}
+                            placeholder="Enter your username"
+                            disabled
+                            autoFocus
+                        />
+                    </div>
+
                     <div>
                         <Label htmlFor="name">Room Name</Label>
                         <Input
@@ -71,64 +137,59 @@ export function CreateRoomDialog({
                             type="text"
                             value={name}
                             onChange={(e) => setName(e.target.value)}
-                            onKeyDown={(e) => {
-                                if (e.key === "Enter" && whyCantSubmit.length === 0) {
-                                    submit();
-                                }
-                            }}
                             placeholder="e.g., Friday Night Hits"
                             disabled={inProgress}
-                            autoFocus
                         />
                     </div>
 
                     <div>
-                        <Label htmlFor="theme">Theme</Label>
-                        <Input
-                            id="theme"
-                            type="text"
-                            value={theme}
-                            onChange={(e) => setTheme(e.target.value)}
-                            placeholder="e.g., 2000s Pop"
+                        <Label htmlFor="category">Category</Label>
+                        <select
+                            id="category"
+                            value={category}
+                            onChange={(e) => setCategory(e.target.value as Category)}
                             disabled={inProgress}
-                        />
-                    </div>
-
-                    <div>
-                        <Label htmlFor="password">Password (optional)</Label>
-                        <Input
-                            id="password"
-                            type="text"
-                            value={password ?? ""}
-                            onChange={(e) => setPassword(e.target.value || null)}
-                            placeholder="Leave empty for public room"
-                            disabled={inProgress}
-                        />
+                            className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                        >
+                            {CATEGORIES.map((c) => (
+                                <option key={c} value={c}>
+                                    {c}
+                                </option>
+                            ))}
+                        </select>
                     </div>
 
                     <div className="grid grid-cols-2 gap-4">
                         <div>
-                            <Label htmlFor="numberOfRounds">Rounds</Label>
+                            <Label htmlFor="roundCount">Rounds</Label>
                             <Input
-                                id="numberOfRounds"
+                                id="roundCount"
                                 type="number"
                                 min={1}
-                                value={numberOfRounds}
-                                onChange={(e) => setNumberOfRounds(Number(e.target.value))}
+                                value={roundCount}
+                                onChange={(e) => setRoundCount(Number(e.target.value))}
                                 disabled={inProgress}
                             />
                         </div>
+
                         <div>
-                            <Label htmlFor="roundTime">Round Time (sec)</Label>
+                            <Label htmlFor="pin">PIN</Label>
                             <Input
-                                id="roundTime"
+                                id="pin"
                                 type="number"
-                                min={5}
-                                value={roundTime}
-                                onChange={(e) => setRoundTime(Number(e.target.value))}
+                                min={0}
+                                max={9999}
+                                value={pin}
+                                onChange={(e) => setPin(e.target.value)}
+                                placeholder="0 - 9999"
                                 disabled={inProgress}
                             />
                         </div>
+                    </div>
+
+                    <div>
+                        <Label>Room Code</Label>
+                        <div className="text-sm text-muted-foreground">{roomCode}</div>
                     </div>
 
                     <DialogFooter>
@@ -140,6 +201,7 @@ export function CreateRoomDialog({
                         >
                             Cancel
                         </Button>
+
                         <Tooltipped text={whyCantSubmit.join("\n")}>
                             <Button
                                 type="button"

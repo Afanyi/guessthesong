@@ -1,5 +1,7 @@
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
+
+import type { DbRoom } from "@guessthesong/dto";
 import {
     Dialog,
     DialogContent,
@@ -8,12 +10,13 @@ import {
     DialogTitle,
     DialogFooter,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tooltipped } from "./Tooltipped";
-import { JoinRoomRequest, JoinRoomResponse, Room } from "@guessthesong/dto";
-import { useApiRequest } from "@/useApiRequest";
+import { joinRoomApi } from "@/api/joinRoom";
+import { routes } from "@/utils/routes";
+import { useAuth } from "@/providers/AuthProvider";
 
 export function JoinRoomDialog({
     isOpen,
@@ -21,25 +24,66 @@ export function JoinRoomDialog({
     requestClose,
 }: {
     isOpen: boolean;
-    room: Room;
+    room: DbRoom | null;
     requestClose: () => void;
 }) {
-    const { apiRequest } = useApiRequest();
-    const [playerName, setPlayerName] = useState("");
-    const [inProgress, setInProgress] = useState(false);
     const navigate = useNavigate();
 
-    const whyCantSubmit = [
-        playerName.length === 0 && "Please enter a player name",
-        inProgress && "Currently joining...",
-    ].filter(Boolean);
+    const { user: authUser, isLoggedIn } = useAuth();
+    const username = authUser?.username ?? "";
+
+    const [password, setPassword] = useState("");
+    const [inProgress, setInProgress] = useState(false);
+    const [error, setError] = useState<string | null>(null);
+
+    useEffect(() => {
+        if (!isOpen) return;
+        setPassword("");
+        setError(null);
+        setInProgress(false);
+
+        // NOTE: current implementation hard locks for unauthenticated users: dialog should not be usable when logged out
+        if (!isLoggedIn) {
+            requestClose();
+            navigate(routes.login);
+        }
+    }, [isOpen, room?.id, isLoggedIn, navigate, requestClose]);
+
+    const requiresPin = (room as any)?.pin != null;
+
+    const whyCantSubmit = useMemo(() => {
+        const issues: string[] = [];
+        if (!room) issues.push("No room selected");
+        if (!isLoggedIn) issues.push("Please log in");
+        if (requiresPin && password.trim().length === 0) issues.push("Password required");
+        if (inProgress) issues.push("Currently joining...");
+        return issues;
+    }, [room, password, requiresPin, inProgress, isLoggedIn]);
 
     const submit = async () => {
-        await apiRequest<JoinRoomRequest, JoinRoomResponse>(`/room/${room.id}/player`, "POST", {
-            payload: { playerName },
-            setInProgress,
-        });
-        navigate(`/room/${room.id}`);
+        if (!room) return;
+        if (!authUser?.id) {
+            requestClose();
+            navigate(routes.login);
+            return;
+        }
+        try {
+            setInProgress(true);
+            setError(null);
+
+            const wsToken = await joinRoomApi(room.id, {
+                userId: authUser.id,
+                password: requiresPin ? password.trim() : undefined,
+            });
+
+            sessionStorage.setItem(`wsToken:${room.id}`, wsToken);
+
+            navigate(`${routes.room}/${room.id}`, { state: { wsToken } });
+        } catch (e) {
+            setError(e instanceof Error ? e.message : "Failed to join room");
+        } finally {
+            setInProgress(false);
+        }
     };
 
     return (
@@ -47,27 +91,48 @@ export function JoinRoomDialog({
             <DialogContent>
                 <DialogHeader>
                     <DialogTitle>Join Room</DialogTitle>
-                    <DialogDescription>{room.name}</DialogDescription>
+                    <DialogDescription>{room?.name ?? ""}</DialogDescription>
                 </DialogHeader>
 
                 <div className="space-y-4">
+                    {error && (
+                        <div className="rounded border border-red-300 bg-red-50 p-2 text-sm text-red-700">
+                            {error}
+                        </div>
+                    )}
+
                     <div>
-                        <Label htmlFor="playerName">Player Name</Label>
+                        <Label htmlFor="username">Username</Label>
+
                         <Input
-                            id="playerName"
+                            id="username"
                             type="text"
-                            value={playerName}
-                            onChange={(e) => setPlayerName(e.target.value)}
+                            value={username}
                             onKeyDown={(e) => {
-                                if (e.key === "Enter" && whyCantSubmit.length === 0) {
-                                    submit();
-                                }
+                                if (e.key === "Enter" && whyCantSubmit.length === 0) submit();
                             }}
-                            placeholder="Enter your name"
-                            disabled={inProgress}
+                            placeholder="e.g., Alice"
+                            disabled
                             autoFocus
                         />
                     </div>
+
+                    {requiresPin && (
+                        <div>
+                            <Label htmlFor="password">Room Password</Label>
+                            <Input
+                                id="password"
+                                type="password"
+                                value={password}
+                                onChange={(e) => setPassword(e.target.value)}
+                                onKeyDown={(e) => {
+                                    if (e.key === "Enter" && whyCantSubmit.length === 0) submit();
+                                }}
+                                placeholder="Enter the room password"
+                                disabled={inProgress || !room}
+                            />
+                        </div>
+                    )}
 
                     <DialogFooter>
                         <Button
@@ -78,6 +143,7 @@ export function JoinRoomDialog({
                         >
                             Cancel
                         </Button>
+
                         <Tooltipped text={whyCantSubmit.join("\n")}>
                             <Button
                                 type="button"

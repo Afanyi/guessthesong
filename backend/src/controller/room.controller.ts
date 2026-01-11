@@ -1,80 +1,102 @@
-// backend/src/controller/room.controller.ts
-import { Request, Response } from 'express';
-import { z } from 'zod';
+import { Request, Response } from "express";
+import { z } from "zod";
 
-import { RoomRepository } from '../database/repository/room.repository';
-import {
-  createRoomSchema,
-  updateRoomSchema,
-} from '@guessthesong/dto';
+import { RoomRepository } from "../database/repository/room.repository";
+import { createRoomSchema, updateRoomSchema } from "@guessthesong/dto";
 
 const idSchema = z.string().uuid({
-  message: 'Invalid room id format. Please provide a valid UUID.',
+    message: "Invalid room id format. Please provide a valid UUID.",
 });
 
 export class RoomController {
-  constructor(private readonly roomRepository: RoomRepository) {}
+    constructor(private readonly roomRepository: RoomRepository) {}
 
-  // POST /rooms
-  async createRoom(req: Request, res: Response): Promise<void> {
-    const dto = createRoomSchema.parse(req.body);
+    // POST /rooms
+    async createRoom(req: Request, res: Response): Promise<void> {
+        // Ensure that the hostUserId is set from the authenticated user
+        if (!req.user) {
+            res.status(401).json({ errors: ["No or invalid authorization provided"] });
+            return;
+        }
 
-    const createdRoom = await this.roomRepository.createRoom(dto);
+        const dto = createRoomSchema.parse({ ...(req.body ?? {}), hostUserId: req.user.id });
 
-    res.status(201).send({ room: createdRoom });
-  }
+        const createdRoom = await this.roomRepository.createRoom(dto);
 
-  // GET /rooms
-  async getRooms(_req: Request, res: Response): Promise<void> {
-    const rooms = await this.roomRepository.getAllRooms();
-    res.status(200).send({ rooms });
-  }
-
-  // GET /rooms/:id
-  async getRoomById(req: Request, res: Response): Promise<void> {
-    const roomId = idSchema.parse(req.params.id);
-
-    const room = await this.roomRepository.getRoomById(roomId);
-    if (!room) {
-      res.status(404).json({ errors: ['Room not found'] });
-      return;
+        res.status(201).send({ room: createdRoom });
     }
 
-    res.status(200).send({ room });
-  }
+    // GET /rooms
+    async getRooms(_req: Request, res: Response): Promise<void> {
+        const rooms = await this.roomRepository.getAllRooms();
 
-  // PUT /rooms/:id
-  async updateRoom(req: Request, res: Response): Promise<void> {
-    const roomId = idSchema.parse(req.params.id);
-    const dto = updateRoomSchema.parse(req.body);
+        const normalizedRooms = rooms.map((r: any) => ({
+            ...r,
+            pin: r.pin ?? undefined,
+        }));
 
-    const existingRoom = await this.roomRepository.getRoomById(roomId);
-    if (!existingRoom) {
-      res.status(404).json({ errors: ['Room not found'] });
-      return;
+        res.status(200).send({ rooms: normalizedRooms });
     }
 
-    const updatedRoom = await this.roomRepository.updateRoom(
-      roomId,
-      existingRoom.hostUserId, // for now, no req.user so we reuse hostUserId
-      dto,
-    );
+    // GET /rooms/:id
+    async getRoomById(req: Request, res: Response): Promise<void> {
+        const roomId = idSchema.parse(req.params.id);
 
-    res.status(200).send({ room: updatedRoom });
-  }
+        const room = await this.roomRepository.getRoomById(roomId);
+        if (!room) {
+            res.status(404).json({ errors: ["Room not found"] });
+            return;
+        }
 
-  // DELETE /rooms/:id
-  async deleteRoom(req: Request, res: Response): Promise<void> {
-    const roomId = idSchema.parse(req.params.id);
-
-    const existingRoom = await this.roomRepository.getRoomById(roomId);
-    if (!existingRoom) {
-      res.status(404).json({ errors: ['Room not found'] });
-      return;
+        res.status(200).send({
+            room: {
+                ...room,
+                pin: room.pin ?? undefined,
+            },
+        });
     }
 
-    await this.roomRepository.deleteRoom(roomId, existingRoom.hostUserId);
+    // PUT /rooms/:id
+    async updateRoom(req: Request, res: Response): Promise<void> {
+        const roomId = idSchema.parse(req.params.id);
+        const dto = updateRoomSchema.parse(req.body);
 
-    res.status(204).send({});
-  }
+        const existingRoom = await this.roomRepository.getRoomById(roomId);
+        if (!existingRoom) {
+            res.status(404).json({ errors: ["Room not found"] });
+            return;
+        }
+
+        if (!req.user) {
+            res.status(401).json({ errors: ["No or invalid authorization provided"] });
+            return;
+        }
+        const updatedRoom = await this.roomRepository.updateRoom(roomId, req.user.id, dto);
+
+        res.status(200).send({
+            room: {
+                ...updatedRoom,
+                pin: updatedRoom?.pin ?? undefined,
+            },
+        });
+    }
+
+    // DELETE /rooms/:id
+    async deleteRoom(req: Request, res: Response): Promise<void> {
+        const roomId = idSchema.parse(req.params.id);
+
+        const existingRoom = await this.roomRepository.getRoomById(roomId);
+        if (!existingRoom) {
+            res.status(404).json({ errors: ["Room not found"] });
+            return;
+        }
+
+        if (!req.user) {
+            res.status(401).json({ errors: ["No or invalid authorization provided"] });
+            return;
+        }
+        await this.roomRepository.deleteRoom(roomId, req.user.id);
+
+        res.status(204).send({});
+    }
 }

@@ -10,7 +10,7 @@ import {
 const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID;
 const GOOGLE_CLIENT_SECRET = process.env.GOOGLE_CLIENT_SECRET;
 const GOOGLE_REDIRECT_URI = `${
-    process.env.API_BASE_URL ?? "http://localhost:3000/api"
+   process.env.BACKEND_BASE_URL ? `${process.env.BACKEND_BASE_URL}/api` : "http://localhost:3000/api"
 }/music/youtube/callback`;
 
 if (!GOOGLE_CLIENT_ID || !GOOGLE_CLIENT_SECRET || !GOOGLE_REDIRECT_URI) {

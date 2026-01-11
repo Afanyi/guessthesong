@@ -1,24 +1,48 @@
+import { useNavigate } from "react-router-dom";
 import { useState, useEffect } from "react";
-import type { ListRoomsResponse, Room } from "@guessthesong/dto";
-import { useApiRequest } from "@/useApiRequest";
-import { JoinRoomDialog } from "./JoinRoomDialog";
+
+import type { DbRoom } from "@guessthesong/dto";
 import { CreateRoomDialog } from "./CreateRoomDialog";
+import { JoinRoomDialog } from "./JoinRoomDialog";
+import { getRooms } from "../api/rooms";
+import { routes } from "@/utils/routes";
+import { useAuth } from "@/providers/AuthProvider";
 
 export function RoomList() {
-    const [rooms, setRooms] = useState<ListRoomsResponse>([]);
+    const { isLoggedIn } = useAuth();
+    const navigate = useNavigate();
+
+    const [rooms, setRooms] = useState<DbRoom[]>([]);
     const [loading, setLoading] = useState(true);
-    const [selectedRoom, setSelectedRoom] = useState<Room | null>(null);
+    const [selectedRoom, setSelectedRoom] = useState<DbRoom | null>(null);
     const [isCreateOpen, setIsCreateOpen] = useState(false);
-    const { apiRequest } = useApiRequest();
+    const [error, setError] = useState<string | null>(null);
 
     useEffect(() => {
+        let alive = true;
+
         (async () => {
-            const rooms = await apiRequest<null, ListRoomsResponse>("/room", "GET", {
-                setInProgress: setLoading,
-            });
-            setRooms(rooms);
+            try {
+                setLoading(true);
+                setError(null);
+
+                const loadedRooms = await getRooms();
+                if (!alive) return;
+
+                setRooms(loadedRooms);
+            } catch (e) {
+                if (!alive) return;
+                setError(e instanceof Error ? e.message : "Failed to load rooms");
+            } finally {
+                if (!alive) return;
+                setLoading(false);
+            }
         })();
-    }, [apiRequest]);
+
+        return () => {
+            alive = false;
+        };
+    }, []);
 
     if (loading) {
         return <div className="p-4">Loading rooms...</div>;
@@ -29,12 +53,22 @@ export function RoomList() {
             <div className="flex items-center justify-between mb-4">
                 <h1 className="text-2xl font-bold">Game Rooms</h1>
                 <button
-                    onClick={() => setIsCreateOpen(true)}
+                    onClick={() => {
+                        if (!isLoggedIn) return navigate(routes.login);
+                        setIsCreateOpen(true);
+                    }}
                     className="bg-green-600 hover:bg-green-700 text-white font-semibold py-2 px-3 rounded"
                 >
                     Create Room
                 </button>
             </div>
+
+            {error && (
+                <div className="mb-3 rounded border border-red-300 bg-red-50 p-2 text-sm text-red-700">
+                    {error}
+                </div>
+            )}
+
             {rooms.length === 0 ? (
                 <div className="text-sm text-gray-500">No rooms available</div>
             ) : (
@@ -42,7 +76,9 @@ export function RoomList() {
                     <thead className="bg-muted text-foreground">
                         <tr>
                             <th className="border border-border p-2 text-left">Room Name</th>
-                            <th className="border border-border p-2 text-center">Players</th>
+                            <th className="border border-border p-2 text-center">Category</th>
+                            <th className="border border-border p-2 text-center">Rounds</th>
+                            <th className="border border-border p-2 text-center">Status</th>
                             <th className="border border-border p-2 text-center">Action</th>
                         </tr>
                     </thead>
@@ -54,11 +90,21 @@ export function RoomList() {
                             >
                                 <td className="border border-border p-2">{room.name}</td>
                                 <td className="border border-border p-2 text-center">
-                                    {room.theme}
+                                    {room.category}
+                                </td>
+                                <td className="border border-border p-2 text-center">
+                                    {room.roundCount}
+                                </td>
+                                <td className="border border-border p-2 text-center">
+                                    {room.roomStatus}
                                 </td>
                                 <td className="border border-border p-2 text-center">
                                     <button
-                                        onClick={() => setSelectedRoom(room)}
+                                        onClick={(e) => {
+                                            e.stopPropagation();
+                                            if (!isLoggedIn) return navigate(routes.login);
+                                            setSelectedRoom(room);
+                                        }}
                                         className="bg-blue-500 hover:bg-blue-600 text-white font-semibold py-1 px-3 rounded"
                                     >
                                         Join
@@ -72,27 +118,14 @@ export function RoomList() {
 
             <JoinRoomDialog
                 isOpen={selectedRoom !== null}
-                room={
-                    selectedRoom ?? {
-                        id: "",
-                        name: "",
-                        theme: "",
-                        password: null,
-                        numberOfRounds: 0,
-                        roundTime: 0,
-                        players: [],
-                    }
-                }
+                room={selectedRoom}
                 requestClose={() => setSelectedRoom(null)}
             />
 
             <CreateRoomDialog
                 isOpen={isCreateOpen}
                 requestClose={() => setIsCreateOpen(false)}
-                onCreated={(room) => {
-                    // Prepend the newly created room to the list
-                    setRooms((prev) => [room, ...prev]);
-                }}
+                onCreated={(room) => setRooms((prev) => [room, ...prev])}
             />
         </div>
     );
