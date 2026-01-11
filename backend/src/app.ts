@@ -1,7 +1,10 @@
+import "dotenv/config";
+
 import cors from "cors";
 import express from "express";
 import expressWs, { Application as WsApplication } from "express-ws";
 import path from "path";
+import session from "express-session";
 import { fileURLToPath } from "url";
 import { z } from "zod";
 
@@ -25,7 +28,30 @@ export class App {
     }
 
     private initializeMiddleware() {
-        this.express.use(cors());
+        const FRONTEND_ORIGIN = process.env.CORS_ORIGIN ?? "http://localhost:5173";
+        const SESSION_SECRET = process.env.SESSION_SECRET ?? "dev-secret";
+        const NODE_ENV = process.env.NODE_ENV ?? "development";
+
+        this.express.use(
+            cors({
+                origin: FRONTEND_ORIGIN,
+                credentials: true,
+            })
+        );
+
+        // Sessions: used to store YouTube OAuth tokens
+        this.express.use(
+            session({
+                secret: SESSION_SECRET,
+                resave: false,
+                saveUninitialized: false,
+                cookie: {
+                    secure: NODE_ENV === "production", // NOTE: set true in production with HTTPS
+                    sameSite: "lax",
+                },
+            })
+        );
+
         this.express.use(express.json());
         this.express.use(prepareAuthentication);
     }

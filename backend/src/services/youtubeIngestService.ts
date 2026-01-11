@@ -29,7 +29,7 @@ export async function importSongsFromPlaylists(
     // 2) Für jede ausgewählte Playlist Tracks holen und in songs schreiben
     for (const playlistId of playlistIds) {
         const playlistMeta = playlistById.get(playlistId) ?? null;
-        const playlistTitle = playlistMeta?.title ?? null;
+        const playlistTitle = playlistMeta?.title ?? "YouTube";
 
         const tracks = await fetchPlaylistAudioTracks(oauth2Client, playlistId);
         importedPlaylists += 1;
@@ -48,7 +48,7 @@ export async function importSongsFromPlaylists(
                     title: track.title,
                     artist: track.channelTitle || "Unknown",
                     album: null,
-                    category: "Pop", // FIXME: can we get dynamic categories from YouTube meta data?
+                    category: "Pop", // FIXME: the playlist title is the category here but we currently have fixed categories only
                     url,
                     playlistExternalId: playlistId,
                     playlistName: playlistTitle,

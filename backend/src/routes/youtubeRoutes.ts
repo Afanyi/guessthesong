@@ -63,8 +63,7 @@ router.get("/callback", async (req: SessionRequest, res: Response) => {
         }
 
         req.session.youtubeTokens = tokens;
-
-        res.redirect(YOUTUBE_OAUTH_SUCCESS_REDIRECT);
+        req.session.save(() => res.redirect(YOUTUBE_OAUTH_SUCCESS_REDIRECT));
     } catch (error) {
         // eslint-disable-next-line no-console
         console.error("[YouTube OAuth callback] Error:", error);
