@@ -3,6 +3,7 @@ import express from "express";
 import expressWs, { Application as WsApplication } from "express-ws";
 import path from "path";
 import { fileURLToPath } from "url";
+import { z } from "zod";
 
 import type { Routes } from "./routes/routes";
 import youtubeRoutes from "./routes/youtubeRoutes";
@@ -50,7 +51,9 @@ export class App {
     private initializeWebsocketRoutes() {
         // WebSocket API (single source of truth)
         this.express.ws("/api/rooms/:roomId/ws", (ws, req) => {
-            acceptConnection(ws, req.params.roomId, req.query.token).catch((err) => {
+            const roomId = z.string().parse(req.params.roomId);
+
+            acceptConnection(ws, roomId, req.query.token).catch((err) => {
                 console.error("[WS] acceptConnection failed:", err);
                 try {
                     ws.close(1008, "WS auth failed");
