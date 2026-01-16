@@ -8,6 +8,7 @@ import {
     type UpdateUser,
 } from "@guessthesong/dto";
 import { routes } from "@/utils/routes";
+import { getAccessToken } from "./joinRoom";
 
 export async function fetchAllUsers() {
     const res = await fetch(routes.api.users);
@@ -40,12 +41,16 @@ export async function createUser(input: CreateUser) {
     return userWrappedSchema.parse(await res.json()).user;
 }
 
-export async function updateUser(id: string, input: UpdateUser) {
+export async function updateUser(input: UpdateUser) {
+    const token = getAccessToken();
     const dto = updateUserSchema.parse(input);
 
-    const res = await fetch(`${routes.api.users}/${id}`, {
+    const res = await fetch(routes.api.users, {
         method: "PUT",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+            "Content-Type": "application/json",
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
         body: JSON.stringify(dto),
     });
 
@@ -53,9 +58,14 @@ export async function updateUser(id: string, input: UpdateUser) {
     return userWrappedSchema.parse(await res.json()).user;
 }
 
-export async function deleteUser(id: string) {
-    const res = await fetch(`${routes.api.users}/${id}`, {
+export async function deleteUser() {
+    const token = getAccessToken();
+
+    const res = await fetch(routes.api.users, {
         method: "DELETE",
+        headers: {
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
     });
 
     if (!res.ok) throw new Error("Failed to delete user");

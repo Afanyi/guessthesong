@@ -56,14 +56,28 @@ export class Routes {
 
         // User Routes
         this.router.get("/users", this.userController.getUsers.bind(this.userController));
-        this.router.get("/users/:id", this.userController.getUserById.bind(this.userController));
+        this.router.post("/users", this.userController.createUser.bind(this.userController));
+        this.router.put(
+            "/users",
+            verifyAccess,
+            this.userController.updateUser.bind(this.userController)
+        );
+        this.router.delete(
+            "/users",
+            verifyAccess,
+            this.userController.deleteUser.bind(this.userController)
+        );
+        // Rooms by creator (self-only)
+        this.router.get(
+            "/users/rooms",
+            verifyAccess,
+            this.roomController.getRoomsByUser.bind(this.roomController)
+        );
         this.router.get(
             "/users/username/:username/id",
             this.userController.getUserIdByUsername.bind(this.userController)
         );
-        this.router.post("/users", this.userController.createUser.bind(this.userController));
-        this.router.put("/users/:id", this.userController.updateUser.bind(this.userController));
-        this.router.delete("/users/:id", this.userController.deleteUser.bind(this.userController));
+        this.router.get("/users/:id", this.userController.getUserById.bind(this.userController));
 
         // Room Routes
         this.router.get("/rooms", this.roomController.getRooms.bind(this.roomController));
