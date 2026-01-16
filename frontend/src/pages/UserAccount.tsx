@@ -231,11 +231,12 @@ export function UserAccount() {
         }
     };
 
-    if (loading) return <div className="max-w-6xl mx-auto p-4 sm:p-6">Loading account...</div>;
+    if (loading)
+        return <div className="max-w-6xl w-full mx-auto p-4 sm:p-6">Loading account...</div>;
 
     if (error || !user) {
         return (
-            <section className="max-w-6xl mx-auto p-4 sm:p-6">
+            <section className="max-w-6xl w-full mx-auto p-4 sm:p-6">
                 <div className="rounded border border-red-300 bg-red-50 p-2 text-sm text-red-700">
                     {error ?? "Failed to load account"}
                 </div>
@@ -244,7 +245,7 @@ export function UserAccount() {
     }
 
     return (
-        <section className="max-w-6xl mx-auto p-4 sm:p-6 space-y-6">
+        <section className="max-w-6xl w-full mx-auto p-4 sm:p-6 space-y-6">
             <AccountHeader user={user} />
 
             <ProfileCard
@@ -490,66 +491,46 @@ function CreatedRoomsCard(props: {
                 {rooms.length === 0 ? (
                     <div className="text-sm text-muted-foreground">No rooms created yet.</div>
                 ) : (
-                    <div className="overflow-x-auto">
-                        <table className="w-full border-collapse border border-border">
-                            <thead className="bg-muted text-foreground">
-                                <tr>
-                                    <th className="border border-border p-2 text-left">Room</th>
-                                    <th className="border border-border p-2 text-center">
-                                        Category
-                                    </th>
-                                    <th className="border border-border p-2 text-center">Rounds</th>
-                                    <th className="border border-border p-2 text-center">Status</th>
-                                    <th className="border border-border p-2 text-center">
-                                        Actions
-                                    </th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {rooms.map((room) => (
-                                    <tr
-                                        key={room.id}
-                                        className="bg-transparent text-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
+                    <div className="grid gap-3 sm:grid-cols-2">
+                        {rooms.map((room) => (
+                            <div key={room.id} className="rounded-lg border p-4">
+                                <div className="flex items-start justify-between gap-3">
+                                    <div className="min-w-0">
+                                        <div className="font-semibold truncate">{room.name}</div>
+                                        <div className="text-sm text-muted-foreground">
+                                            {room.category} · {room.roundCount} rounds
+                                        </div>
+                                        <div className="text-sm text-muted-foreground">
+                                            Status: {room.roomStatus}
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div className="mt-3 flex flex-wrap gap-2">
+                                    <Button
+                                        variant="outline"
+                                        size="sm"
+                                        onClick={() => onJoin(room)}
                                     >
-                                        <td className="border border-border p-2">{room.name}</td>
-                                        <td className="border border-border p-2 text-center">
-                                            {room.category}
-                                        </td>
-                                        <td className="border border-border p-2 text-center">
-                                            {room.roundCount}
-                                        </td>
-                                        <td className="border border-border p-2 text-center">
-                                            {room.roomStatus}
-                                        </td>
-                                        <td className="border border-border p-2">
-                                            <div className="flex items-center justify-center gap-2 flex-wrap">
-                                                <Button
-                                                    variant="outline"
-                                                    size="sm"
-                                                    onClick={() => onJoin(room)}
-                                                >
-                                                    Join
-                                                </Button>
-                                                <Button
-                                                    variant="outline"
-                                                    size="sm"
-                                                    onClick={() => onCopyLink(room.id)}
-                                                >
-                                                    Copy link
-                                                </Button>
-                                                <Button
-                                                    variant="destructive"
-                                                    size="sm"
-                                                    onClick={() => onDelete(room.id)}
-                                                >
-                                                    Delete
-                                                </Button>
-                                            </div>
-                                        </td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
+                                        Join
+                                    </Button>
+                                    <Button
+                                        variant="outline"
+                                        size="sm"
+                                        onClick={() => onCopyLink(room.id)}
+                                    >
+                                        Copy link
+                                    </Button>
+                                    <Button
+                                        variant="destructive"
+                                        size="sm"
+                                        onClick={() => onDelete(room.id)}
+                                    >
+                                        Delete
+                                    </Button>
+                                </div>
+                            </div>
+                        ))}
                     </div>
                 )}
             </CardContent>
