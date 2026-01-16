@@ -55,7 +55,14 @@ export async function updateUser(input: UpdateUser) {
     });
 
     if (!res.ok) throw new Error("Failed to update user");
-    return userWrappedSchema.parse(await res.json()).user;
+
+    // Return updated user and possibly new access token if server provided one
+    const body = await res.json();
+
+    return {
+        user: userWrappedSchema.parse(body).user,
+        accessToken: typeof body.accessToken === "string" ? body.accessToken : null,
+    };
 }
 
 export async function deleteUser() {

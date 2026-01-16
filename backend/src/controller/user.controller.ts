@@ -1,11 +1,15 @@
 import { Request, Response } from "express";
 import { z } from "zod";
 
+import { Jwt } from "../utils/jwt";
 import { UserRepository } from "../database/repository/user.repository";
 import { createUserSchema, updateUserSchema } from "@guessthesong/dto";
 
 export class UserController {
-    constructor(private readonly userRepository: UserRepository) {}
+    constructor(
+        private readonly userRepository: UserRepository,
+        private readonly jwt: Jwt
+    ) {}
 
     // GET /users
     async getUsers(_req: Request, res: Response): Promise<void> {
@@ -81,7 +85,14 @@ export class UserController {
             ...(avatarSeed ? { avatarSeed } : {}),
         } as any);
 
-        res.status(200).send({ user: updatedUser });
+        // Create new token with updated user info for client
+        const accessToken = this.jwt.generateToken({
+            email: updatedUser.email,
+            id: updatedUser.id,
+            username: updatedUser.username,
+        });
+
+        res.status(200).send({ user: updatedUser, accessToken });
     }
 
     // DELETE /users

@@ -156,7 +156,7 @@ export async function initializeDependencyInjection() {
             DI.repositories.songs
         ),
         songs: new SongsController(DI.repositories.songs),
-        user: new UserController(DI.repositories.user),
+        user: new UserController(DI.repositories.user, DI.utils.jwt),
         userAchievement: new UserAchievementController(DI.repositories.userAchievement),
     };
 
