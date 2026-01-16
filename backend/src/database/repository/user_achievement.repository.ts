@@ -63,11 +63,6 @@ export class UserAchievementRepository {
 
         const toUnlock: string[] = [];
 
-        // same rules
-        if (u.gamesWon >= 1) toUnlock.push(byCode["FIRST_WIN"]);
-        if (u.gamesPlayed >= 10) toUnlock.push(byCode["VETERAN"]);
-        if (u.totalScore >= 200) toUnlock.push(byCode["HIGH_SCORE"]);
-
         //  same rules
         if (u.gamesWon >= 1 && byCode["FIRST_WIN"]) toUnlock.push(byCode["FIRST_WIN"]);
         if (u.gamesPlayed >= 10 && byCode["VETERAN"]) toUnlock.push(byCode["VETERAN"]);
