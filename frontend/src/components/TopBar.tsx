@@ -18,10 +18,10 @@ export function TopBar() {
                 <nav className="flex gap-2">
                     <NavigationLink url={routes.home} label="Room List" />
                     <NavigationLink url={routes.leaderboard} label="Leaderboard" />
-                    <NavigationLink url={routes.settings} label="Settings" />
                     <NavigationLink url={routes.gameplay} label="Gameplay" />
-                    {isLoggedIn && <NavigationLink url={routes.achievement} label="Achievements" />}
                     <NavigationLink url={`${routes.youtube}/import`} label="YouTube" />
+                    {isLoggedIn && <NavigationLink url={routes.userAccount} label="Account" />}
+                    <NavigationLink url={routes.settings} label="Settings" />
 
                     {!isLoggedIn ? (
                         <NavigationLink url={routes.login} label="Login" activePrefix="/auth" />
