@@ -172,7 +172,7 @@ export function CreateRoomDialog({
                             />
                         </div>
 
-                        <div>
+                        <div className="space-y-1">
                             <Label htmlFor="pin">PIN</Label>
                             <Input
                                 id="pin"
@@ -184,6 +184,9 @@ export function CreateRoomDialog({
                                 placeholder="0 - 9999"
                                 disabled={inProgress}
                             />
+                            <p className="text-xs text-muted-foreground">
+                                Leading zeros aren't preserved (e.g. “0007” becomes “7”).
+                            </p>
                         </div>
                     </div>
 
