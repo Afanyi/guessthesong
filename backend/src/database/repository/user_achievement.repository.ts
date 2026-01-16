@@ -1,8 +1,8 @@
-import type { Database } from "../index";
 import { and, eq } from "drizzle-orm";
 
-import { userAchievement } from "../schema/user_achievement.schema";
 import type { CreateUserAchievement } from "@guessthesong/dto";
+import type { Database } from "../index";
+import { userAchievement } from "../schema/user_achievement.schema";
 
 export class UserAchievementRepository {
     constructor(private readonly database: Database) {}
@@ -26,7 +26,7 @@ export class UserAchievementRepository {
             .values({
                 userId: dto.userId,
                 achievementId: dto.achievementId,
-                // ✅ unlockedAt is NOT passed; DB defaultNow() will fill it
+                //  unlockedAt is NOT passed; DB defaultNow() will fill it
             })
             .returning();
 
@@ -63,14 +63,22 @@ export class UserAchievementRepository {
 
         const toUnlock: string[] = [];
 
-        // ✅ same rules
+        // same rules
         if (u.gamesWon >= 1) toUnlock.push(byCode["FIRST_WIN"]);
         if (u.gamesPlayed >= 10) toUnlock.push(byCode["VETERAN"]);
         if (u.totalScore >= 200) toUnlock.push(byCode["HIGH_SCORE"]);
 
+        //  same rules
+        if (u.gamesWon >= 1 && byCode["FIRST_WIN"]) toUnlock.push(byCode["FIRST_WIN"]);
+        if (u.gamesPlayed >= 10 && byCode["VETERAN"]) toUnlock.push(byCode["VETERAN"]);
+        if (u.totalScore >= 200 && byCode["HIGH_SCORE"]) toUnlock.push(byCode["HIGH_SCORE"]);
+
+        //  avoid empty insert (drizzle throws on values([]))
+        if (toUnlock.length === 0) return;
+
         await this.database
             .insert(userAchievement)
-            .values(toUnlock.filter(Boolean).map((achievementId) => ({ userId, achievementId })))
+            .values(toUnlock.map((achievementId) => ({ userId, achievementId })))
             .onConflictDoNothing();
     }
 }
