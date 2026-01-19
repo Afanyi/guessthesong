@@ -99,4 +99,21 @@ export class RoomController {
 
         res.status(204).send({});
     }
+
+    // GET /users/rooms
+    async getRoomsByUser(req: Request, res: Response): Promise<void> {
+        if (!req.user) {
+            res.status(401).json({ errors: ["No or invalid authorization provided"] });
+            return;
+        }
+
+        const rooms = await this.roomRepository.getRoomsByUserId(req.user.id);
+
+        const normalizedRooms = rooms.map((room: any) => ({
+            ...room,
+            pin: room.pin ?? undefined,
+        }));
+
+        res.status(200).send({ rooms: normalizedRooms });
+    }
 }

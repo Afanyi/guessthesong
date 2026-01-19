@@ -32,6 +32,7 @@ type AuthContext = {
         onLogout: () => void;
         onLogin: (loginData: LoginData) => Promise<void>;
         onRegister: (registerData: RegisterData) => Promise<void>;
+        onTokenUpdated: (accessToken: string) => void; // JWT updated
     };
 };
 
@@ -159,6 +160,13 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         [apiRequest, onLogin]
     );
 
+    const onTokenUpdated = useCallback(
+        (newToken: string) => {
+            setAccessToken(newToken);
+        },
+        [setAccessToken]
+    );
+
     const userPayload = accessToken ? JSON.parse(atob(accessToken.split(".")[1])) : null;
 
     let user: User | null = null;
@@ -176,6 +184,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
                     onLogin,
                     onRegister,
                     onLogout,
+                    onTokenUpdated,
                 },
             }}
         >

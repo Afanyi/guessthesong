@@ -1,11 +1,15 @@
 import { Request, Response } from "express";
 import { z } from "zod";
 
+import { Jwt } from "../utils/jwt";
 import { UserRepository } from "../database/repository/user.repository";
 import { createUserSchema, updateUserSchema } from "@guessthesong/dto";
 
 export class UserController {
-    constructor(private readonly userRepository: UserRepository) {}
+    constructor(
+        private readonly userRepository: UserRepository,
+        private readonly jwt: Jwt
+    ) {}
 
     // GET /users
     async getUsers(_req: Request, res: Response): Promise<void> {
@@ -62,45 +66,50 @@ export class UserController {
         res.status(201).send({ user: createdUser });
     }
 
+    // PUT /users
     async updateUser(req: Request, res: Response): Promise<void> {
-        const { id } = req.params;
-        const validatedId = z
-            .string()
-            .uuid({
-                message: "Invalid user id format. Please provide a valid UUID.",
-            })
-            .parse(id);
+        if (!req.user) {
+            res.status(401).json({ errors: ["No or invalid authorization provided"] });
+            return;
+        }
+        const id = req.user.id;
 
         const validateUser = updateUserSchema.parse(req.body);
 
         const avatarStyle = req.body?.avatarStyle as string | undefined;
         const avatarSeed = req.body?.avatarSeed as string | undefined;
 
-        const updatedUser = await this.userRepository.updateUser(validatedId, {
+        const updatedUser = await this.userRepository.updateUser(id, {
             ...validateUser,
             ...(avatarStyle ? { avatarStyle } : {}),
             ...(avatarSeed ? { avatarSeed } : {}),
         } as any);
 
-        res.status(200).send({ user: updatedUser });
+        // Create new token with updated user info for client
+        const accessToken = this.jwt.generateToken({
+            email: updatedUser.email,
+            id: updatedUser.id,
+            username: updatedUser.username,
+        });
+
+        res.status(200).send({ user: updatedUser, accessToken });
     }
 
+    // DELETE /users
     async deleteUser(req: Request, res: Response): Promise<void> {
-        const { id } = req.params;
-        const validatedId = z
-            .string()
-            .uuid({
-                message: "Invalid user id format. Please provide a valid UUID.",
-            })
-            .parse(id);
+        if (!req.user) {
+            res.status(401).json({ errors: ["No or invalid authorization provided"] });
+            return;
+        }
+        const id = req.user.id;
 
-        const existingUser = await this.userRepository.getUserById(validatedId);
+        const existingUser = await this.userRepository.getUserById(id);
         if (!existingUser) {
-            res.status(404).json({ errors: ["user not found"] });
+            res.status(404).json({ errors: ["User not found"] });
             return;
         }
 
-        await this.userRepository.deleteUser(validatedId);
+        await this.userRepository.deleteUser(id);
         res.sendStatus(204);
     }
 }

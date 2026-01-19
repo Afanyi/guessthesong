@@ -4,7 +4,6 @@ import { Toaster } from "sonner";
 import YouTubeAuthError from "./pages/youtube/YouTubeAuthError";
 import YouTubeAuthSuccess from "./pages/youtube/YouTubeAuthSuccess";
 import YouTubeImportPage from "./pages/youtube/YouTubeImportPage";
-import { Achievement } from "./pages/Achievement";
 import { AuthProvider, useAuth } from "./providers/AuthProvider";
 import { Gameplay } from "./pages/Gameplay";
 import { Home } from "./pages/Home";
@@ -14,6 +13,7 @@ import { RegisterPage } from "./pages/Register";
 import { Room } from "./pages/Room";
 import { Settings } from "./pages/Settings";
 import { TopBar } from "./components/TopBar";
+import { UserAccount } from "./pages/UserAccount";
 import { routes } from "./utils/routes";
 
 function App() {
@@ -37,10 +37,10 @@ function App() {
                         <Route path={`${routes.youtube}/error`} element={<YouTubeAuthError />} />
 
                         <Route
-                            path={routes.achievement}
+                            path={routes.userAccount}
                             element={
                                 <AuthRequired>
-                                    <Achievement />
+                                    <UserAccount />
                                 </AuthRequired>
                             }
                         />
