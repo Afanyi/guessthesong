@@ -4,8 +4,9 @@ import { achievement } from "./schema/achievment.schema";
 import { userAchievement } from "./schema/user_achievement.schema";
 import { room } from "./schema/rooms.schema";
 import { songs } from "./schema/songs.schema";
+import { PasswordHasher } from "src/utils/password-hasher";
 
-export async function seedUsers(db: Database) {
+export async function seedUsers(db: Database, passwordHasher: PasswordHasher) {
     const existing = await db.query.user.findFirst();
 
     if (existing) {
@@ -19,7 +20,7 @@ export async function seedUsers(db: Database) {
         {
             username: "Alice",
             email: "alice@test.com",
-            password: "hashed-password-1",
+            password: await passwordHasher.hashPassword("password1"),
             gamesWon: 5,
             gamesPlayed: 10,
             totalScore: 120,
@@ -27,7 +28,7 @@ export async function seedUsers(db: Database) {
         {
             username: "Bob",
             email: "bob@test.com",
-            password: "hashed-password-2",
+            password: await passwordHasher.hashPassword("password2"),
             gamesWon: 8,
             gamesPlayed: 15,
             totalScore: 200,
@@ -35,7 +36,7 @@ export async function seedUsers(db: Database) {
         {
             username: "Charlie",
             email: "charlie@test.com",
-            password: "hashed-password-3",
+            password: await passwordHasher.hashPassword("password3"),
             gamesWon: 3,
             gamesPlayed: 6,
             totalScore: 90,

@@ -92,13 +92,6 @@ export async function initializeDependencyInjection() {
     // Initialize Database
     DI.db = db;
 
-    // seeds
-    await seedUsers(DI.db);
-    await seedAchievements(DI.db);
-    await seedUserAchievements(DI.db);
-    await seedRooms(DI.db);
-    await seedSongs(DI.db);
-
     // Initialize Repositories
     DI.repositories = {
         achievement: new AchievementRepository(DI.db),
@@ -140,6 +133,13 @@ export async function initializeDependencyInjection() {
             issuer: "guessthesong.auth",
         }),
     };
+
+    // seeds
+    await seedUsers(DI.db, DI.utils.passwordHasher);
+    await seedAchievements(DI.db);
+    await seedUserAchievements(DI.db);
+    await seedRooms(DI.db);
+    await seedSongs(DI.db);
 
     // Initialize Controllers
     DI.controllers = {
