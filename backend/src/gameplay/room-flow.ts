@@ -1,12 +1,7 @@
-import { DbRoom, DbSongs, ServerToClientMessage } from "@guessthesong/dto";
+import { DbRoom, DbSongs, RoomSpec, ServerToClientMessage } from "@guessthesong/dto";
 import { generateHints } from "./hints";
 
-type ClientRoomOptions = {
-    roomName: string;
-    roundCount: number;
-    roundDurationSeconds: number;
-    category: string;
-};
+/* eslint-disable @typescript-eslint/no-explicit-any */
 
 export type GameFinishedPayload = {
     roomId: string;
@@ -57,9 +52,11 @@ export class RoomFlow {
                   currentRound: {
                       index: number;
                       currentTitleHint: string;
+                      guessPhaseAbortController?: AbortController;
                       hintTimeouts: NodeJS.Timeout[];
                   };
                   leaderboardOpen: boolean;
+                  gameAborted: boolean;
               };
           };
 
@@ -96,17 +93,21 @@ export class RoomFlow {
         return this.room.roundDurationSeconds ?? 60;
     }
 
-    private toClientRoomOptions(room: DbRoom): ClientRoomOptions {
+    private toClientRoomOptions(room: DbRoom): RoomSpec {
         return {
-            roomName: room.name,
-            roundCount: room.roundCount,
-            roundDurationSeconds: room.roundDurationSeconds ?? 60,
-            category: room.category,
-        };
+            name: room.name,
+            numberOfRounds: room.roundCount,
+            roundTime: room.roundDurationSeconds ?? 60,
+            playlistName: room.category,
+            password: room.password,
+        } as any;
     }
 
-    private async sleep(seconds: number) {
-        await new Promise((resolve) => setTimeout(resolve, seconds * 1000));
+    private async sleep(seconds: number, signal?: AbortSignal) {
+        await new Promise((resolve) => {
+            setTimeout(resolve, seconds * 1000);
+            signal?.addEventListener("abort", resolve);
+        });
     }
 
     private broadcastState() {
@@ -120,7 +121,7 @@ export class RoomFlow {
                     "lobby" in this.state
                         ? {
                               state: "lobby",
-                              options: this.toClientRoomOptions(this.room) as any,
+                              options: this.toClientRoomOptions(this.room),
                               chat: this.state.lobby.chat,
                               players: this.state.lobby.players.map((pl) => ({
                                   name: pl.name,
@@ -130,7 +131,7 @@ export class RoomFlow {
                           }
                         : {
                               state: "gameplay",
-                              options: this.toClientRoomOptions(this.room) as any,
+                              options: this.toClientRoomOptions(this.room),
                               chat: this.state.gameplay.chat,
                               players: this.state.gameplay.players.map((pl) => ({
                                   name: pl.name,
@@ -145,7 +146,7 @@ export class RoomFlow {
                               titleHint: this.state.gameplay.currentRound.currentTitleHint,
                               leaderboardOpen: this.state.gameplay.leaderboardOpen,
                           },
-            } as any)
+            })
         );
     }
 
@@ -264,6 +265,11 @@ export class RoomFlow {
             if (this.isCorrectGuess(text) && !player.done) {
                 player.points += this.state.gameplay.players.filter((p) => !p.done).length;
                 player.done = true;
+
+                // Skip the rest of the round if everyone is done
+                if (this.state.gameplay.players.every((p) => p.done)) {
+                    this.state.gameplay.currentRound.guessPhaseAbortController?.abort();
+                }
             } else {
                 this.state.gameplay.chat.push({ author, text });
             }
@@ -294,7 +300,7 @@ export class RoomFlow {
         this.broadcastState();
     }
 
-    public async processStartClicked(playerName: string) {
+    public async processStartClicked() {
         if (!("lobby" in this.state)) return;
 
         // NOTE: Allow restarting the same room: clear previously created rounds so songs are not "used" forever.
@@ -340,16 +346,18 @@ export class RoomFlow {
                     hintTimeouts: [],
                 },
                 leaderboardOpen: false,
+                gameAborted: false,
             },
         };
 
         const gameplay = this.state.gameplay;
         const roundSeconds = this.getRoundSeconds();
 
-        for (let roundI = 0; roundI < this.room.roundCount; roundI++) {
+        for (let roundI = 0; roundI < this.room.roundCount && !gameplay.gameAborted; roundI++) {
             gameplay.players.forEach((p) => (p.done = false));
             gameplay.currentRound.hintTimeouts.forEach(clearTimeout);
 
+            console.log(`Starting round with title "${songSelection[roundI].title}"`);
             const hints = generateHints(songSelection[roundI].title, 5, 0.5);
 
             gameplay.currentRound = {
@@ -372,7 +380,8 @@ export class RoomFlow {
             this.broadcastState();
             this.startMusicAndTimer();
 
-            await this.sleep(roundSeconds);
+            gameplay.currentRound.guessPhaseAbortController = new AbortController();
+            await this.sleep(roundSeconds, gameplay.currentRound.guessPhaseAbortController.signal);
 
             gameplay.leaderboardOpen = true;
             this.broadcastState();
@@ -410,7 +419,16 @@ export class RoomFlow {
         this.broadcastState();
     }
 
-    public async processStopClicked(playerName: string) {}
-    public async processSkipClicked(playerName: string) {}
+    public async processStopClicked() {
+        if (!("gameplay" in this.state)) return;
+        this.state.gameplay.gameAborted = true;
+        this.state.gameplay.currentRound.guessPhaseAbortController?.abort();
+    }
+    public async processSkipClicked() {
+        if (!("gameplay" in this.state)) {
+            return;
+        }
+        this.state.gameplay.currentRound.guessPhaseAbortController?.abort();
+    }
     public async processConfigureRoom(playerName: string) {}
 }
