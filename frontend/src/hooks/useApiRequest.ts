@@ -1,7 +1,8 @@
 import { useCallback } from "react";
 import { toast } from "sonner";
 
-const API_BASE_URL = `${import.meta.env.VITE_BACKEND_ORIGIN}/api`;
+// Use relative /api so Vite dev proxy (or same-origin) handles routing in any environment
+const API_BASE_URL = "/api";
 
 export function useApiRequest() {
     async function apiRequest<TRequest, TResponse>(
