@@ -21,23 +21,29 @@ export function TopBar() {
     };
 
     return (
-        <header className="bg-slate-900 text-white p-3 sm:p-4 sticky top-0 z-40">
-            <div className="max-w-6xl mx-auto flex items-center justify-between gap-3">
-                <h1 className="text-lg sm:text-3xl font-bold leading-tight">Guess The Song</h1>
+        <header className="sticky top-0 z-40 border-b border-white/10 bg-slate-900/90 text-white backdrop-blur">
+            <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
+                <Link to={routes.home} className="flex items-center gap-2">
+                    <span className="text-lg font-semibold leading-tight sm:text-2xl">
+                        Guess The Song
+                    </span>
+                </Link>
 
                 {/* Mobile hamburger */}
                 <div className="md:hidden">
                     <Button
                         variant="outline"
-                        className="h-8 px-2 text-xs bg-slate-700 text-white border-slate-600 hover:bg-slate-600"
+                        className="h-9 border-white/20 bg-white/10 px-3 text-sm text-white hover:bg-white/20"
                         onClick={() => setIsMobileMenuOpen((v) => !v)}
+                        aria-expanded={isMobileMenuOpen}
+                        aria-label="Toggle navigation"
                     >
-                        {isMobileMenuOpen ? "Close" : "Menu"}
+                        {isMobileMenuOpen ? "Schließen" : "Menü"}
                     </Button>
                 </div>
 
                 {/* Desktop nav */}
-                <nav className="hidden md:flex gap-2 justify-end">
+                <nav className="hidden items-center gap-2 md:flex">
                     <NavigationLink url={routes.home} label="Room List" />
                     <NavigationLink url={routes.leaderboard} label="Leaderboard" />
                     <NavigationLink url={routes.gameplay} label="Gameplay" />
@@ -54,8 +60,8 @@ export function TopBar() {
 
             {/* Mobile menu panel */}
             {isMobileMenuOpen && (
-                <div className="md:hidden mt-3 max-w-6xl mx-auto rounded-lg border border-slate-700 bg-slate-900 p-3">
-                    <nav className="flex flex-col gap-2">
+                <div className="mx-auto max-w-6xl px-4 pb-3 sm:px-6 md:hidden">
+                    <nav className="flex flex-col gap-2 rounded-xl border border-white/10 bg-slate-900/95 p-3 shadow-lg backdrop-blur">
                         <NavigationLink
                             url={routes.home}
                             label="Room List"
@@ -97,7 +103,7 @@ export function TopBar() {
                             />
                         ) : (
                             <NavigationLink
-                                url={routes.login} // unused when onClick is set, but required by props
+                                url={routes.login}
                                 label="Logout"
                                 onClick={handleLogout}
                             />
@@ -138,11 +144,10 @@ function NavigationLink({
           ? pathname === url
           : pathname === url || pathname.startsWith(`${url}/`);
 
-    const variant = isHighlighted ? "default" : "outline";
-    const sizeClass = "h-8 px-2 text-xs sm:h-9 sm:px-3 sm:text-sm";
+    const variant = isHighlighted ? "secondary" : "ghost";
     const className = isHighlighted
-        ? `${sizeClass} bg-blue-600 hover:bg-blue-700`
-        : `${sizeClass} bg-slate-700 text-white border-slate-600 hover:bg-slate-600`;
+        ? "w-full justify-center text-center text-sm font-semibold md:w-auto md:justify-center"
+        : "w-full justify-center text-center text-sm font-semibold text-white hover:bg-white/15 md:w-auto md:justify-center";
 
     // Action button (e.g. Logout)
     if (onClick) {
@@ -156,7 +161,7 @@ function NavigationLink({
     // Normal navigation link
     return (
         <Link to={url} onClick={afterNavigate} className="block w-full">
-            <Button variant={variant} className={`${className} w-full justify-start`}>
+            <Button variant={variant} className={className}>
                 {label}
             </Button>
         </Link>

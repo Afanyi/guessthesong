@@ -20,35 +20,47 @@ function App() {
     return (
         <Router>
             <AuthProvider>
-                <div className="flex flex-col h-screen">
-                    <TopBar />
-                    <Routes>
-                        <Route path={routes.home} element={<Home />} />
-                        <Route path={`${routes.room}/:roomId`} element={<Room />} />
-                        <Route path={routes.leaderboard} element={<Leaderboard />} />
-                        <Route path={routes.settings} element={<Settings />} />
-                        <Route path={routes.gameplay} element={<Gameplay />} />
+                <div className="min-h-screen bg-gradient-to-b from-slate-50 via-slate-50 to-slate-100 text-foreground dark:from-slate-950 dark:via-slate-950 dark:to-slate-900">
+                    <div className="flex min-h-screen flex-col">
+                        <TopBar />
+                        <main className="flex-1">
+                            <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 pb-10 pt-6 sm:px-6 sm:pb-12 sm:pt-8">
+                                <Routes>
+                                    <Route path={routes.home} element={<Home />} />
+                                    <Route path={`${routes.room}/:roomId`} element={<Room />} />
+                                    <Route path={routes.leaderboard} element={<Leaderboard />} />
+                                    <Route path={routes.settings} element={<Settings />} />
+                                    <Route path={routes.gameplay} element={<Gameplay />} />
 
-                        <Route path={`${routes.youtube}/import`} element={<YouTubeImportPage />} />
-                        <Route
-                            path={`${routes.youtube}/success`}
-                            element={<YouTubeAuthSuccess />}
-                        />
-                        <Route path={`${routes.youtube}/error`} element={<YouTubeAuthError />} />
+                                    <Route
+                                        path={`${routes.youtube}/import`}
+                                        element={<YouTubeImportPage />}
+                                    />
+                                    <Route
+                                        path={`${routes.youtube}/success`}
+                                        element={<YouTubeAuthSuccess />}
+                                    />
+                                    <Route
+                                        path={`${routes.youtube}/error`}
+                                        element={<YouTubeAuthError />}
+                                    />
 
-                        <Route
-                            path={routes.userAccount}
-                            element={
-                                <AuthRequired>
-                                    <UserAccount />
-                                </AuthRequired>
-                            }
-                        />
+                                    <Route
+                                        path={routes.userAccount}
+                                        element={
+                                            <AuthRequired>
+                                                <UserAccount />
+                                            </AuthRequired>
+                                        }
+                                    />
 
-                        <Route path={routes.login} element={<LoginPage />} />
-                        <Route path={routes.register} element={<RegisterPage />} />
-                    </Routes>
-                    <Toaster />
+                                    <Route path={routes.login} element={<LoginPage />} />
+                                    <Route path={routes.register} element={<RegisterPage />} />
+                                </Routes>
+                            </div>
+                        </main>
+                        <Toaster />
+                    </div>
                 </div>
             </AuthProvider>
         </Router>

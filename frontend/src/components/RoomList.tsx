@@ -4,6 +4,10 @@ import { useState, useEffect } from "react";
 import type { DbRoom } from "@guessthesong/dto";
 import { CreateRoomDialog } from "./CreateRoomDialog";
 import { JoinRoomDialog } from "./JoinRoomDialog";
+import { PageShell } from "./PageShell";
+import { Button } from "./ui/button";
+import { Card, CardContent } from "./ui/card";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "./ui/table";
 import { getRooms } from "../api/rooms";
 import { routes } from "@/utils/routes";
 import { useAuth } from "@/providers/AuthProvider";
@@ -44,77 +48,85 @@ export function RoomList() {
         };
     }, []);
 
-    if (loading) {
-        return <div className="p-4">Loading rooms...</div>;
-    }
+    const createRoomButton = (
+        <Button
+            size="sm"
+            className="shadow-sm"
+            onClick={() => {
+                if (!isLoggedIn) return navigate(routes.login);
+                setIsCreateOpen(true);
+            }}
+        >
+            Create Room
+        </Button>
+    );
 
     return (
-        <div className="p-4">
-            <div className="flex items-center justify-between mb-4">
-                <h1 className="text-2xl font-bold">Game Rooms</h1>
-                <button
-                    onClick={() => {
-                        if (!isLoggedIn) return navigate(routes.login);
-                        setIsCreateOpen(true);
-                    }}
-                    className="bg-green-600 hover:bg-green-700 text-white font-semibold py-2 px-3 rounded"
-                >
-                    Create Room
-                </button>
-            </div>
+        <PageShell
+            title="Game Rooms"
+            description="Finde einen Raum oder starte eine eigene Runde."
+            actions={createRoomButton}
+        >
+            <Card className="shadow-sm">
+                <CardContent className="space-y-4">
+                    {loading && (
+                        <div className="h-24 animate-pulse rounded-lg bg-muted/60" aria-hidden />
+                    )}
 
-            {error && (
-                <div className="mb-3 rounded border border-red-300 bg-red-50 p-2 text-sm text-red-700">
-                    {error}
-                </div>
-            )}
+                    {error && (
+                        <div className="rounded border border-red-300 bg-red-50 p-3 text-sm text-red-700">
+                            {error}
+                        </div>
+                    )}
 
-            {rooms.length === 0 ? (
-                <div className="text-sm text-gray-500">No rooms available</div>
-            ) : (
-                <table className="w-full border-collapse border border-border">
-                    <thead className="bg-muted text-foreground">
-                        <tr>
-                            <th className="border border-border p-2 text-left">Room Name</th>
-                            <th className="border border-border p-2 text-center">Category</th>
-                            <th className="border border-border p-2 text-center">Rounds</th>
-                            <th className="border border-border p-2 text-center">Status</th>
-                            <th className="border border-border p-2 text-center">Action</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {rooms.map((room) => (
-                            <tr
-                                key={room.id}
-                                className="cursor-pointer bg-transparent text-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
-                            >
-                                <td className="border border-border p-2">{room.name}</td>
-                                <td className="border border-border p-2 text-center">
-                                    {room.category}
-                                </td>
-                                <td className="border border-border p-2 text-center">
-                                    {room.roundCount}
-                                </td>
-                                <td className="border border-border p-2 text-center">
-                                    {room.roomStatus}
-                                </td>
-                                <td className="border border-border p-2 text-center">
-                                    <button
-                                        onClick={(e) => {
-                                            e.stopPropagation();
-                                            if (!isLoggedIn) return navigate(routes.login);
-                                            setSelectedRoom(room);
-                                        }}
-                                        className="bg-blue-500 hover:bg-blue-600 text-white font-semibold py-1 px-3 rounded"
-                                    >
-                                        Join
-                                    </button>
-                                </td>
-                            </tr>
-                        ))}
-                    </tbody>
-                </table>
-            )}
+                    {!loading && rooms.length === 0 && !error ? (
+                        <div className="rounded-lg border border-dashed border-muted-foreground/30 bg-muted/40 p-6 text-center text-sm text-muted-foreground">
+                            Aktuell sind keine Räume offen. Starte jetzt einen neuen!
+                        </div>
+                    ) : null}
+
+                    {!loading && rooms.length > 0 && (
+                        <Table>
+                            <TableHeader>
+                                <TableRow className="bg-muted/60">
+                                    <TableHead>Room Name</TableHead>
+                                    <TableHead className="text-center">Category</TableHead>
+                                    <TableHead className="text-center">Rounds</TableHead>
+                                    <TableHead className="text-center">Status</TableHead>
+                                    <TableHead className="text-center">Action</TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                                {rooms.map((room) => (
+                                    <TableRow key={room.id} className="cursor-pointer">
+                                        <TableCell className="font-medium">{room.name}</TableCell>
+                                        <TableCell className="text-center text-sm text-muted-foreground">
+                                            {room.category}
+                                        </TableCell>
+                                        <TableCell className="text-center">{room.roundCount}</TableCell>
+                                        <TableCell className="text-center capitalize">
+                                            {room.roomStatus}
+                                        </TableCell>
+                                        <TableCell className="text-center">
+                                            <Button
+                                                size="sm"
+                                                variant="secondary"
+                                                onClick={(e) => {
+                                                    e.stopPropagation();
+                                                    if (!isLoggedIn) return navigate(routes.login);
+                                                    setSelectedRoom(room);
+                                                }}
+                                            >
+                                                Join
+                                            </Button>
+                                        </TableCell>
+                                    </TableRow>
+                                ))}
+                            </TableBody>
+                        </Table>
+                    )}
+                </CardContent>
+            </Card>
 
             <JoinRoomDialog
                 isOpen={selectedRoom !== null}
@@ -127,6 +139,6 @@ export function RoomList() {
                 requestClose={() => setIsCreateOpen(false)}
                 onCreated={(room) => setRooms((prev) => [room, ...prev])}
             />
-        </div>
+        </PageShell>
     );
 }
