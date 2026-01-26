@@ -64,7 +64,7 @@ export function RoomList() {
     return (
         <PageShell
             title="Game Rooms"
-            description="Finde einen Raum oder starte eine eigene Runde."
+            description="Find a room or start your own game."
             actions={createRoomButton}
         >
             <Card className="shadow-sm">
@@ -81,7 +81,7 @@ export function RoomList() {
 
                     {!loading && rooms.length === 0 && !error ? (
                         <div className="rounded-lg border border-dashed border-muted-foreground/30 bg-muted/40 p-6 text-center text-sm text-muted-foreground">
-                            Aktuell sind keine Räume offen. Starte jetzt einen neuen!
+                            No rooms are currently open. Start a new one now!
                         </div>
                     ) : null}
 

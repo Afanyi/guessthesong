@@ -23,7 +23,7 @@ export function Leaderboard() {
 
     if (error)
         return (
-            <PageShell title="Leaderboard" description="Sieh dir die besten Spieler an." >
+            <PageShell title="Leaderboard" description="View the top players." >
                 <Card>
                     <CardContent className="text-red-600">Error: {error}</CardContent>
                 </Card>
@@ -33,7 +33,7 @@ export function Leaderboard() {
     return (
         <PageShell
             title="Leaderboard"
-            description="Wer führt aktuell? Klicke auf einen Namen für Achievements."
+            description="Who's currently leading? Click on a name to view achievements."
         >
             <Card className="shadow-sm">
                 <CardContent>

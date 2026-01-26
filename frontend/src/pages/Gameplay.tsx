@@ -5,23 +5,23 @@ export function Gameplay() {
     return (
         <PageShell
             title="Gameplay"
-            description="Wie funktioniert GuessTheSong? Die wichtigsten Punkte auf einen Blick."
+            description="How does GuessTheSong work? The most important points at a glance."
         >
             <Card className="shadow-sm">
                 <CardContent className="space-y-4 leading-relaxed">
                     <p>
-                        GuessTheSong ist ein kompetitives Multiplayer-Song-Quiz. Spiele solo oder
-                        gegen andere, um herauszufinden, wer die meisten Songs errät.
+                        GuessTheSong is a competitive multiplayer song quiz. Play solo or
+                        against others to find out who can guess the most songs.
                     </p>
                     <ul className="list-disc space-y-2 pl-5 text-sm text-muted-foreground">
-                        <li>Themenrunden für verschiedene Jahrzehnte oder standardisierte Playlists.</li>
-                        <li>Spiele mit oder ohne Account – Fortschritt wird mit Login gesichert.</li>
-                        <li>Rundenbasiert: Musik anspielen, Timer läuft, Tipp abgeben.</li>
-                        <li>Leaderboards & Achievements motivieren zum Wiederkommen.</li>
+                        <li>Themed rounds for different decades or standardized playlists.</li>
+                        <li>Play with or without an account – progress is saved with login.</li>
+                        <li>Round-based: Play music, timer runs, submit your guess.</li>
+                        <li>Leaderboards & Achievements motivate you to come back.</li>
                     </ul>
                     <p>
-                        Starte im Home-Tab, tritt einem Raum bei oder erstelle deinen eigenen und
-                        lade Freunde ein.
+                        Start in the Home tab, join a room or create your own and
+                        invite friends.
                     </p>
                 </CardContent>
             </Card>

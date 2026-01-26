@@ -38,7 +38,7 @@ export function TopBar() {
                         aria-expanded={isMobileMenuOpen}
                         aria-label="Toggle navigation"
                     >
-                        {isMobileMenuOpen ? "Schließen" : "Menü"}
+                        {isMobileMenuOpen ? "Close" : "Menu"}
                     </Button>
                 </div>
 
