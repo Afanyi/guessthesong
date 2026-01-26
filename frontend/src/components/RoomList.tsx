@@ -12,6 +12,13 @@ import { getRooms } from "../api/rooms";
 import { routes } from "@/utils/routes";
 import { useAuth } from "@/providers/AuthProvider";
 
+const statusColors = {
+    open: "text-green-600 bg-green-50 border-green-200",
+    closed: "text-gray-600 bg-gray-50 border-gray-200",
+    running: "text-blue-600 bg-blue-50 border-blue-200",
+    preparing: "text-yellow-600 bg-yellow-50 border-yellow-200",
+} as const;
+
 export function RoomList() {
     const { isLoggedIn } = useAuth();
     const navigate = useNavigate();
@@ -104,8 +111,10 @@ export function RoomList() {
                                             {room.category}
                                         </TableCell>
                                         <TableCell className="text-center">{room.roundCount}</TableCell>
-                                        <TableCell className="text-center capitalize">
-                                            {room.roomStatus}
+                                        <TableCell className="text-center">
+                                            <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border ${statusColors[room.roomStatus as keyof typeof statusColors]}`}>
+                                                {room.roomStatus}
+                                            </span>
                                         </TableCell>
                                         <TableCell className="text-center">
                                             <Button
