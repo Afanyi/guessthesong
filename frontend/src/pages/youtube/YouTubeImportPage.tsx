@@ -11,7 +11,8 @@ import {
     type YouTubeStreamerStatus,
 } from "../../components/YouTubeStreamer";
 import { GameVisualizer } from "../../components/GameVisualizer";
-
+import { PageShell } from "../../components/PageShell";
+import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 
 const INITIAL_STATUS: YouTubeStreamerStatus = {
@@ -107,131 +108,209 @@ export default function YouTubeImportPage() {
                 : "idle";
 
     return (
-        <div className="space-y-6">
-            <h2 className="text-2xl font-bold">YouTube Import</h2>
-
-            <div className="flex flex-wrap gap-4">
-                <Button type="button" onClick={youtubeLogin}>
-                    Login with YouTube
-                </Button>
-
-                <Button
-                    type="button"
-                    variant="secondary"
-                    onClick={loadPlaylists}
-                    disabled={loading}
-                >
-                    Load Playlists
-                </Button>
-
-                <Button
-                    type="button"
-                    onClick={handleImport}
-                    disabled={selected.length === 0 || loading}
-                >
-                    Import selected playlists
-                </Button>
-
-                <Button
-                    type="button"
-                    variant="outline"
-                    onClick={handlePlay}
-                    disabled={!isExactlyOnePlaylistSelected || loading}
-                    title={
-                        !isExactlyOnePlaylistSelected
-                            ? "Select exactly one playlist to play"
-                            : "Play selected playlist"
-                    }
-                >
-                    Play
-                </Button>
-            </div>
-
-            {/* Streaming UI */}
-            <div className="grid gap-4 md:grid-cols-[auto_1fr] items-start">
-                <div className="w-full max-w-[520px] md:w-[50vw] md:max-w-[520px]">
-                    <GameVisualizer
-                        key={visualizerVariant}
-                        status={visualizerStatus}
-                        variant={visualizerVariant}
-                        className="w-full"
-                    />
-                </div>
-
-                <div className="flex flex-col gap-3">
-                    <div className="flex gap-2">
-                        <Button
-                            type="button"
-                            variant="secondary"
-                            onClick={() => streamerRef.current?.prev()}
-                            disabled={!streamStatus.hasTracks || !streamStatus.canPrev}
-                        >
-                            Prev
+        <PageShell
+            title="YouTube Import"
+            description="Connect your YouTube account and import playlists to use in the game."
+        >
+            {/* Authentication & Actions */}
+            <Card className="shadow-sm">
+                <CardContent className="space-y-4 p-6">
+                    <div className="space-y-2">
+                        <h3 className="text-lg font-medium">Authentication</h3>
+                        <p className="text-sm text-muted-foreground">
+                            Connect to YouTube to access your playlists.
+                        </p>
+                    </div>
+                    <div className="flex flex-wrap gap-3">
+                        <Button type="button" onClick={youtubeLogin}>
+                            Login with YouTube
                         </Button>
 
                         <Button
                             type="button"
                             variant="secondary"
-                            onClick={() => streamerRef.current?.next()}
-                            disabled={!streamStatus.hasTracks || !streamStatus.canNext}
+                            onClick={loadPlaylists}
+                            disabled={loading}
                         >
-                            Next
+                            Load Playlists
                         </Button>
                     </div>
+                </CardContent>
+            </Card>
 
-                    <div className="flex gap-2">
-                        <Button
-                            type="button"
-                            variant="secondary"
-                            onClick={() => streamerRef.current?.pause()}
-                            disabled={!streamStatus.isPlaying}
-                        >
-                            Pause
-                        </Button>
-
-                        {/* ✅ Continue / Resume */}
-                        <Button
-                            type="button"
-                            variant="secondary"
-                            onClick={handleResume}
-                            disabled={
-                                !streamStatus.hasTracks ||
-                                streamStatus.isPlaying ||
-                                streamStatus.isFinished
-                            }
-                            title={
-                                streamStatus.isFinished
-                                    ? "Playback finished"
-                                    : "Continue playback"
-                            }
-                        >
-                            Continue
-                        </Button>
-
-                        <Button
-                            type="button"
-                            variant="destructive"
-                            onClick={() => streamerRef.current?.stop()}
-                            disabled={!streamStatus.hasTracks && !streamStatus.isPlaying}
-                        >
-                            Stop
-                        </Button>
-                    </div>
-
-                    {streamStatus.isFinished && streamStatus.hasTracks && (
-                        <p className="text-sm text-slate-400">Playback finished.</p>
-                    )}
-                </div>
-            </div>
-
-            {error && <p className="text-red-500">{error}</p>}
-
+            {/* Playlists */}
             {playlists.length > 0 && (
-                <YouTubePlaylistList
-                    playlists={playlists}
-                    selected={selected}
-                    onToggle={toggle}
-                />
+                <Card className="shadow-sm">
+                    <CardContent className="space-y-4 p-6">
+                        <div className="flex items-center justify-between">
+                            <div className="space-y-1">
+                                <h3 className="text-lg font-medium">Your Playlists</h3>
+                                <p className="text-sm text-muted-foreground">
+                                    {selected.length > 0
+                                        ? `${selected.length} playlist${selected.length > 1 ? "s" : ""} selected`
+                                        : "Select playlists to import or preview"}
+                                </p>
+                            </div>
+                            <div className="flex gap-3">
+                                <Button
+                                    type="button"
+                                    onClick={handleImport}
+                                    disabled={selected.length === 0 || loading}
+                                    size="sm"
+                                >
+                                    Import Selected
+                                </Button>
+
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    onClick={handlePlay}
+                                    disabled={!isExactlyOnePlaylistSelected || loading}
+                                    title={
+                                        !isExactlyOnePlaylistSelected
+                                            ? "Select exactly one playlist to preview"
+                                            : "Preview selected playlist"
+                                    }
+                                    size="sm"
+                                >
+                                    Preview
+                                </Button>
+                            </div>
+                        </div>
+
+                        <YouTubePlaylistList
+                            playlists={playlists}
+                            selected={selected}
+                            onToggle={toggle}
+                        />
+                    </CardContent>
+                </Card>
+            )}
+
+            {/* Music Player */}
+            {streamStatus.hasTracks && (
+                <Card className="shadow-sm">
+                    <CardContent className="space-y-4 p-6">
+                        <div className="space-y-1">
+                            <h3 className="text-lg font-medium">Music Player</h3>
+                            <p className="text-sm text-muted-foreground">
+                                Preview your playlist before importing.
+                            </p>
+                        </div>
+
+                        <div className="grid gap-6 md:grid-cols-[auto_1fr] items-start">
+                            <div className="w-full max-w-[520px] md:w-[50vw] md:max-w-[520px]">
+                                <GameVisualizer
+                                    key={visualizerVariant}
+                                    status={visualizerStatus}
+                                    variant={visualizerVariant}
+                                    className="w-full"
+                                />
+                            </div>
+
+                            <div className="flex flex-col gap-3">
+                                <div className="flex gap-2">
+                                    <Button
+                                        type="button"
+                                        variant="secondary"
+                                        onClick={() => streamerRef.current?.prev()}
+                                        disabled={!streamStatus.hasTracks || !streamStatus.canPrev}
+                                        size="sm"
+                                    >
+                                        ⏮ Prev
+                                    </Button>
+
+                                    <Button
+                                        type="button"
+                                        variant="secondary"
+                                        onClick={() => streamerRef.current?.next()}
+                                        disabled={!streamStatus.hasTracks || !streamStatus.canNext}
+                                        size="sm"
+                                    >
+                                        Next ⏭
+                                    </Button>
+                                </div>
+
+                                <div className="flex gap-2">
+                                    <Button
+                                        type="button"
+                                        variant="secondary"
+                                        onClick={() => streamerRef.current?.pause()}
+                                        disabled={!streamStatus.isPlaying}
+                                        size="sm"
+                                    >
+                                        ⏸ Pause
+                                    </Button>
+
+                                    <Button
+                                        type="button"
+                                        variant="secondary"
+                                        onClick={handleResume}
+                                        disabled={
+                                            !streamStatus.hasTracks ||
+                                            streamStatus.isPlaying ||
+                                            streamStatus.isFinished
+                                        }
+                                        title={
+                                            streamStatus.isFinished
+                                                ? "Playback finished"
+                                                : "Continue playback"
+                                        }
+                                        size="sm"
+                                    >
+                                        ▶ Continue
+                                    </Button>
+
+                                    <Button
+                                        type="button"
+                                        variant="destructive"
+                                        onClick={() => streamerRef.current?.stop()}
+                                        disabled={!streamStatus.hasTracks && !streamStatus.isPlaying}
+                                        size="sm"
+                                    >
+                                        ⏹ Stop
+                                    </Button>
+                                </div>
+
+                                {streamStatus.isFinished && streamStatus.hasTracks && (
+                                    <p className="text-sm text-muted-foreground">Playback finished.</p>
+                                )}
+                            </div>
+                        </div>
+                    </CardContent>
+                </Card>
+            )}
+
+            {/* Error Messages */}
+            {error && (
+                <Card className="shadow-sm border-red-300 bg-red-50">
+                    <CardContent className="p-4">
+                        <p className="text-sm text-red-700">{error}</p>
+                    </CardContent>
+                </Card>
+            )}
+
+            {/* Import Result */}
+            {result && (
+                <Card className="shadow-sm border-green-300 bg-green-50">
+                    <CardContent className="space-y-3 p-6">
+                        <h3 className="text-lg font-semibold text-green-900">Import Successful!</h3>
+                        <div className="grid gap-2 text-sm text-green-800">
+                            <div className="flex justify-between">
+                                <span>Imported playlists:</span>
+                                <span className="font-semibold">{result.importedPlaylists}</span>
+                            </div>
+                            <div className="flex justify-between">
+                                <span>Imported songs:</span>
+                                <span className="font-semibold">{result.importedSongs}</span>
+                            </div>
+                            <div className="flex justify-between">
+                                <span>Skipped duplicates:</span>
+                                <span className="font-semibold">{result.skippedDuplicates}</span>
+                            </div>
+                        </div>
+                    </CardContent>
+                </Card>
             )}
 
             <YouTubeStreamer
@@ -239,17 +318,6 @@ export default function YouTubeImportPage() {
                 onStatusChange={setStreamStatus}
                 onError={(msg) => setError(msg)}
             />
-
-            {result && (
-                <div>
-                    <h3 className="font-semibold">Import result</h3>
-                    <ul>
-                        <li>Imported playlists: {result.importedPlaylists}</li>
-                        <li>Imported songs: {result.importedSongs}</li>
-                        <li>Skipped duplicates: {result.skippedDuplicates}</li>
-                    </ul>
-                </div>
-            )}
-        </div>
+        </PageShell>
     );
 }
