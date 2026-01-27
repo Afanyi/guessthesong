@@ -5,7 +5,7 @@ import { AchievementController } from "../controller/achievement.controller";
 import { AuthController } from "../controller/auth.controller";
 import { GuessController } from "../controller/guesses.controller";
 import { HealthController } from "../controller/health.controller";
-import { JoinRoomRequest } from "@guessthesong/dto";
+import { JoinRoomRequest, DownloadYoutubePlaylistRequest } from "@guessthesong/dto";
 import { LeaderboardController } from "../controller/leaderboard.controller";
 import { ParticipantController } from "../controller/room_players.controller";
 import { RoomController } from "../controller/room.controller";
@@ -14,6 +14,7 @@ import { SongsController } from "../controller/songs.controller";
 import { UserAchievementController } from "../controller/user_achievement.controller";
 import { UserController } from "../controller/user.controller";
 import { joinRoom, JoinRoomError } from "./join-room";
+import { downloadPlaylistFromUrl } from "./download-youtube-playlist";
 import { verifyAccess } from "../middleware/auth.middleware";
 
 export class Routes {
@@ -203,6 +204,21 @@ export class Routes {
         // Songs Routes
         this.router.post("/songs", this.songsController.createSong.bind(this.songsController));
         this.router.get("/songs/:id", this.songsController.getSongById.bind(this.songsController));
+
+        // Download YouTube Playlist Route
+        this.router.post("/download-youtube-playlist", async (req, res) => {
+            const validation = DownloadYoutubePlaylistRequest.safeParse(req.body);
+            if (!validation.success) {
+                return res.status(400).json({ message: "Invalid request body" });
+            }
+
+            const result = await downloadPlaylistFromUrl(validation.data);
+            if (result && "statusCode" in result) {
+                return res.status(result.statusCode).json({ message: result.message });
+            }
+
+            return res.status(200).json({ message: "Playlist downloaded successfully" });
+        });
 
         // Guess Routes
         this.router.post("/guesses", this.guessController.createGuess.bind(this.guessController));

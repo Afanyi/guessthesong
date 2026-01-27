@@ -1,1 +1,55 @@
--   use `yarn`, not `npm`
+# use `yarn`, not `npm`
+
+# Use apiRequest for API requests
+
+Do not wrap it in try catch for error handling or to set in-progress variables, it does it automatically via the `setInProgress` parameter.
+
+```ts
+await apiRequest<MyEndpointRequest, MyEndpointResponse>(
+    "/endpoint/path/here",
+    "POST",
+    {
+        payload: { ... },
+        setInProgress,
+    }
+);
+```
+
+# Standardize API request and response types in dto
+
+```ts
+import type { MyEndpointRequest, MyEndpointResponse } from "@guessthesong/dto";
+```
+
+# Return HTTP errors from backend routes by value
+
+Don't create new error types, insteaad, use TypeScript to return a conditional error value.
+
+```ts
+export async function myEndpoint(
+    options: MyEndpointRequest
+): Promise<MyEndpointResponse | { statusCode: number; message: string }> {}
+```
+
+# Button tooltips for frontend error validation
+
+Check errors dynamically and disable the submission button on errors with a tooltip. The error messages should be constructive, not descriptive. Adhere exactly to the following example:
+
+```tsx
+const whyCantSubmit = [
+    fooIsMissing && "Please add foo",
+    barIsWrong && "Please fix bar",
+    submitInProgress && "Wait until submission is done",
+].filter(Boolean);
+const submit = async () => {};
+
+// ...
+
+<Tooltipped text={whyCantSubmit.join("\n")}>
+    <Button type="button" onClick={submit} disabled={whyCantSubmit.length > 0}>
+        Submit
+    </Button>
+</Tooltipped>;
+```
+
+Do NOT use `setError` or similar.

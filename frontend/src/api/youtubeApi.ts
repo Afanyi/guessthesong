@@ -33,3 +33,14 @@ export const importPlaylists = async (playlistIds: string[]): Promise<YoutubeImp
     const res = await api.post<YoutubeImportResult>("/import", { playlistIds });
     return res.data;
 };
+
+export const downloadPlaylistFromUrl = async (url: string): Promise<YoutubePlaylistDto[]> => {
+    const res = await api.post("/download", { url });
+
+    // Schutz gegen "map is not a function"
+    if (!Array.isArray(res.data)) {
+        throw new Error("Invalid download response");
+    }
+
+    return res.data;
+};

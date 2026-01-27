@@ -1,7 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { youtubeLogin, fetchPlaylists, importPlaylists } from "../../api/youtubeApi";
 
-import type { YoutubePlaylistDto } from "@guessthesong/dto";
+import type {
+    DownloadYoutubePlaylistRequest,
+    DownloadYoutubePlaylistResponse,
+    YoutubePlaylistDto,
+} from "@guessthesong/dto";
 import type { YoutubeImportResult } from "../../types/youtube";
 
 import { YouTubePlaylistList } from "../../components/YouTubePlaylistList";
@@ -13,6 +17,9 @@ import {
 import { GameVisualizer } from "../../components/GameVisualizer";
 
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Tooltipped } from "../../components/Tooltipped";
+import { useApiRequest } from "@/hooks/useApiRequest";
 
 const INITIAL_STATUS: YouTubeStreamerStatus = {
     hasTracks: false,
@@ -23,11 +30,14 @@ const INITIAL_STATUS: YouTubeStreamerStatus = {
 };
 
 export default function YouTubeImportPage() {
+    const { apiRequest } = useApiRequest();
+
     const [playlists, setPlaylists] = useState<YoutubePlaylistDto[]>([]);
     const [selected, setSelected] = useState<string[]>([]);
     const [error, setError] = useState<string | null>(null);
     const [loading, setLoading] = useState(false);
     const [result, setResult] = useState<YoutubeImportResult | null>(null);
+    const [playlistUrl, setPlaylistUrl] = useState<string>("");
 
     const [streamStatus, setStreamStatus] = useState<YouTubeStreamerStatus>(INITIAL_STATUS);
 
@@ -42,6 +52,23 @@ export default function YouTubeImportPage() {
 
     const toggle = (id: string) => {
         setSelected((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+    };
+
+    const urlIsMissing = !playlistUrl.trim();
+    const whyCantDownload = [
+        urlIsMissing && "Please enter a playlist URL",
+        loading && "Wait until download is done",
+    ].filter(Boolean);
+
+    const downloadPlaylistUrl = async () => {
+        await apiRequest<DownloadYoutubePlaylistRequest, DownloadYoutubePlaylistResponse>(
+            "/download-youtube-playlist",
+            "POST",
+            {
+                payload: { url: playlistUrl },
+                setInProgress: setLoading,
+            }
+        );
     };
 
     const loadPlaylists = async () => {
@@ -105,6 +132,25 @@ export default function YouTubeImportPage() {
     return (
         <div className="space-y-6">
             <h2 className="text-2xl font-bold">YouTube Import</h2>
+
+            <div className="flex gap-2">
+                <Input
+                    type="text"
+                    placeholder="Playlist URL"
+                    value={playlistUrl}
+                    onChange={(e) => setPlaylistUrl(e.target.value)}
+                    className="flex-1"
+                />
+                <Tooltipped text={whyCantDownload.join("\n")}>
+                    <Button
+                        type="button"
+                        onClick={downloadPlaylistUrl}
+                        disabled={whyCantDownload.length > 0}
+                    >
+                        Download
+                    </Button>
+                </Tooltipped>
+            </div>
 
             <div className="flex flex-wrap gap-4">
                 <Button type="button" onClick={youtubeLogin}>

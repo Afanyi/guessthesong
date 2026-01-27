@@ -20,7 +20,11 @@ export const JoinRoomRequest = z.object({
     userId: z.string().uuid(),
     password: z.string().optional(),
 });
-
 export type JoinRoomRequest = z.infer<typeof JoinRoomRequest>;
 export const JoinRoomResponse = z.object({ wsToken: z.string() });
 export type JoinRoomResponse = z.infer<typeof JoinRoomResponse>;
+
+export const DownloadYoutubePlaylistRequest = z.object({ url: z.string() });
+export type DownloadYoutubePlaylistRequest = z.infer<typeof DownloadYoutubePlaylistRequest>;
+export const DownloadYoutubePlaylistResponse = z.void();
+export type DownloadYoutubePlaylistResponse = z.infer<typeof DownloadYoutubePlaylistResponse>;
