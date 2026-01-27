@@ -29,13 +29,11 @@ export default function YouTubeImportPage() {
     const [loading, setLoading] = useState(false);
     const [result, setResult] = useState<YoutubeImportResult | null>(null);
 
-    const [streamStatus, setStreamStatus] =
-        useState<YouTubeStreamerStatus>(INITIAL_STATUS);
+    const [streamStatus, setStreamStatus] = useState<YouTubeStreamerStatus>(INITIAL_STATUS);
 
     const streamerRef = useRef<YouTubeStreamerHandle | null>(null);
 
-    const [visualizerVariant, setVisualizerVariant] =
-        useState<"bar" | "circle">("bar");
+    const [visualizerVariant, setVisualizerVariant] = useState<"bar" | "circle">("bar");
 
     const wasPlayingRef = useRef(false);
 
@@ -43,9 +41,7 @@ export default function YouTubeImportPage() {
     const selectedPlaylistId = isExactlyOnePlaylistSelected ? selected[0] : null;
 
     const toggle = (id: string) => {
-        setSelected((prev) =>
-            prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
-        );
+        setSelected((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
     };
 
     const loadPlaylists = async () => {
@@ -54,7 +50,8 @@ export default function YouTubeImportPage() {
             setLoading(true);
             const data = await fetchPlaylists();
             setPlaylists(data);
-        } catch {
+        } catch (error) {
+            console.error("Failed to fetch YouTube playlists:", error);
             setError("You must login with YouTube first.");
         } finally {
             setLoading(false);
@@ -99,12 +96,11 @@ export default function YouTubeImportPage() {
         wasPlayingRef.current = streamStatus.isPlaying;
     }, [streamStatus.isPlaying]);
 
-    const visualizerStatus =
-        streamStatus.isPlaying
-            ? "playing"
-            : streamStatus.hasTracks && !streamStatus.isFinished
-                ? "paused"
-                : "idle";
+    const visualizerStatus = streamStatus.isPlaying
+        ? "playing"
+        : streamStatus.hasTracks && !streamStatus.isFinished
+          ? "paused"
+          : "idle";
 
     return (
         <div className="space-y-6">
@@ -200,9 +196,7 @@ export default function YouTubeImportPage() {
                                 streamStatus.isFinished
                             }
                             title={
-                                streamStatus.isFinished
-                                    ? "Playback finished"
-                                    : "Continue playback"
+                                streamStatus.isFinished ? "Playback finished" : "Continue playback"
                             }
                         >
                             Continue
@@ -227,11 +221,7 @@ export default function YouTubeImportPage() {
             {error && <p className="text-red-500">{error}</p>}
 
             {playlists.length > 0 && (
-                <YouTubePlaylistList
-                    playlists={playlists}
-                    selected={selected}
-                    onToggle={toggle}
-                />
+                <YouTubePlaylistList playlists={playlists} selected={selected} onToggle={toggle} />
             )}
 
             <YouTubeStreamer
