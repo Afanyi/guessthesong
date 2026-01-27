@@ -172,7 +172,8 @@ export async function initializeDependencyInjection() {
         DI.controllers.round,
         DI.controllers.songs,
         DI.controllers.userAchievement,
-        DI.controllers.user
+        DI.controllers.user,
+        db
     );
 
     // Initialize app + server

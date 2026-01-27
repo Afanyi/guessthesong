@@ -16,6 +16,7 @@ import { UserController } from "../controller/user.controller";
 import { joinRoom, JoinRoomError } from "./join-room";
 import { downloadPlaylistFromUrl } from "./download-youtube-playlist";
 import { verifyAccess } from "../middleware/auth.middleware";
+import { Database } from "../database";
 
 export class Routes {
     private router: Router;
@@ -31,7 +32,8 @@ export class Routes {
         private readonly roundController: RoundController,
         private readonly songsController: SongsController,
         private readonly userAchievementController: UserAchievementController,
-        private readonly userController: UserController
+        private readonly userController: UserController,
+        private readonly db: Database
     ) {
         this.router = Router();
         this.initializeRoutes();
@@ -212,7 +214,7 @@ export class Routes {
                 return res.status(400).json({ message: "Invalid request body" });
             }
 
-            const result = await downloadPlaylistFromUrl(validation.data);
+            const result = await downloadPlaylistFromUrl(validation.data, this.db);
             if (result && "statusCode" in result) {
                 return res.status(result.statusCode).json({ message: result.message });
             }

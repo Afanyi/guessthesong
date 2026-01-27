@@ -1,3 +1,7 @@
+# Always reread the file after a prompt
+
+You must keep important changes the user did in the mean time
+
 # use `yarn`, not `npm`
 
 # Use apiRequest for API requests
