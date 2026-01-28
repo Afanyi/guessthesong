@@ -96,9 +96,9 @@ export async function acceptConnection(
 
         if (msg.type === "chat") flow.processChatMessage(playerName, msg.text);
         else if (msg.type === "reaction") flow.processReactionClicked(playerName, msg.emoji);
-        else if (msg.type === "start") flow.processStartClicked(playerName);
-        else if (msg.type === "stop") flow.processStopClicked(playerName);
-        else if (msg.type === "skip") flow.processSkipClicked(playerName);
+        else if (msg.type === "start") flow.processStartClicked();
+        else if (msg.type === "stop") flow.processStopClicked();
+        else if (msg.type === "skip") flow.processSkipClicked();
         else if (msg.type === "configure") flow.processConfigureRoom(playerName);
         else msg satisfies never;
     };
