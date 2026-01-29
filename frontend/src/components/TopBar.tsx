@@ -47,9 +47,9 @@ export function TopBar() {
                     <NavigationLink url={routes.home} label="Room List" />
                     <NavigationLink url={routes.leaderboard} label="Leaderboard" />
                     <NavigationLink url={routes.gameplay} label="Gameplay" />
-                    <NavigationLink url={`${routes.youtube}/import`} label="YouTube" />
                     {isLoggedIn && <NavigationLink url={routes.userAccount} label="Account" />}
                     <NavigationLink url={routes.settings} label="Settings" />
+
                     {!isLoggedIn ? (
                         <NavigationLink url={routes.login} label="Login" activePrefix="/auth" />
                     ) : (
@@ -77,11 +77,7 @@ export function TopBar() {
                             label="Gameplay"
                             afterNavigate={closeMobileMenu}
                         />
-                        <NavigationLink
-                            url={`${routes.youtube}/import`}
-                            label="YouTube"
-                            afterNavigate={closeMobileMenu}
-                        />
+
                         {isLoggedIn && (
                             <NavigationLink
                                 url={routes.userAccount}
@@ -89,11 +85,13 @@ export function TopBar() {
                                 afterNavigate={closeMobileMenu}
                             />
                         )}
+
                         <NavigationLink
                             url={routes.settings}
                             label="Settings"
                             afterNavigate={closeMobileMenu}
                         />
+
                         {!isLoggedIn ? (
                             <NavigationLink
                                 url={routes.login}

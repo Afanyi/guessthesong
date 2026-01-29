@@ -1,9 +1,6 @@
 import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { Toaster } from "sonner";
 
-import YouTubeAuthError from "./pages/youtube/YouTubeAuthError";
-import YouTubeAuthSuccess from "./pages/youtube/YouTubeAuthSuccess";
-import YouTubeImportPage from "./pages/youtube/YouTubeImportPage";
 import { AuthProvider, useAuth } from "./providers/AuthProvider";
 import { Gameplay } from "./pages/Gameplay";
 import { Home } from "./pages/Home";
@@ -31,19 +28,6 @@ function App() {
                                     <Route path={routes.leaderboard} element={<Leaderboard />} />
                                     <Route path={routes.settings} element={<Settings />} />
                                     <Route path={routes.gameplay} element={<Gameplay />} />
-
-                                    <Route
-                                        path={`${routes.youtube}/import`}
-                                        element={<YouTubeImportPage />}
-                                    />
-                                    <Route
-                                        path={`${routes.youtube}/success`}
-                                        element={<YouTubeAuthSuccess />}
-                                    />
-                                    <Route
-                                        path={`${routes.youtube}/error`}
-                                        element={<YouTubeAuthError />}
-                                    />
 
                                     <Route
                                         path={routes.userAccount}

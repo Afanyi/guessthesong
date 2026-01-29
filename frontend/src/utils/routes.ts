@@ -4,7 +4,6 @@ export const routes = {
     leaderboard: "/leaderboard",
     settings: "/settings",
     gameplay: "/gameplay",
-    youtube: "/youtube",
     userAccount: "/user-account",
     login: "/auth/login",
     register: "/auth/register",
