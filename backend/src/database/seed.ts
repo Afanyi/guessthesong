@@ -208,7 +208,7 @@ export async function seedSongs(db: Database) {
     const PLAYLISTS: readonly Playlist[] = [
         {
             songs: [
-                { name: "Pop" },
+                { name: "Country" },
                 { title: "all i want for christmas is you", url: "1.mp3" },
                 { title: "baby it's cold outside", url: "2.mp3" },
                 { title: "do they know it's christmas", url: "3.mp3" },

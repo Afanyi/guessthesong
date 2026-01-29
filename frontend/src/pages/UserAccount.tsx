@@ -30,6 +30,7 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { YoutubeImporter } from "@/components/YoutubeImporter";
 
 type Achievement = z.infer<typeof selectAchievementSchema>;
 type UserAchievement = z.infer<typeof selectUserAchievementSchema>;
@@ -257,6 +258,8 @@ export function UserAccount() {
                 onSave={onSaveProfile}
                 onDelete={onDeleteAccount}
             />
+
+            <YoutubeImporter />
 
             <AchievementsCard
                 user={user}

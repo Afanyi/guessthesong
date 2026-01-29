@@ -43,6 +43,7 @@ export function useApiRequest() {
 
             return await response.json();
         } catch (error) {
+            if (setInProgress) setInProgress(false);
             console.error(`API request error: ${method} ${path}`, error);
             throw error;
         }

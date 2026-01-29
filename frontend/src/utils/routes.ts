@@ -4,7 +4,6 @@ export const routes = {
     leaderboard: "/leaderboard",
     settings: "/settings",
     gameplay: "/gameplay",
-    youtube: "/youtube",
     userAccount: "/user-account",
     login: "/auth/login",
     register: "/auth/register",
@@ -20,8 +19,9 @@ export const routes = {
         users: "/api/users",
         authMe: "/api/auth/me",
 
-        // NOTE: login and register routes are using useApiRequest which prepends /api/
+        // NOTE: these routes are using useApiRequest which prepends /api/
         login: "/auth/login",
         register: "/auth/register",
+        youtubeDownloadPlaylist: "/download-youtube-playlist",
     },
 };
