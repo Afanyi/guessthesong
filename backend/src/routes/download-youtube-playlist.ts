@@ -74,13 +74,22 @@ export async function downloadPlaylistFromUrl(
 
     const videos: YtDlpVideo[] = [];
 
+    // NOTE: order of arguments matters here
     await spawnAndParseLines(
         "yt-dlp",
         [
             "--print-json", // Output video info as JSON lines
             "-i", // Ignore errors
-            "-f", // Format
-            "bestaudio/best", // Best audio only
+            "--extractor-args", // Extractor arguments
+            "youtube:player_client=default,-android_sdkless", // Use default player client to avoid age restrictions
+            "-R", // Retry on errors
+            "10", // Retry up to 10 times
+            "--retry-sleep", // Sleep between retries
+            "exp=1:10", // Exponential backoff from 1s to 10s
+            "--sleep-requests", // Sleep between requests
+            "0.25", // Sleep 0.25s between requests
+            "-f", // Format selection
+            "bestaudio/best", // Select best audio format
             "-x", // Extract audio
             "--audio-format", // Audio format
             "mp3", // Convert to mp3
@@ -114,17 +123,24 @@ export async function downloadPlaylistFromUrl(
     );
 
     try {
-        await db.insert(songsDb).values(
-            downloadedVideos.map((video) => ({
-                externalId: `${video.id}.mp3`,
-                source: "local",
-                artist: "Unknown Artist",
-                album: "Unknown Album",
-                category: "Pop" as const,
-                title: video.title,
-                playlistName,
-            }))
-        );
+        // FIXME: categorize properly and fill existing metadata
+        await db
+            .insert(songsDb)
+            .values(
+                downloadedVideos.map((video) => ({
+                    externalId: `${video.id}.mp3`,
+                    source: "local",
+                    artist: "Unknown Artist",
+                    album: "Unknown Album",
+                    category: "Pop" as const,
+                    title: video.title,
+                    playlistName,
+                }))
+            )
+            // TODO: this is a temporary measure; we should add a join table for playlist_songs so that we can have the same song in multiple playlists but only once in the songs table and downloaded once
+            .onConflictDoNothing({
+                target: [songsDb.externalId, songsDb.source],
+            });
     } catch (error) {
         console.error("Database insert error:", error);
         throw error;
