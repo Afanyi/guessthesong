@@ -26,5 +26,8 @@ export type JoinRoomResponse = z.infer<typeof JoinRoomResponse>;
 
 export const DownloadYoutubePlaylistRequest = z.object({ url: z.string() });
 export type DownloadYoutubePlaylistRequest = z.infer<typeof DownloadYoutubePlaylistRequest>;
-export const DownloadYoutubePlaylistResponse = z.void();
+export const DownloadYoutubePlaylistResponse = z.object({
+    title: z.string(),
+    songs: z.array(z.object({ title: z.string(), channel: z.string(), lengthSeconds: z.number() })),
+});
 export type DownloadYoutubePlaylistResponse = z.infer<typeof DownloadYoutubePlaylistResponse>;

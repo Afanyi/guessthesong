@@ -9,10 +9,13 @@ import { Database } from "src/database";
 import { DownloadYoutubePlaylistRequest, DownloadYoutubePlaylistResponse } from "@guessthesong/dto";
 import { songs as songsDb } from "src/database/schema";
 
+// Example payload: `{"_type": "url", "ie_key": "Youtube", "id": "QdQr2u-Kb9g", "url": "https://www.youtube.com/watch?v=QdQr2u-Kb9g", "title": "Frontliner & Geck-o - Up There", "description": null, "duration": 262, "channel_id": "UCR4AAANS4F_77AcFkpMDFkA", "channel": "Geck-o", "channel_url": "https://www.youtube.com/channel/UCR4AAANS4F_77AcFkpMDFkA", "uploader": "Geck-o", "uploader_id": "@Geck-o-", "uploader_url": "https://www.youtube.com/@Geck-o-", "thumbnails": [{"url": "https://i.ytimg.com/vi/QdQr2u-Kb9g/hqdefault.jpg?sqp=-oaymwE1CKgBEF5IVfKriqkDKAgBFQAAiEIYAXABwAEG8AEB-AH-CYAC0AWKAgwIABABGGUgYihRMA8=&rs=AOn4CLCwAV6lJPDzcAhHOKtw5RZy_kYb_A", "height": 94, "width": 168}, {"url": "https://i.ytimg.com/vi/QdQr2u-Kb9g/hqdefault.jpg?sqp=-oaymwE1CMQBEG5IVfKriqkDKAgBFQAAiEIYAXABwAEG8AEB-AH-CYAC0AWKAgwIABABGGUgYihRMA8=&rs=AOn4CLACcmlt0YjKaEtNifLQjV8hVspLRg", "height": 110, "width": 196}, {"url": "https://i.ytimg.com/vi/QdQr2u-Kb9g/hqdefault.jpg?sqp=-oaymwE2CPYBEIoBSFXyq4qpAygIARUAAIhCGAFwAcABBvABAfgB_gmAAtAFigIMCAAQARhlIGIoUTAP&rs=AOn4CLDacgIv33DnEg2nseSlRKKpnx3Lqw", "height": 138, "width": 246}, {"url": "https://i.ytimg.com/vi/QdQr2u-Kb9g/hqdefault.jpg?sqp=-oaymwE2CNACELwBSFXyq4qpAygIARUAAIhCGAFwAcABBvABAfgB_gmAAtAFigIMCAAQARhlIGIoUTAP&rs=AOn4CLC8cv_LydlcCPjwsFwaozf_v4Ssiw", "height": 188, "width": 336}], "timestamp": null, "release_timestamp": null, "availability": null, "view_count": 15000, "live_status": null, "channel_is_verified": null, "__x_forwarded_for_ip": null, "webpage_url": "https://www.youtube.com/watch?v=QdQr2u-Kb9g", "original_url": "https://www.youtube.com/watch?v=QdQr2u-Kb9g", "webpage_url_basename": "watch", "webpage_url_domain": "youtube.com", "extractor": "youtube", "extractor_key": "Youtube", "playlist_count": 2, "playlist": "fwe \"\" test", "playlist_id": "PL9f79vaU9-Iwhei2UTh3JQiWJbbEGBF88", "playlist_title": "fwe \"\" test", "playlist_uploader": "kangalio 2", "playlist_uploader_id": "@kangalio2", "playlist_channel": "kangalio 2", "playlist_channel_id": "UCR8LkIhjLe-EonfXL7m6jCA", "playlist_webpage_url": "https://www.youtube.com/playlist?list=PL9f79vaU9-Iwhei2UTh3JQiWJbbEGBF88", "n_entries": 2, "playlist_index": 2, "__last_playlist_index": 2, "playlist_autonumber": 2, "epoch": 1769771663, "duration_string": "4:22", "release_year": null, "_version": {"version": "2025.12.08", "current_git_head": null, "release_git_head": "7a52ff29d86efc8f3adeba977b2009ce40b8e52e", "repository": "yt-dlp/yt-dlp"}}`
 const YtDlpVideo = z.object({
     id: z.string(),
     playlist_title: z.string(),
     title: z.string(),
+    channel: z.string(),
+    duration: z.number(),
 });
 type YtDlpVideo = z.infer<typeof YtDlpVideo>;
 
@@ -58,20 +61,13 @@ async function spawnAndParseLines(
     });
 }
 
-/**
- * Downloads a YouTube playlist from the given URL using yt-dlp,
- * converts videos to mp3, saves them to the songs directory,
- * and inserts metadata into the database.
- * @param param0 The request object containing the playlist URL.
- * @param db The database instance to insert song metadata.
- * @returns A response indicating success or failure.
- */
-export async function downloadPlaylistFromUrl(
-    { url }: DownloadYoutubePlaylistRequest,
-    db: Database
-): Promise<DownloadYoutubePlaylistResponse | { statusCode: number; message: string }> {
-    console.log(`Starting to download playlist from URL: ${url}`);
-
+async function downloadPlaylist({
+    url,
+    onlyMetadata,
+}: {
+    url: string;
+    onlyMetadata: boolean;
+}): Promise<YtDlpVideo[]> {
     const videos: YtDlpVideo[] = [];
 
     await spawnAndParseLines(
@@ -87,18 +83,36 @@ export async function downloadPlaylistFromUrl(
             ["-x"], // Extract audio
             ["--audio-format", "mp3"], // Convert to mp3
             ["-o", path.join(SONGS_DIR, "%(id)s.%(ext)s")], // Save as SONGS_DIR/<video id>.mp3
+            onlyMetadata ? ["--flat-playlist"] : [],
             [url],
         ].flat(),
         (line) => {
             try {
-                const json = JSON.parse(line);
-                const parsed = YtDlpVideo.parse(json);
-                videos.push(parsed);
+                videos.push(YtDlpVideo.parse(JSON.parse(line)));
             } catch (error) {
                 console.error("Failed to parse line:", line, error);
             }
         }
     );
+
+    return videos;
+}
+
+/**
+ * Downloads a YouTube playlist from the given URL using yt-dlp,
+ * converts videos to mp3, saves them to the songs directory,
+ * and inserts metadata into the database.
+ * @param param0 The request object containing the playlist URL.
+ * @param db The database instance to insert song metadata.
+ * @returns A response indicating success or failure.
+ */
+async function downloadPlaylistFromUrl(
+    url: string,
+    db: Database
+): Promise<undefined | { statusCode: number; message: string }> {
+    console.log(`Starting to download playlist from URL: ${url}`);
+
+    const videos = await downloadPlaylist({ url, onlyMetadata: true });
 
     const downloadedVideos = videos.filter((video) =>
         fs.existsSync(path.join(SONGS_DIR, `${video.id}.mp3`))
@@ -137,4 +151,24 @@ export async function downloadPlaylistFromUrl(
         console.error("Database insert error:", error);
         throw error;
     }
+}
+
+export async function startDownloadPlaylistFromUrl(
+    { url }: DownloadYoutubePlaylistRequest,
+    db: Database
+): Promise<DownloadYoutubePlaylistResponse> {
+    console.log(`Starting to download playlist from URL: ${url}`);
+
+    const videos = await downloadPlaylist({ url, onlyMetadata: true });
+    downloadPlaylistFromUrl(url, db); // no await to run in background
+
+    return {
+        title: videos[0].playlist_title,
+        songs: videos.map((video) => ({
+            id: video.id,
+            title: video.title,
+            channel: video.channel,
+            lengthSeconds: video.duration,
+        })),
+    };
 }

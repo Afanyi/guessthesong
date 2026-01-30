@@ -34,14 +34,14 @@ export function YoutubeImporter() {
     ].filter(Boolean);
 
     const downloadPlaylistUrl = async () => {
-        await apiRequest<DownloadYoutubePlaylistRequest, DownloadYoutubePlaylistResponse>(
-            routes.api.youtubeDownloadPlaylist,
-            "POST",
-            {
-                payload: { url: playlistUrl },
-                setInProgress: setLoading,
-            }
-        );
+        const playlist = await apiRequest<
+            DownloadYoutubePlaylistRequest,
+            DownloadYoutubePlaylistResponse
+        >(routes.api.youtubeDownloadPlaylist, "POST", {
+            payload: { url: playlistUrl },
+            setInProgress: setLoading,
+        });
+        console.log("Downloaded playlist:", playlist);
     };
 
     return (

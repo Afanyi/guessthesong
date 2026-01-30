@@ -14,7 +14,7 @@ import { SongsController } from "../controller/songs.controller";
 import { UserAchievementController } from "../controller/user_achievement.controller";
 import { UserController } from "../controller/user.controller";
 import { joinRoom, JoinRoomError } from "./join-room";
-import { downloadPlaylistFromUrl } from "./download-youtube-playlist";
+import { startDownloadPlaylistFromUrl } from "./download-youtube-playlist";
 import { verifyAccess } from "../middleware/auth.middleware";
 import { Database } from "../database";
 
@@ -214,12 +214,8 @@ export class Routes {
                 return res.status(400).json({ message: "Invalid request body" });
             }
 
-            const result = await downloadPlaylistFromUrl(validation.data, this.db);
-            if (result && "statusCode" in result) {
-                return res.status(result.statusCode).json({ message: result.message });
-            }
-
-            return res.status(200).json({ message: "Playlist downloaded successfully" });
+            const result = await startDownloadPlaylistFromUrl(validation.data, this.db);
+            return res.status(200).json(result);
         });
 
         // Guess Routes
