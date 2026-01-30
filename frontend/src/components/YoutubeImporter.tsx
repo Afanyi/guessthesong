@@ -68,7 +68,7 @@ export function YoutubeImporter() {
         loading && "Wait until download is done",
     ].filter(Boolean);
 
-    const downloadPlaylistUrl = async () => {
+    const submitPlaylistUrl = async () => {
         const response = await apiRequest<
             DownloadYoutubePlaylistRequest,
             DownloadYoutubePlaylistResponse
@@ -76,6 +76,7 @@ export function YoutubeImporter() {
             payload: { url: playlistUrl },
             setInProgress: setLoading,
         });
+        setPlaylistUrl("");
 
         setPlaylist({
             title: response.title,
@@ -113,15 +114,34 @@ export function YoutubeImporter() {
             </CardHeader>
 
             <CardContent className="space-y-4">
-                <Label htmlFor="playlistUrl">Playlist URL</Label>
-                <Input
-                    id="playlistUrl"
-                    type="text"
-                    placeholder="Playlist URL"
-                    value={playlistUrl}
-                    onChange={(e) => setPlaylistUrl(e.target.value)}
-                    className="flex-1"
-                />
+                <div className="space-y-2">
+                    <Label htmlFor="playlistUrl">Playlist URL</Label>
+                    <div className="flex gap-2">
+                        <Input
+                            id="playlistUrl"
+                            type="text"
+                            placeholder="Playlist URL"
+                            value={playlistUrl}
+                            disabled={loading}
+                            onChange={(e) => setPlaylistUrl(e.target.value)}
+                            onKeyDown={(e) => {
+                                if (e.key === "Enter" && !urlIsMissing && !loading) {
+                                    submitPlaylistUrl();
+                                }
+                            }}
+                            className="flex-1"
+                        />
+                        <Tooltipped text={whyCantDownload.join("\n")}>
+                            <Button
+                                type="button"
+                                onClick={submitPlaylistUrl}
+                                disabled={whyCantDownload.length > 0}
+                            >
+                                Download
+                            </Button>
+                        </Tooltipped>
+                    </div>
+                </div>
 
                 {playlist && (
                     <div className="mt-6">
@@ -184,20 +204,12 @@ export function YoutubeImporter() {
                                 </tbody>
                             </table>
                         </div>
+                        <div className="mt-4">
+                            <Button type="button">Submit</Button>
+                        </div>
                     </div>
                 )}
             </CardContent>
-            <CardFooter className="justify-between gap-3">
-                <Tooltipped text={whyCantDownload.join("\n")}>
-                    <Button
-                        type="button"
-                        onClick={downloadPlaylistUrl}
-                        disabled={whyCantDownload.length > 0}
-                    >
-                        Download
-                    </Button>
-                </Tooltipped>
-            </CardFooter>
         </Card>
     );
 }
