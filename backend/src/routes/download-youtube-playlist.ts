@@ -74,29 +74,21 @@ export async function downloadPlaylistFromUrl(
 
     const videos: YtDlpVideo[] = [];
 
-    // NOTE: order of arguments matters here
     await spawnAndParseLines(
         "yt-dlp",
         [
-            "--print-json", // Output video info as JSON lines
-            "-i", // Ignore errors
-            "--extractor-args", // Extractor arguments
-            "youtube:player_client=default,-android_sdkless", // Use default player client to avoid age restrictions
-            "-R", // Retry on errors
-            "10", // Retry up to 10 times
-            "--retry-sleep", // Sleep between retries
-            "exp=1:10", // Exponential backoff from 1s to 10s
-            "--sleep-requests", // Sleep between requests
-            "0.25", // Sleep 0.25s between requests
-            "-f", // Format selection
-            "bestaudio/best", // Select best audio format
-            "-x", // Extract audio
-            "--audio-format", // Audio format
-            "mp3", // Convert to mp3
-            "-o", // Output template
-            path.join(SONGS_DIR, "%(id)s.%(ext)s"), // Save as SONGS_DIR/<video id>.mp3
-            url,
-        ],
+            ["--print-json"], // Output video info as JSON lines
+            ["-i"], // Ignore errors
+            ["--extractor-args", "youtube:player_client=default,-android_sdkless"], // Extractor arguments, use default player client to avoid age restrictions
+            ["-R", "10"], // Retry on errors up to 10 times
+            ["--retry-sleep", "exp=1:10"], // Sleep between retries with exponential backoff from 1s to 10s
+            ["--sleep-requests", "0.25"], // Sleep 0.25s between requests
+            ["-f", "bestaudio/best"], // Select best audio format
+            ["-x"], // Extract audio
+            ["--audio-format", "mp3"], // Convert to mp3
+            ["-o", path.join(SONGS_DIR, "%(id)s.%(ext)s")], // Save as SONGS_DIR/<video id>.mp3
+            [url],
+        ].flat(),
         (line) => {
             try {
                 const json = JSON.parse(line);
