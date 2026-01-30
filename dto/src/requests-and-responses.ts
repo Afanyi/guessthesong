@@ -28,7 +28,25 @@ export const DownloadYoutubePlaylistRequest = z.object({ url: z.string() });
 export type DownloadYoutubePlaylistRequest = z.infer<typeof DownloadYoutubePlaylistRequest>;
 export const DownloadYoutubePlaylistResponse = z.object({
     title: z.string(),
-    songs: z.array(z.object({ title: z.string(), channel: z.string(), lengthSeconds: z.number() })),
+    songs: z.array(
+        z.object({
+            id: z.string(),
+            title: z.string(),
+            channel: z.string(),
+            lengthSeconds: z.number(),
+        })
+    ),
     progressUpdateUrl: z.string(),
 });
 export type DownloadYoutubePlaylistResponse = z.infer<typeof DownloadYoutubePlaylistResponse>;
+
+export const DownloadProgress = z.object({
+    songs: z.array(
+        z.object({
+            id: z.string(),
+            state: z.enum(["pending", "completed", "failed"]),
+        })
+    ),
+    readyToSave: z.boolean(),
+});
+export type DownloadProgress = z.infer<typeof DownloadProgress>;

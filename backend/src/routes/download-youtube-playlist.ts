@@ -6,7 +6,11 @@ import { spawn } from "child_process";
 import { z } from "zod";
 
 import { Database } from "src/database";
-import { DownloadYoutubePlaylistRequest, DownloadYoutubePlaylistResponse } from "@guessthesong/dto";
+import {
+    DownloadYoutubePlaylistRequest,
+    DownloadYoutubePlaylistResponse,
+    DownloadProgress,
+} from "@guessthesong/dto";
 import { songs as songsDb } from "src/database/schema";
 import { SsePool } from "src/services/sse-pool";
 
@@ -178,14 +182,6 @@ async function downloadPlaylistFromUrl(
         throw error;
     }
 }
-
-type DownloadProgress = {
-    songs: {
-        id: string;
-        state: "pending" | "completed" | "failed";
-    }[];
-    readyToSave: boolean;
-};
 
 export async function startDownloadPlaylistFromUrl(
     { url }: DownloadYoutubePlaylistRequest,

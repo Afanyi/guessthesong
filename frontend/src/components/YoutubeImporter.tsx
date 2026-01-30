@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 
-import type {
-    DownloadYoutubePlaylistRequest,
-    DownloadYoutubePlaylistResponse,
+import {
+    DownloadProgress,
+    type DownloadYoutubePlaylistRequest,
+    type DownloadYoutubePlaylistResponse,
 } from "@guessthesong/dto";
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -19,9 +20,11 @@ export function YoutubeImporter() {
     const [loading, setLoading] = useState(false);
     const [playlistUrl, setPlaylistUrl] = useState<string>("");
     const [sseUrl, setSseUrl] = useState<string | null>(null);
+    const [downloadProgress, setDownloadProgress] = useState<DownloadProgress | null>(null);
     const [playlist, setPlaylist] = useState<{
         title: string;
         songs: {
+            id: string;
             originalTitle: string;
             lengthSeconds: number;
             channel: string;
@@ -32,6 +35,7 @@ export function YoutubeImporter() {
         title: "my playlist",
         songs: [
             {
+                id: "1",
                 originalTitle: "song 1",
                 lengthSeconds: 180,
                 channel: "channel 1",
@@ -39,6 +43,7 @@ export function YoutubeImporter() {
                 markedForDeletion: false,
             },
             {
+                id: "2",
                 originalTitle: "song 2",
                 lengthSeconds: 200,
                 channel: "channel 2",
@@ -46,6 +51,7 @@ export function YoutubeImporter() {
                 markedForDeletion: false,
             },
             {
+                id: "3",
                 originalTitle: "song 3",
                 lengthSeconds: 240,
                 channel: "channel 3",
@@ -75,6 +81,7 @@ export function YoutubeImporter() {
         setPlaylist({
             title: response.title,
             songs: response.songs.map((song) => ({
+                id: song.id,
                 originalTitle: song.title,
                 lengthSeconds: song.lengthSeconds,
                 channel: song.channel,
@@ -93,21 +100,13 @@ export function YoutubeImporter() {
 
         eventSource.addEventListener("message", (event) => {
             try {
-                const data = JSON.parse(event.data);
-                console.log("SSE Event received:", data);
+                setDownloadProgress(DownloadProgress.parse(JSON.parse(event.data)));
             } catch (error) {
                 console.error("Failed to parse SSE event:", event.data, error);
             }
         });
 
-        eventSource.addEventListener("error", (event) => {
-            console.error("SSE Error:", event);
-            eventSource.close();
-        });
-
-        return () => {
-            eventSource.close();
-        };
+        return eventSource.close;
     }, [sseUrl]);
 
     const handleNewTitleChange = (index: number, newTitle: string) => {
@@ -181,6 +180,9 @@ export function YoutubeImporter() {
                                         </th>
                                         <th className="px-4 py-2 text-left font-semibold">Title</th>
                                         <th className="px-4 py-2 text-center font-semibold">
+                                            Progress
+                                        </th>
+                                        <th className="px-4 py-2 text-center font-semibold">
                                             Delete
                                         </th>
                                     </tr>
@@ -205,6 +207,11 @@ export function YoutubeImporter() {
                                                     }
                                                     className="w-full"
                                                 />
+                                            </td>
+                                            <td className="px-4 py-2 text-center text-sm">
+                                                {downloadProgress?.songs.find(
+                                                    (s) => s.id === song.id
+                                                )?.state || "unknown"}
                                             </td>
                                             <td className="px-4 py-2 text-center">
                                                 <input
