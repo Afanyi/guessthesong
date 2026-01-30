@@ -27,13 +27,37 @@ export function YoutubeImporter() {
     const [playlistUrl, setPlaylistUrl] = useState<string>("");
     const [playlist, setPlaylist] = useState<{
         title: string;
-        songs: { originalTitle: string; newTitle: string; markedForDeletion: boolean }[];
+        songs: {
+            originalTitle: string;
+            lengthSeconds: number;
+            channel: string;
+            newTitle: string;
+            markedForDeletion: boolean;
+        }[];
     } | null>({
         title: "my playlist",
         songs: [
-            { originalTitle: "song 1", newTitle: "song 1", markedForDeletion: false },
-            { originalTitle: "song 2", newTitle: "song 2", markedForDeletion: false },
-            { originalTitle: "song 3", newTitle: "song 3", markedForDeletion: false },
+            {
+                originalTitle: "song 1",
+                lengthSeconds: 180,
+                channel: "channel 1",
+                newTitle: "song 1",
+                markedForDeletion: false,
+            },
+            {
+                originalTitle: "song 2",
+                lengthSeconds: 200,
+                channel: "channel 2",
+                newTitle: "song 2",
+                markedForDeletion: false,
+            },
+            {
+                originalTitle: "song 3",
+                lengthSeconds: 240,
+                channel: "channel 3",
+                newTitle: "song 3",
+                markedForDeletion: false,
+            },
         ],
     });
 
@@ -57,6 +81,8 @@ export function YoutubeImporter() {
             title: response.title,
             songs: response.songs.map((song) => ({
                 originalTitle: song.title,
+                lengthSeconds: song.lengthSeconds,
+                channel: song.channel,
                 newTitle: song.title,
                 markedForDeletion: false,
             })),
@@ -107,6 +133,12 @@ export function YoutubeImporter() {
                                         <th className="px-4 py-2 text-left font-semibold">
                                             Original title
                                         </th>
+                                        <th className="px-4 py-2 text-left font-semibold">
+                                            Channel
+                                        </th>
+                                        <th className="px-4 py-2 text-left font-semibold">
+                                            Length
+                                        </th>
                                         <th className="px-4 py-2 text-left font-semibold">Title</th>
                                         <th className="px-4 py-2 text-center font-semibold">
                                             Delete
@@ -118,6 +150,11 @@ export function YoutubeImporter() {
                                         <tr key={index} className="border-b hover:bg-gray-50">
                                             <td className="px-4 py-2 text-sm">
                                                 {song.originalTitle}
+                                            </td>
+                                            <td className="px-4 py-2 text-sm">{song.channel}</td>
+                                            <td className="px-4 py-2 text-sm">
+                                                {Math.floor(song.lengthSeconds / 60)}:
+                                                {String(song.lengthSeconds % 60).padStart(2, "0")}
                                             </td>
                                             <td className="px-4 py-2">
                                                 <Input
