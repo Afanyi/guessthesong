@@ -31,6 +31,7 @@ import { UserRepository } from "./database/repository/user.repository";
 
 // services
 import { RoundsService } from "./services/round.services";
+import { SsePool } from "./services/sse-pool";
 
 //  gameplay
 import { RoomFlowManager } from "./gameplay/room-flow-manager";
@@ -62,6 +63,7 @@ export const DI = {} as {
 
     services: {
         rounds: RoundsService;
+        ssePool: SsePool;
     };
 
     gameplay: {
@@ -111,6 +113,7 @@ export async function initializeDependencyInjection() {
             DI.repositories.songs,
             DI.repositories.round
         ),
+        ssePool: new SsePool(process.env.BACKEND_BASE_URL || "http://localhost:3000"),
     };
 
     // Initialize Gameplay (uses repos + services)
@@ -173,7 +176,8 @@ export async function initializeDependencyInjection() {
         DI.controllers.songs,
         DI.controllers.userAchievement,
         DI.controllers.user,
-        db
+        db,
+        DI.services.ssePool
     );
 
     // Initialize app + server

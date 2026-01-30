@@ -1,18 +1,11 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import type {
     DownloadYoutubePlaylistRequest,
     DownloadYoutubePlaylistResponse,
 } from "@guessthesong/dto";
 
-import {
-    Card,
-    CardContent,
-    CardDescription,
-    CardFooter,
-    CardHeader,
-    CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "./ui/label";
@@ -25,6 +18,7 @@ export function YoutubeImporter() {
 
     const [loading, setLoading] = useState(false);
     const [playlistUrl, setPlaylistUrl] = useState<string>("");
+    const [sseUrl, setSseUrl] = useState<string | null>(null);
     const [playlist, setPlaylist] = useState<{
         title: string;
         songs: {
@@ -88,7 +82,33 @@ export function YoutubeImporter() {
                 markedForDeletion: false,
             })),
         });
+
+        setSseUrl(response.progressUpdateUrl);
     };
+
+    useEffect(() => {
+        if (!sseUrl) return;
+
+        const eventSource = new EventSource(sseUrl);
+
+        eventSource.addEventListener("message", (event) => {
+            try {
+                const data = JSON.parse(event.data);
+                console.log("SSE Event received:", data);
+            } catch (error) {
+                console.error("Failed to parse SSE event:", event.data, error);
+            }
+        });
+
+        eventSource.addEventListener("error", (event) => {
+            console.error("SSE Error:", event);
+            eventSource.close();
+        });
+
+        return () => {
+            eventSource.close();
+        };
+    }, [sseUrl]);
 
     const handleNewTitleChange = (index: number, newTitle: string) => {
         if (!playlist) return;

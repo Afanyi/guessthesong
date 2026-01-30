@@ -17,6 +17,7 @@ import { joinRoom, JoinRoomError } from "./join-room";
 import { startDownloadPlaylistFromUrl } from "./download-youtube-playlist";
 import { verifyAccess } from "../middleware/auth.middleware";
 import { Database } from "../database";
+import { SsePool } from "../services/sse-pool";
 
 export class Routes {
     private router: Router;
@@ -33,7 +34,8 @@ export class Routes {
         private readonly songsController: SongsController,
         private readonly userAchievementController: UserAchievementController,
         private readonly userController: UserController,
-        private readonly db: Database
+        private readonly db: Database,
+        private readonly ssePool: SsePool
     ) {
         this.router = Router();
         this.initializeRoutes();
@@ -46,7 +48,25 @@ export class Routes {
             this.healthController.getHealthStatus.bind(this.healthController)
         );
 
-        // Auth routes
+        // SSE Route for progress updates
+        this.router.get("/sse/:id", (req, res) => {
+            const { id } = req.params;
+
+            // Set SSE headers
+            res.writeHead(200, {
+                "Content-Type": "text/event-stream",
+                "Cache-Control": "no-cache",
+                Connection: "keep-alive",
+            });
+
+            // Register the client with the pool
+            this.ssePool.register(id, res);
+
+            // Handle client disconnect
+            req.on("close", () => {
+                this.ssePool.unregister(id);
+            });
+        });
         this.router.post(
             "/auth/register",
             this.authController.registerUser.bind(this.authController)
@@ -214,7 +234,11 @@ export class Routes {
                 return res.status(400).json({ message: "Invalid request body" });
             }
 
-            const result = await startDownloadPlaylistFromUrl(validation.data, this.db);
+            const result = await startDownloadPlaylistFromUrl(
+                validation.data,
+                this.db,
+                this.ssePool
+            );
             return res.status(200).json(result);
         });
 
