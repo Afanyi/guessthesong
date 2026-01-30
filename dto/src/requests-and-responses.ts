@@ -29,5 +29,6 @@ export type DownloadYoutubePlaylistRequest = z.infer<typeof DownloadYoutubePlayl
 export const DownloadYoutubePlaylistResponse = z.object({
     title: z.string(),
     songs: z.array(z.object({ title: z.string(), channel: z.string(), lengthSeconds: z.number() })),
+    progressUpdateUrl: z.string(),
 });
 export type DownloadYoutubePlaylistResponse = z.infer<typeof DownloadYoutubePlaylistResponse>;

@@ -61,41 +61,64 @@ async function spawnAndParseLines(
     });
 }
 
-async function downloadPlaylist({
-    url,
-    onlyMetadata,
-}: {
-    url: string;
-    onlyMetadata: boolean;
-}): Promise<YtDlpVideo[]> {
+function ytdlpArgs({ url, onlyMetadata }: { url: string; onlyMetadata: boolean }): string[] {
+    return [
+        ["--print-json"], // Output video info as JSON lines
+        ["-i"], // Ignore errors
+        ["--extractor-args", "youtube:player_client=default,-android_sdkless"], // Extractor arguments, use default player client to avoid age restrictions
+        ["-R", "10"], // Retry on errors up to 10 times
+        ["--retry-sleep", "exp=1:10"], // Sleep between retries with exponential backoff from 1s to 10s
+        ["--sleep-requests", "0.25"], // Sleep 0.25s between requests
+        ["-f", "bestaudio/best"], // Select best audio format
+        ["-x"], // Extract audio
+        ["--audio-format", "mp3"], // Convert to mp3
+        ["-o", path.join(SONGS_DIR, "%(id)s.%(ext)s")], // Save as SONGS_DIR/<video id>.mp3
+        onlyMetadata ? ["--flat-playlist"] : [],
+        [url],
+    ].flat();
+}
+
+async function fetchPlaylistMetadata(url: string): Promise<YtDlpVideo[]> {
     const videos: YtDlpVideo[] = [];
 
-    await spawnAndParseLines(
-        "yt-dlp",
-        [
-            ["--print-json"], // Output video info as JSON lines
-            ["-i"], // Ignore errors
-            ["--extractor-args", "youtube:player_client=default,-android_sdkless"], // Extractor arguments, use default player client to avoid age restrictions
-            ["-R", "10"], // Retry on errors up to 10 times
-            ["--retry-sleep", "exp=1:10"], // Sleep between retries with exponential backoff from 1s to 10s
-            ["--sleep-requests", "0.25"], // Sleep 0.25s between requests
-            ["-f", "bestaudio/best"], // Select best audio format
-            ["-x"], // Extract audio
-            ["--audio-format", "mp3"], // Convert to mp3
-            ["-o", path.join(SONGS_DIR, "%(id)s.%(ext)s")], // Save as SONGS_DIR/<video id>.mp3
-            onlyMetadata ? ["--flat-playlist"] : [],
-            [url],
-        ].flat(),
-        (line) => {
-            try {
-                videos.push(YtDlpVideo.parse(JSON.parse(line)));
-            } catch (error) {
-                console.error("Failed to parse line:", line, error);
-            }
+    await spawnAndParseLines("yt-dlp", ytdlpArgs({ url, onlyMetadata: true }), (line) => {
+        try {
+            videos.push(YtDlpVideo.parse(JSON.parse(line)));
+        } catch (error) {
+            console.error("Failed to parse line:", line, error);
         }
-    );
+    });
 
     return videos;
+}
+
+async function downloadPlaylist({
+    url,
+    songs,
+    setProgress,
+}: {
+    url: string;
+    songs: YtDlpVideo[];
+    setProgress: (_: DownloadProgress) => void;
+}) {
+    const progress: DownloadProgress = {
+        songs: songs.map((song) => ({ id: song.id, state: "pending" as const })),
+        readyToSave: false,
+    };
+
+    await spawnAndParseLines("yt-dlp", ytdlpArgs({ url, onlyMetadata: false }), (line) => {
+        // TODO: find a way to get the video ID that's about to be downloaded
+        // In order to set failed state and currently-downloading state
+        try {
+            const video = YtDlpVideo.parse(JSON.parse(line));
+            progress.songs.find((s) => s.id === video.id)!.state = "completed";
+            setProgress(progress);
+        } catch (error) {
+            console.error("Failed to parse line:", line, error);
+        }
+    });
+    progress.readyToSave = true;
+    setProgress(progress);
 }
 
 /**
@@ -108,21 +131,23 @@ async function downloadPlaylist({
  */
 async function downloadPlaylistFromUrl(
     url: string,
-    db: Database
+    songs: YtDlpVideo[],
+    db: Database,
+    setProgress: (_: DownloadProgress) => void
 ): Promise<undefined | { statusCode: number; message: string }> {
     console.log(`Starting to download playlist from URL: ${url}`);
 
-    const videos = await downloadPlaylist({ url, onlyMetadata: true });
+    await downloadPlaylist({ url, setProgress, songs });
 
-    const downloadedVideos = videos.filter((video) =>
-        fs.existsSync(path.join(SONGS_DIR, `${video.id}.mp3`))
+    const downloadedVideos = songs.filter((song) =>
+        fs.existsSync(path.join(SONGS_DIR, `${song.id}.mp3`))
     );
 
     if (downloadedVideos.length === 0) {
         return { statusCode: 500, message: "No mp3 files found after download" };
     }
 
-    const playlistName = videos[0].playlist_title ?? "Unknown Playlist";
+    const playlistName = songs[0].playlist_title ?? "Unknown Playlist";
 
     console.log(
         `Downloaded playlist ${playlistName}: ${downloadedVideos.map((v) => v.title).join(", ")}`
@@ -153,22 +178,49 @@ async function downloadPlaylistFromUrl(
     }
 }
 
+type DownloadProgress = {
+    songs: {
+        id: string;
+        state: "pending" | "completed" | "failed";
+    }[];
+    readyToSave: boolean;
+};
+
+class SsePool {
+    public spawn(): { url: string; push: (_: DownloadProgress) => void; finish: () => void } {
+        return {
+            url: "",
+            push: (downloadProgress: DownloadProgress) => {
+                console.log("Progress update pushed", downloadProgress);
+            },
+            finish: () => {},
+        };
+    }
+}
+
 export async function startDownloadPlaylistFromUrl(
     { url }: DownloadYoutubePlaylistRequest,
-    db: Database
+    db: Database,
+    ssePool: SsePool
 ): Promise<DownloadYoutubePlaylistResponse> {
+    ssePool = new SsePool(); // REMEMBER
     console.log(`Starting to download playlist from URL: ${url}`);
 
-    const videos = await downloadPlaylist({ url, onlyMetadata: true });
-    downloadPlaylistFromUrl(url, db); // no await to run in background
+    const progressUpdate = ssePool.spawn();
+    const songs = await fetchPlaylistMetadata(url);
+    (async () => {
+        await downloadPlaylistFromUrl(url, songs, db, progressUpdate.push);
+        progressUpdate.finish();
+    })();
 
     return {
-        title: videos[0].playlist_title,
-        songs: videos.map((video) => ({
+        title: songs[0].playlist_title,
+        songs: songs.map((video) => ({
             id: video.id,
             title: video.title,
             channel: video.channel,
             lengthSeconds: video.duration,
         })),
+        progressUpdateUrl: progressUpdate.url,
     };
 }
