@@ -25,6 +25,17 @@ export function YoutubeImporter() {
 
     const [loading, setLoading] = useState(false);
     const [playlistUrl, setPlaylistUrl] = useState<string>("");
+    const [playlist, setPlaylist] = useState<{
+        title: string;
+        songs: { originalTitle: string; newTitle: string; markedForDeletion: boolean }[];
+    } | null>({
+        title: "my playlist",
+        songs: [
+            { originalTitle: "song 1", newTitle: "song 1", markedForDeletion: false },
+            { originalTitle: "song 2", newTitle: "song 2", markedForDeletion: false },
+            { originalTitle: "song 3", newTitle: "song 3", markedForDeletion: false },
+        ],
+    });
 
     const urlIsMissing = !playlistUrl.trim();
 
@@ -34,14 +45,36 @@ export function YoutubeImporter() {
     ].filter(Boolean);
 
     const downloadPlaylistUrl = async () => {
-        const playlist = await apiRequest<
+        const response = await apiRequest<
             DownloadYoutubePlaylistRequest,
             DownloadYoutubePlaylistResponse
         >(routes.api.youtubeDownloadPlaylist, "POST", {
             payload: { url: playlistUrl },
             setInProgress: setLoading,
         });
-        console.log("Downloaded playlist:", playlist);
+
+        setPlaylist({
+            title: response.title,
+            songs: response.songs.map((song) => ({
+                originalTitle: song.title,
+                newTitle: song.title,
+                markedForDeletion: false,
+            })),
+        });
+    };
+
+    const handleNewTitleChange = (index: number, newTitle: string) => {
+        if (!playlist) return;
+        const newPlaylist = { ...playlist };
+        newPlaylist.songs[index].newTitle = newTitle;
+        setPlaylist(newPlaylist);
+    };
+
+    const handleMarkForDeletion = (index: number, marked: boolean) => {
+        if (!playlist) return;
+        const newPlaylist = { ...playlist };
+        newPlaylist.songs[index].markedForDeletion = marked;
+        setPlaylist(newPlaylist);
     };
 
     return (
@@ -63,6 +96,59 @@ export function YoutubeImporter() {
                     onChange={(e) => setPlaylistUrl(e.target.value)}
                     className="flex-1"
                 />
+
+                {playlist && (
+                    <div className="mt-6">
+                        <h3 className="text-lg font-semibold mb-4">{playlist.title}</h3>
+                        <div className="overflow-x-auto border rounded-lg">
+                            <table className="w-full">
+                                <thead className="bg-gray-100 border-b">
+                                    <tr>
+                                        <th className="px-4 py-2 text-left font-semibold">
+                                            Original title
+                                        </th>
+                                        <th className="px-4 py-2 text-left font-semibold">Title</th>
+                                        <th className="px-4 py-2 text-center font-semibold">
+                                            Delete
+                                        </th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {playlist.songs.map((song, index) => (
+                                        <tr key={index} className="border-b hover:bg-gray-50">
+                                            <td className="px-4 py-2 text-sm">
+                                                {song.originalTitle}
+                                            </td>
+                                            <td className="px-4 py-2">
+                                                <Input
+                                                    type="text"
+                                                    value={song.newTitle}
+                                                    onChange={(e) =>
+                                                        handleNewTitleChange(index, e.target.value)
+                                                    }
+                                                    className="w-full"
+                                                />
+                                            </td>
+                                            <td className="px-4 py-2 text-center">
+                                                <input
+                                                    type="checkbox"
+                                                    checked={song.markedForDeletion}
+                                                    onChange={(e) =>
+                                                        handleMarkForDeletion(
+                                                            index,
+                                                            e.target.checked
+                                                        )
+                                                    }
+                                                    className="w-4 h-4 cursor-pointer"
+                                                />
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                )}
             </CardContent>
             <CardFooter className="justify-between gap-3">
                 <Tooltipped text={whyCantDownload.join("\n")}>
