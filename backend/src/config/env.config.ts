@@ -6,6 +6,7 @@ const envSchema = z.object({
     DATABASE_URL: z.string().min(1, "DATABASE_URL is required"),
     NODE_ENV: z.string().default("development"),
     JWT_SECRET: z.string().min(1).default("dev-secret"),
+    GEMINI_API_KEY: z.string().min(1, "GEMINI_API_KEY is required"),
 });
 
 export const ENV = envSchema.parse(process.env);

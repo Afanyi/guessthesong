@@ -13,7 +13,6 @@ import { Label } from "./ui/label";
 import { Tooltipped } from "@/components/Tooltipped";
 import { routes } from "@/utils/routes";
 import { useApiRequest } from "@/hooks/useApiRequest";
-import { normalize } from "@/utils/songTitleNormalizer";
 
 export function YoutubeImporter() {
     const { apiRequest } = useApiRequest();
@@ -125,15 +124,11 @@ export function YoutubeImporter() {
     };
 
     const handleNormalize = async () => {
-        if (!playlist) return;
-        const newPlaylist = { ...playlist };
-        const normalizedTitles = await Promise.all(
-            playlist.songs.map((song) => normalize(song.originalTitle))
-        );
-        newPlaylist.songs.forEach((song, index) => {
-            song.newTitle = normalizedTitles[index];
+        const testTitle = "Linkin Park - The Emptiness Machine(GPF Remix) [Official AMV]";
+        const response = await apiRequest("/normalize-song-title", "POST", {
+            payload: { title: testTitle },
         });
-        setPlaylist(newPlaylist);
+        console.log("Test request result:", response);
     };
 
     return (

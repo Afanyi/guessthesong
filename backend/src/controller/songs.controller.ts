@@ -2,14 +2,23 @@ import { Request, Response } from "express";
 import { z } from "zod";
 
 import { SongsRepository } from "../database/repository/songs.repository";
-import { createSongsSchema, songsCategory } from "@guessthesong/dto";
+import {
+    createSongsSchema,
+    songsCategory,
+    NormalizeSongTitleRequest,
+    NormalizeSongTitleResponse,
+} from "@guessthesong/dto";
+import { GeminiService } from "../services/gemini.service";
 
 const idSchema = z.string().uuid({
     message: "Invalid id format. Please provide a valid UUID.",
 });
 
 export class SongsController {
-    constructor(private readonly songsRepository: SongsRepository) {}
+    constructor(
+        private readonly songsRepository: SongsRepository,
+        private readonly geminiService: GeminiService
+    ) {}
 
     // POST /songs
     async createSong(req: Request, res: Response): Promise<void> {
@@ -54,5 +63,15 @@ export class SongsController {
         }
 
         res.status(200).send({ song });
+    }
+
+    // POST /normalize-song-title
+    async normalizeSongTitle(req: Request, res: Response): Promise<void> {
+        const dto = NormalizeSongTitleRequest.parse(req.body);
+
+        const normalizedTitle = await this.geminiService.normalizeSongTitle(dto.title);
+
+        const response: NormalizeSongTitleResponse = { normalizedTitle };
+        res.status(200).send(response);
     }
 }

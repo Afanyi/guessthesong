@@ -226,6 +226,10 @@ export class Routes {
         // Songs Routes
         this.router.post("/songs", this.songsController.createSong.bind(this.songsController));
         this.router.get("/songs/:id", this.songsController.getSongById.bind(this.songsController));
+        this.router.post(
+            "/normalize-song-title",
+            this.songsController.normalizeSongTitle.bind(this.songsController)
+        );
 
         // Download YouTube Playlist Route
         this.router.post("/download-youtube-playlist", async (req, res) => {

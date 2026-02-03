@@ -19,6 +19,7 @@
     "author": "",
     "license": "ISC",
     "dependencies": {
+        "@google/genai": "^1.39.0",
         "@guessthesong/dto": "0.1.0",
         "@types/jws": "^3.2.11",
         "bcrypt": "^6.0.0",
