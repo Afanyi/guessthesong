@@ -13,6 +13,7 @@ import { Label } from "./ui/label";
 import { Tooltipped } from "@/components/Tooltipped";
 import { routes } from "@/utils/routes";
 import { useApiRequest } from "@/hooks/useApiRequest";
+import { normalize } from "@/utils/songTitleNormalizer";
 
 export function YoutubeImporter() {
     const { apiRequest } = useApiRequest();
@@ -123,6 +124,18 @@ export function YoutubeImporter() {
         setPlaylist(newPlaylist);
     };
 
+    const handleNormalize = async () => {
+        if (!playlist) return;
+        const newPlaylist = { ...playlist };
+        const normalizedTitles = await Promise.all(
+            playlist.songs.map((song) => normalize(song.originalTitle))
+        );
+        newPlaylist.songs.forEach((song, index) => {
+            song.newTitle = normalizedTitles[index];
+        });
+        setPlaylist(newPlaylist);
+    };
+
     return (
         <Card>
             <CardHeader>
@@ -164,7 +177,12 @@ export function YoutubeImporter() {
 
                 {playlist && (
                     <div className="mt-6">
-                        <h3 className="text-lg font-semibold mb-4">{playlist.title}</h3>
+                        <div className="flex items-center justify-between mb-4">
+                            <h3 className="text-lg font-semibold">{playlist.title}</h3>
+                            <Button type="button" variant="outline" onClick={handleNormalize}>
+                                Normalize titles with AI
+                            </Button>
+                        </div>
                         <div className="overflow-x-auto border rounded-lg">
                             <table className="w-full">
                                 <thead className="bg-gray-100 border-b">
