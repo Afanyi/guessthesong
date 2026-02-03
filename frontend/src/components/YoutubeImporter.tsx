@@ -4,6 +4,8 @@ import {
     DownloadProgress,
     type DownloadYoutubePlaylistRequest,
     type DownloadYoutubePlaylistResponse,
+    type NormalizeSongTitleRequest,
+    type NormalizeSongTitleResponse,
 } from "@guessthesong/dto";
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -36,7 +38,7 @@ export function YoutubeImporter() {
         songs: [
             {
                 id: "1",
-                originalTitle: "song 1",
+                originalTitle: "Nightcore - Be Alive (Extended Mix)",
                 lengthSeconds: 180,
                 channel: "channel 1",
                 newTitle: "song 1",
@@ -44,7 +46,7 @@ export function YoutubeImporter() {
             },
             {
                 id: "2",
-                originalTitle: "song 2",
+                originalTitle: "Tilt - Invisible (Lost Tribe Vocal Mix) [1999]",
                 lengthSeconds: 200,
                 channel: "channel 2",
                 newTitle: "song 2",
@@ -52,7 +54,7 @@ export function YoutubeImporter() {
             },
             {
                 id: "3",
-                originalTitle: "song 3",
+                originalTitle: "Mesmerizing Midnight",
                 lengthSeconds: 240,
                 channel: "channel 3",
                 newTitle: "song 3",
@@ -124,11 +126,20 @@ export function YoutubeImporter() {
     };
 
     const handleNormalize = async () => {
-        const testTitle = "Linkin Park - The Emptiness Machine(GPF Remix) [Official AMV]";
-        const response = await apiRequest("/normalize-song-title", "POST", {
-            payload: { title: testTitle },
+        if (!playlist) return;
+        const titles = playlist.songs.map((song) => song.originalTitle);
+        const response = await apiRequest<NormalizeSongTitleRequest, NormalizeSongTitleResponse>(
+            "/normalize-song-title",
+            "POST",
+            {
+                payload: { titles },
+            }
+        );
+        const newPlaylist = { ...playlist };
+        newPlaylist.songs.forEach((song, index) => {
+            song.newTitle = response.normalizedTitles[index];
         });
-        console.log("Test request result:", response);
+        setPlaylist(newPlaylist);
     };
 
     return (

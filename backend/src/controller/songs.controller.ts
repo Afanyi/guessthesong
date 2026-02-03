@@ -69,9 +69,9 @@ export class SongsController {
     async normalizeSongTitle(req: Request, res: Response): Promise<void> {
         const dto = NormalizeSongTitleRequest.parse(req.body);
 
-        const normalizedTitle = await this.geminiService.normalizeSongTitle(dto.title);
+        const normalizedTitles = await this.geminiService.normalizeSongTitles(dto.titles);
 
-        const response: NormalizeSongTitleResponse = { normalizedTitle };
+        const response: NormalizeSongTitleResponse = { normalizedTitles };
         res.status(200).send(response);
     }
 }

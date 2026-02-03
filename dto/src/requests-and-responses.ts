@@ -53,11 +53,11 @@ export type DownloadProgress = z.infer<typeof DownloadProgress>;
 
 // POST /normalize-song-title
 export const NormalizeSongTitleRequest = z.object({
-    title: z.string().min(1, "Title is required"),
+    titles: z.array(z.string()),
 });
 export type NormalizeSongTitleRequest = z.infer<typeof NormalizeSongTitleRequest>;
 
 export const NormalizeSongTitleResponse = z.object({
-    normalizedTitle: z.string(),
+    normalizedTitles: z.array(z.string()),
 });
 export type NormalizeSongTitleResponse = z.infer<typeof NormalizeSongTitleResponse>;
