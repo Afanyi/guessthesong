@@ -8,11 +8,13 @@ export const playlist = pgTable("playlists", {
     name: varchar("name", { length: 256 }).notNull(),
 });
 
-export const song = pgTable("songs", {
+export const song = pgTable("song", {
     ...commonSchema,
     filename: varchar("filename", { length: 128 }).notNull(),
     title: varchar("title", { length: 256 }).notNull(),
-    playlistId: uuid("playlist_id").notNull(),
+    playlistId: uuid("playlist_id")
+        .notNull()
+        .references(() => playlist.id, { onDelete: "cascade" }),
 });
 
 export const playlistRelations = relations(playlist, ({ many }) => ({

@@ -14,7 +14,7 @@ export class RoomFlowManager {
                     room,
                     songs: room.playlist.songs.map((song) => ({
                         title: song.title,
-                        url: "http://localhost:3000/songs/" + song.filename, // TODO
+                        url: "http://127.0.0.1:3000/songs/" + song.filename, // TODO
                     })),
                 });
             }
@@ -79,14 +79,6 @@ export class RoomFlow {
     private onGameFinished?: (payload: GameFinishedPayload) => Promise<void>;
 
     constructor(options: { room: Room; songs: { title: string; url: string }[] }) {
-        // this.room = room;
-        // this.createRoundWithRandomSong = deps.createRoundWithRandomSong;
-        // this.resetRoundsForRoom = deps.resetRoundsForRoom;
-        // this.onGameFinished = deps.onGameFinished;
-        // // IMPORTANT: this must be HTTP base, never DATABASE_URL
-        // // FIXME: make this usable for local and Docker development (backend container instead of localhost in Docker)
-        // this.musicBaseUrl = deps.musicBaseUrl ?? "http://localhost:3000";
-
         this.room = options.room;
         this.songs = options.songs;
         this.state = { lobby: { players: [], chat: [] } };

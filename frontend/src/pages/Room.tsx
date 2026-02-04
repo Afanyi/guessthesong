@@ -59,7 +59,7 @@ export function Room() {
     useEffect(() => {
         if (!roomId || !wsToken) return;
 
-        openWebsocket(`ws://localhost:3000/api/rooms/${roomId}/ws?token=${wsToken}`, (msg) => {
+        openWebsocket(`ws://127.0.0.1:3000/api/rooms/${roomId}/ws?token=${wsToken}`, (msg) => {
             console.log("Server sent WS message ", msg);
             if (msg.type === "startTimerAndMusic") {
                 if (roomGameplayRef.current) {

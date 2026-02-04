@@ -11,7 +11,7 @@ import {
     DownloadYoutubePlaylistResponse,
     DownloadProgress,
 } from "@guessthesong/dto";
-import { song as songsDb } from "src/database/schema";
+import { playlist, song as songsDb } from "src/database/schema";
 import { SsePool } from "src/services/sse-pool";
 
 // Example payload: `{"_type": "url", "ie_key": "Youtube", "id": "QdQr2u-Kb9g", "url": "https://www.youtube.com/watch?v=QdQr2u-Kb9g", "title": "Frontliner & Geck-o - Up There", "description": null, "duration": 262, "channel_id": "UCR4AAANS4F_77AcFkpMDFkA", "channel": "Geck-o", "channel_url": "https://www.youtube.com/channel/UCR4AAANS4F_77AcFkpMDFkA", "uploader": "Geck-o", "uploader_id": "@Geck-o-", "uploader_url": "https://www.youtube.com/@Geck-o-", "thumbnails": [{"url": "https://i.ytimg.com/vi/QdQr2u-Kb9g/hqdefault.jpg?sqp=-oaymwE1CKgBEF5IVfKriqkDKAgBFQAAiEIYAXABwAEG8AEB-AH-CYAC0AWKAgwIABABGGUgYihRMA8=&rs=AOn4CLCwAV6lJPDzcAhHOKtw5RZy_kYb_A", "height": 94, "width": 168}, {"url": "https://i.ytimg.com/vi/QdQr2u-Kb9g/hqdefault.jpg?sqp=-oaymwE1CMQBEG5IVfKriqkDKAgBFQAAiEIYAXABwAEG8AEB-AH-CYAC0AWKAgwIABABGGUgYihRMA8=&rs=AOn4CLACcmlt0YjKaEtNifLQjV8hVspLRg", "height": 110, "width": 196}, {"url": "https://i.ytimg.com/vi/QdQr2u-Kb9g/hqdefault.jpg?sqp=-oaymwE2CPYBEIoBSFXyq4qpAygIARUAAIhCGAFwAcABBvABAfgB_gmAAtAFigIMCAAQARhlIGIoUTAP&rs=AOn4CLDacgIv33DnEg2nseSlRKKpnx3Lqw", "height": 138, "width": 246}, {"url": "https://i.ytimg.com/vi/QdQr2u-Kb9g/hqdefault.jpg?sqp=-oaymwE2CNACELwBSFXyq4qpAygIARUAAIhCGAFwAcABBvABAfgB_gmAAtAFigIMCAAQARhlIGIoUTAP&rs=AOn4CLC8cv_LydlcCPjwsFwaozf_v4Ssiw", "height": 188, "width": 336}], "timestamp": null, "release_timestamp": null, "availability": null, "view_count": 15000, "live_status": null, "channel_is_verified": null, "__x_forwarded_for_ip": null, "webpage_url": "https://www.youtube.com/watch?v=QdQr2u-Kb9g", "original_url": "https://www.youtube.com/watch?v=QdQr2u-Kb9g", "webpage_url_basename": "watch", "webpage_url_domain": "youtube.com", "extractor": "youtube", "extractor_key": "Youtube", "playlist_count": 2, "playlist": "fwe \"\" test", "playlist_id": "PL9f79vaU9-Iwhei2UTh3JQiWJbbEGBF88", "playlist_title": "fwe \"\" test", "playlist_uploader": "kangalio 2", "playlist_uploader_id": "@kangalio2", "playlist_channel": "kangalio 2", "playlist_channel_id": "UCR8LkIhjLe-EonfXL7m6jCA", "playlist_webpage_url": "https://www.youtube.com/playlist?list=PL9f79vaU9-Iwhei2UTh3JQiWJbbEGBF88", "n_entries": 2, "playlist_index": 2, "__last_playlist_index": 2, "playlist_autonumber": 2, "epoch": 1769771663, "duration_string": "4:22", "release_year": null, "_version": {"version": "2025.12.08", "current_git_head": null, "release_git_head": "7a52ff29d86efc8f3adeba977b2009ce40b8e52e", "repository": "yt-dlp/yt-dlp"}}`
@@ -140,9 +140,9 @@ async function downloadPlaylistFromUrl(
     db: Database,
     setProgress: (_: DownloadProgress) => void
 ): Promise<undefined | { statusCode: number; message: string }> {
-    console.log(`Starting to download playlist from URL: ${url}`);
-
     await downloadPlaylist({ url, setProgress, songs });
+
+    console.log(`yt-dlp process finished: ${url}`);
 
     const downloadedVideos = songs.filter((song) =>
         fs.existsSync(path.join(SONGS_DIR, `${song.id}.mp3`))
@@ -159,24 +159,18 @@ async function downloadPlaylistFromUrl(
     );
 
     try {
-        // FIXME: categorize properly and fill existing metadata
-        await db
-            .insert(songsDb)
-            .values(
-                downloadedVideos.map((video) => ({
-                    externalId: `${video.id}.mp3`,
-                    source: "local",
-                    artist: "Unknown Artist",
-                    album: "Unknown Album",
-                    category: "Pop" as const,
-                    title: video.title,
-                    playlistName,
-                }))
-            )
-            // TODO: this is a temporary measure; we should add a join table for playlist_songs so that we can have the same song in multiple playlists but only once in the songs table and downloaded once
-            .onConflictDoNothing({
-                target: [songsDb.externalId, songsDb.source],
-            });
+        const [insertedPlaylist] = await db
+            .insert(playlist)
+            .values({ name: playlistName })
+            .returning({ id: playlist.id });
+
+        await db.insert(songsDb).values(
+            downloadedVideos.map((video) => ({
+                filename: `${video.id}.mp3`,
+                title: video.title,
+                playlistId: insertedPlaylist.id,
+            }))
+        );
     } catch (error) {
         console.error("Database insert error:", error);
         throw error;
@@ -188,11 +182,12 @@ export async function startDownloadPlaylistFromUrl(
     db: Database,
     ssePool: SsePool
 ): Promise<DownloadYoutubePlaylistResponse> {
-    console.log(`Starting to download playlist from URL: ${url}`);
+    console.log(`YouTube playlist download requested: ${url}`);
 
     const progressUpdate = ssePool.spawn();
     const songs = await fetchPlaylistMetadata(url);
     (async () => {
+        console.log(`Download audio in background: ${url}`);
         await downloadPlaylistFromUrl(url, songs, db, progressUpdate.push);
         progressUpdate.finish();
     })();

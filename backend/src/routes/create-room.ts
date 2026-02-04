@@ -26,7 +26,7 @@ export async function createRoom(request: CreateRoomRequest): Promise<CreateRoom
         songs: (await db.select().from(song).where(eq(song.playlistId, newRoom.playlistId))).map(
             (song) => ({
                 title: song.title,
-                url: "http://localhost:3000/songs/" + song.filename, // TODO
+                url: "http://127.0.0.1:3000/songs/" + song.filename, // TODO
             })
         ),
     });

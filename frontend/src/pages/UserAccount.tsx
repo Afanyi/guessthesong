@@ -84,8 +84,8 @@ export function UserAccount() {
                 setUsername(current.username);
                 setEmail(current.email);
 
-                const [myRooms, allA, unlockedA] = await Promise.all([
-                    fetchMyRooms(),
+                const [{ rooms: myRooms }, allA, unlockedA] = await Promise.all([
+                    apiRequest<never, any>("/users/rooms", "GET"),
                     fetchAllAchievements(),
                     fetchUserUnlocked(current.id),
                 ]);
