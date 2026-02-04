@@ -144,8 +144,8 @@ export async function initializeDependencyInjection() {
     await seedUsers(DI.db, DI.utils.passwordHasher);
     await seedAchievements(DI.db);
     await seedUserAchievements(DI.db);
-    await seedRooms(DI.db);
     await seedSongs(DI.db);
+    await seedRooms(DI.db);
 
     // Initialize Controllers
     DI.controllers = {

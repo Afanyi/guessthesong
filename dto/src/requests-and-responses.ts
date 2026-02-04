@@ -61,3 +61,15 @@ export const NormalizeSongTitleResponse = z.object({
     normalizedTitles: z.array(z.string()),
 });
 export type NormalizeSongTitleResponse = z.infer<typeof NormalizeSongTitleResponse>;
+
+// GET /playlists
+export const PlaylistItem = z.object({
+    name: z.string(),
+    id: z.string(),
+});
+export type PlaylistItem = z.infer<typeof PlaylistItem>;
+
+export const ListPlaylistsResponse = z.object({
+    playlists: z.array(PlaylistItem),
+});
+export type ListPlaylistsResponse = z.infer<typeof ListPlaylistsResponse>;

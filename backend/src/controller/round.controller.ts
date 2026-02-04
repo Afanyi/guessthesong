@@ -28,7 +28,7 @@ export class RoundController {
 
         const song = await this.songsRepository.getRandomUnusedSongForRoom(
             dto.roomId,
-            room.category
+            room.playlistId
         );
 
         if (!song) {

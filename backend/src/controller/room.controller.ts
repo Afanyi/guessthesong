@@ -2,7 +2,6 @@ import { Request, Response } from "express";
 import { z } from "zod";
 
 import { RoomRepository } from "../database/repository/room.repository";
-import { createRoomSchema, updateRoomSchema } from "@guessthesong/dto";
 
 const idSchema = z.string().uuid({
     message: "Invalid room id format. Please provide a valid UUID.",

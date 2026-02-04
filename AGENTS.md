@@ -21,6 +21,17 @@ await apiRequest<MyEndpointRequest, MyEndpointResponse>(
 
 # Standardize API request and response types in dto
 
+dto:
+
+```ts
+export const MyEndpointRequest = z.object({ foo: z.string() });
+export type MyEndpointRequest = z.infer<typeof MyEndpointRequest>;
+export const MyEndpointResponse = z.object({ bar: z.string() });
+export type MyEndpointResponse = z.infer<typeof MyEndpointResponse>;
+```
+
+frontend/backend:
+
 ```ts
 import type { MyEndpointRequest, MyEndpointResponse } from "@guessthesong/dto";
 ```
@@ -57,3 +68,29 @@ const submit = async () => {};
 ```
 
 Do NOT use `setError` or similar.
+
+# Rebuild database after changing schema
+
+`docker compose down -v db && docker compose up -d db && sleep 3 && yarn workspace game-backend db:push`
+
+Use push over generate/migrate because we don't yet have a production database and migrations are overkill
+
+# Let Express convert exceptions to 500
+
+Do NOT write a manual try-catch
+
+# Use few temporary variables
+
+BAD:
+
+```ts
+const foo = options.provider.getFoo();
+const bar = foo.toBar();
+return bar.something();
+```
+
+GOOD:
+
+```ts
+return options.provider.getFoo().toBar().something();
+```

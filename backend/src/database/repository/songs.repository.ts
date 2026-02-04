@@ -2,7 +2,7 @@ import type { Database } from "../index";
 import { eq, and, notInArray, sql } from "drizzle-orm";
 import { round } from "../schema/round.schema";
 import { songs } from "../schema/songs.schema";
-import { CreateSongs, SongCategory } from "@guessthesong/dto";
+import { CreateSongs } from "@guessthesong/dto";
 
 export class SongsRepository {
     constructor(private readonly database: Database) {}
@@ -22,7 +22,7 @@ export class SongsRepository {
                 title: data.title,
                 artist: data.artist,
                 album: data.album,
-                category: data.category,
+                playlistId: data.playlistId,
             })
             .returning({
                 id: songs.id,
@@ -36,7 +36,7 @@ export class SongsRepository {
         return created;
     }
 
-    async getRandomUnusedSongForRoom(roomId: string, category: SongCategory) {
+    async getRandomUnusedSongForRoom(roomId: string, playlistId: string) {
         const used = await this.database
             .select({ songId: round.songId })
             .from(round)
@@ -48,8 +48,8 @@ export class SongsRepository {
 
         const whereClause =
             usedIds.length > 0
-                ? and(eq(songs.category, category), notInArray(songs.id, usedIds))
-                : eq(songs.category, category);
+                ? and(eq(songs.playlistId, playlistId), notInArray(songs.id, usedIds))
+                : eq(songs.playlistId, playlistId);
 
         const [picked] = await this.database
             .select()

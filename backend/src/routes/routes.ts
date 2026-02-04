@@ -5,7 +5,13 @@ import { AchievementController } from "../controller/achievement.controller";
 import { AuthController } from "../controller/auth.controller";
 import { GuessController } from "../controller/guesses.controller";
 import { HealthController } from "../controller/health.controller";
-import { JoinRoomRequest, DownloadYoutubePlaylistRequest } from "@guessthesong/dto";
+import {
+    JoinRoomRequest,
+    DownloadYoutubePlaylistRequest,
+    NormalizeSongTitleRequest,
+    ListPlaylistsResponse,
+    createSongsSchema,
+} from "@guessthesong/dto";
 import { LeaderboardController } from "../controller/leaderboard.controller";
 import { ParticipantController } from "../controller/room_players.controller";
 import { RoomController } from "../controller/room.controller";
@@ -230,6 +236,14 @@ export class Routes {
             "/normalize-song-title",
             this.songsController.normalizeSongTitle.bind(this.songsController)
         );
+        this.router.get("/playlists", async (req, res) => {
+            res.status(200).send({
+                playlists: (await this.db.query.playlist.findMany()).map((p) => ({
+                    name: p.name,
+                    id: p.id,
+                })),
+            } satisfies ListPlaylistsResponse);
+        });
 
         // Download YouTube Playlist Route
         this.router.post("/download-youtube-playlist", async (req, res) => {

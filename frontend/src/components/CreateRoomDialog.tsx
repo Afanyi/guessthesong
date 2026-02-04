@@ -9,7 +9,7 @@ import {
     DialogTitle,
     DialogFooter,
 } from "@/components/ui/dialog";
-import type { Category, DbRoom } from "@guessthesong/dto";
+import type { DbRoom, PlaylistItem, ListPlaylistsResponse } from "@guessthesong/dto";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -17,8 +17,7 @@ import { Tooltipped } from "./Tooltipped";
 import { createRoom } from "../api/rooms";
 import { routes } from "@/utils/routes";
 import { useAuth } from "@/providers/AuthProvider";
-
-const CATEGORIES: Category[] = ["Pop", "Hip-Hop", "Rock", "R&B", "Country", "German"];
+import { useApiRequest } from "@/hooks/useApiRequest";
 
 function randomRoomCode() {
     return Math.floor(100000 + Math.random() * 900000);
@@ -37,7 +36,9 @@ export function CreateRoomDialog({
     const { user: authUser, isLoggedIn } = useAuth();
     const username = authUser?.username ?? "";
 
-    const [category, setCategory] = useState<Category>("Pop");
+    const [playlistId, setPlaylistId] = useState<string | null>(null);
+    const [playlists, setPlaylists] = useState<PlaylistItem[]>([]);
+    const [loadingPlaylists, setLoadingPlaylists] = useState(false);
     const [roundCount, setRoundCount] = useState(10);
     const [pin, setPin] = useState<string>("");
 
@@ -47,6 +48,7 @@ export function CreateRoomDialog({
 
     const [name, setName] = useState("");
     const [inProgress, setInProgress] = useState(false);
+    const { apiRequest } = useApiRequest();
 
     // Reset state when opened or redirected due to not being logged in
     useEffect(() => {
@@ -57,8 +59,18 @@ export function CreateRoomDialog({
         if (!isLoggedIn) {
             requestClose();
             navigate(routes.login);
+            return;
         }
-    }, [isOpen, isLoggedIn, navigate, requestClose]);
+
+        // Fetch available playlists
+        (async () => {
+            const response = await apiRequest<never, ListPlaylistsResponse>("/playlists", "GET", {
+                setInProgress: setLoadingPlaylists,
+            });
+            setPlaylists(response.playlists);
+            setPlaylistId(response.playlists[0].id);
+        })();
+    }, [isOpen, isLoggedIn, navigate, requestClose, apiRequest]);
 
     const whyCantSubmit = [
         !isLoggedIn && "Please log in",
@@ -69,9 +81,11 @@ export function CreateRoomDialog({
             (!/^\d+$/.test(pin) || Number(pin) > 9999) &&
             "PIN must be a number <= 9999",
         inProgress && "Currently creating...",
+        playlistId === null && "Loading playlists...",
     ].filter(Boolean) as string[];
 
     const submit = async () => {
+        if (playlistId === null) return;
         try {
             setInProgress(true);
             setError(null);
@@ -87,7 +101,7 @@ export function CreateRoomDialog({
                 name: name.trim(),
                 roomCode,
                 pin: Number(pin),
-                category: category.trim() as Category,
+                playlistId,
                 roundCount,
                 roomStatus: "open",
                 roundDurationSeconds: 30,
@@ -143,19 +157,23 @@ export function CreateRoomDialog({
                     </div>
 
                     <div>
-                        <Label htmlFor="category">Category</Label>
+                        <Label htmlFor="playlist">Playlist</Label>
                         <select
-                            id="category"
-                            value={category}
-                            onChange={(e) => setCategory(e.target.value as Category)}
-                            disabled={inProgress}
+                            id="playlist"
+                            value={playlistId}
+                            onChange={(e) => setPlaylistId(e.target.value)}
+                            disabled={inProgress || loadingPlaylists || playlists.length === 0}
                             className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
                         >
-                            {CATEGORIES.map((c) => (
-                                <option key={c} value={c}>
-                                    {c}
-                                </option>
-                            ))}
+                            {playlists.length === 0 ? (
+                                <option value="">No playlists available</option>
+                            ) : (
+                                playlists.map((p) => (
+                                    <option key={p.id} value={p.id}>
+                                        {p.name}
+                                    </option>
+                                ))
+                            )}
                         </select>
                     </div>
 

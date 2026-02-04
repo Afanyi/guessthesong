@@ -4,16 +4,9 @@ import { relations } from "drizzle-orm";
 import { commonSchema } from "./common.schema";
 import { participant } from "./room_players.schema";
 import { user } from "./user.schema";
+import { playlist } from "./songs.schema";
 
 export const statusEnum = pgEnum("room_status", ["open", "closed", "running", "preparing"]);
-export const categoryEnum = pgEnum("room_category", [
-    "Pop",
-    "Hip-Hop",
-    "Rock",
-    "R&B",
-    "Country",
-    "German",
-]);
 export const room = pgTable(
     "room",
     {
@@ -28,19 +21,23 @@ export const room = pgTable(
         pin: integer().notNull(),
         roomStatus: statusEnum().notNull().default("open"),
         roundCount: integer("round_count").notNull().default(10),
-        category: categoryEnum().notNull(),
+        playlistId: uuid("playlist_id")
+            .notNull()
+            .references(() => playlist.id),
         roundDurationSeconds: integer("round_duration_seconds").notNull().default(60),
     },
-    (table) => ({
-        unq_room_code: unique().on(table.roomCode),
-        host_user: index("room_user_id_idx").on(table.hostUserId),
-    })
+    (table) => [unique().on(table.roomCode), index("room_user_id_idx").on(table.hostUserId)]
 );
 
 export const eventRelations = relations(room, ({ one, many }) => ({
     user: one(user, {
         fields: [room.hostUserId],
         references: [user.id],
+    }),
+
+    playlist: one(playlist, {
+        fields: [room.playlistId],
+        references: [playlist.id],
     }),
 
     participants: many(participant),

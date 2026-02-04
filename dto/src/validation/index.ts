@@ -1,4 +1,3 @@
-export * from "./room.validation";
 export * from "./user.validation";
 export * from "./achievement.validation";
 export * from "./user_achievement.validation";

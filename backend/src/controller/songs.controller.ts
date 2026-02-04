@@ -7,6 +7,7 @@ import {
     songsCategory,
     NormalizeSongTitleRequest,
     NormalizeSongTitleResponse,
+    ListPlaylistsResponse,
 } from "@guessthesong/dto";
 import { GeminiService } from "../services/gemini.service";
 

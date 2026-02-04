@@ -3,7 +3,7 @@ import { user } from "./schema/user.schema";
 import { achievement } from "./schema/achievment.schema";
 import { userAchievement } from "./schema/user_achievement.schema";
 import { room } from "./schema/rooms.schema";
-import { songs } from "./schema/songs.schema";
+import { playlist, songs } from "./schema/songs.schema";
 import { PasswordHasher } from "src/utils/password-hasher";
 
 export async function seedUsers(db: Database, passwordHasher: PasswordHasher) {
@@ -153,6 +153,18 @@ export async function seedRooms(db: Database) {
         );
     }
 
+    // Get playlists to assign to rooms
+    const playlists = await db.query.playlist.findMany({
+        columns: { id: true, name: true },
+    });
+
+    if (playlists.length === 0) {
+        throw new Error("Cannot seed rooms because no playlists were found. Seed songs first.");
+    }
+
+    // Map playlist names to IDs for easy lookup
+    const playlistByName = Object.fromEntries(playlists.map((p) => [p.name, p.id]));
+
     await db.insert(room).values([
         {
             hostUserId: aliceId,
@@ -161,7 +173,7 @@ export async function seedRooms(db: Database) {
             pin: 1234,
             roomStatus: "open",
             roundCount: 10,
-            category: "Pop",
+            playlistId: playlistByName["Pop"] ?? playlists[0].id,
         },
         {
             hostUserId: bobId,
@@ -170,7 +182,7 @@ export async function seedRooms(db: Database) {
             pin: 4321,
             roomStatus: "preparing",
             roundCount: 8,
-            category: "Rock",
+            playlistId: playlistByName["Rock"] ?? playlists[0].id,
         },
         {
             hostUserId: charlieId,
@@ -179,36 +191,25 @@ export async function seedRooms(db: Database) {
             pin: 5555,
             roomStatus: "open",
             roundCount: 12,
-            category: "Hip-Hop",
+            playlistId: playlistByName["Hip-Hop"] ?? playlists[0].id,
         },
     ]);
 
     console.log("✅ Rooms seeded");
 }
-type SongInsert = typeof songs.$inferInsert;
-
-type Header = { name: SongInsert["category"] };
-type SongItem = { title: string; url: string };
-type Playlist = { songs: readonly (Header | SongItem)[] };
-
-function isSongItem(x: Header | SongItem): x is SongItem {
-    return "url" in x && "title" in x;
-}
 
 export async function seedSongs(db: Database) {
-    const existing = await db.query.songs.findFirst();
-
-    if (existing) {
+    if (await db.query.songs.findFirst()) {
         console.log("🌱 Songs already seeded");
         return;
     }
 
     console.log("🌱 Seeding songs...");
 
-    const PLAYLISTS: readonly Playlist[] = [
+    const playlists = [
         {
+            name: "Christmas",
             songs: [
-                { name: "Country" },
                 { title: "all i want for christmas is you", url: "1.mp3" },
                 { title: "baby it's cold outside", url: "2.mp3" },
                 { title: "do they know it's christmas", url: "3.mp3" },
@@ -233,8 +234,8 @@ export async function seedSongs(db: Database) {
             ],
         },
         {
+            name: "2010s",
             songs: [
-                { name: "R&B" },
                 { title: "7 years", url: "22.mp3" },
                 { title: "set fire to the rain", url: "23.mp3" },
                 { title: "someone like you", url: "24.mp3" },
@@ -272,23 +273,20 @@ export async function seedSongs(db: Database) {
         },
     ];
 
-    const values: SongInsert[] = PLAYLISTS.flatMap((playlist) => {
-        const header = playlist.songs.find((x): x is Header => "name" in x);
-        const category: SongInsert["category"] = header?.name ?? "Pop";
+    for (const p of playlists) {
+        const [insertedPlaylist] = await db
+            .insert(playlist)
+            .values({ name: p.name })
+            .returning({ id: playlist.id });
 
-        return playlist.songs
-            .filter(isSongItem) // ✅ narrows to items that have title+url
-            .map((song) => ({
-                externalId: song.url,
-                source: "local",
-                title: song.title,
-                artist: "Unknown Artist",
-                album: "Unknown Album",
-                category,
-            }));
-    });
+        await db.insert(songs).values(
+            p.songs.map((s) => ({
+                filename: s.url,
+                title: s.title,
+                playlistId: insertedPlaylist.id,
+            }))
+        );
+    }
 
-    await db.insert(songs).values(values).onConflictDoNothing();
-
-    console.log(`✅ Songs seeded (${values.length})`);
+    console.log(`✅ Songs seeded (${playlists.length} playlists)`);
 }
