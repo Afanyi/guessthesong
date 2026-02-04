@@ -8,7 +8,7 @@ export * from "./guesses.schema";
 export * from "./achievment.schema";
 export * from "./user_achievement.schema";
 
-import { room } from "./rooms.schema";
+import { room, roomRelations } from "./rooms.schema";
 import { user } from "./user.schema";
 import { participant } from "./room_players.schema";
 import { round } from "./round.schema";
@@ -27,4 +27,5 @@ export const databaseSchema = {
     guess,
     achievement,
     userAchievement,
+    roomRelations,
 };

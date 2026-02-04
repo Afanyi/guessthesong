@@ -2,21 +2,20 @@ import { toast } from "sonner";
 import { useEffect, useMemo, useState } from "react";
 import { z } from "zod";
 
-import type { DbRoom, DbUser } from "@guessthesong/dto";
+import type { DbUser } from "@guessthesong/dto";
 import {
-    roomsResponseSchema,
     selectAchievementSchema,
     selectUserAchievementSchema,
     userWrappedSchema,
 } from "@guessthesong/dto";
 
-import { deleteRoom } from "@/api/rooms";
 import { dicebearUrl } from "@/lib/avatar";
 import { fetchAllAchievements, fetchUserUnlocked } from "@/api/user_achievement";
 import { getAccessToken } from "@/api/joinRoom";
 import { routes } from "@/utils/routes";
 import { updateUser, deleteUser } from "@/api/user";
 import { useAuth } from "@/providers/AuthProvider";
+import { useApiRequest } from "@/hooks/useApiRequest";
 
 import { JoinRoomDialog } from "@/components/JoinRoomDialog";
 import { Button } from "@/components/ui/button";
@@ -50,25 +49,11 @@ async function fetchUser(): Promise<DbUser> {
     return userWrappedSchema.parse(await res.json()).user;
 }
 
-/**
- * Fetches the rooms created by the current authenticated user from the backend.
- */
-async function fetchMyRooms(): Promise<DbRoom[]> {
-    const token = getAccessToken();
-    if (!token) throw new Error("Not authenticated");
-
-    const res = await fetch(`${routes.api.users}/rooms`, {
-        headers: { Authorization: `Bearer ${token}` },
-    });
-
-    if (!res.ok) throw new Error("Failed to load rooms");
-    return roomsResponseSchema.parse(await res.json()).rooms;
-}
-
 export function UserAccount() {
     const {
         actions: { onLogout, onTokenUpdated },
     } = useAuth();
+    const { apiRequest } = useApiRequest();
 
     const [user, setUser] = useState<DbUser | null>(null);
     const [rooms, setRooms] = useState<DbRoom[]>([]);
@@ -211,15 +196,9 @@ export function UserAccount() {
     const onDeleteRoom = async (roomId: string) => {
         if (!window.confirm("Delete this room?")) return;
 
-        try {
-            await deleteRoom(roomId);
-            setRooms((prev) => prev.filter((r) => r.id !== roomId));
-            toast.success("Room deleted");
-        } catch (e) {
-            toast.error("Delete failed", {
-                description: e instanceof Error ? e.message : String(e),
-            });
-        }
+        await apiRequest<never, void>(`/rooms/${roomId}`, "DELETE");
+        setRooms((prev) => prev.filter((r) => r.id !== roomId));
+        toast.success("Room deleted");
     };
 
     const onCopyRoomLink = async (roomId: string) => {

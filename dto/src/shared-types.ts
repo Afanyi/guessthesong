@@ -7,6 +7,7 @@ export const RoomSpec = z.object({
     roundTime: z.number(),
     ownerPlayerName: z.string(),
     playlistName: z.string(),
+    pin: z.number(),
 });
 export type RoomSpec = z.infer<typeof RoomSpec>;
 

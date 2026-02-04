@@ -1,8 +1,18 @@
 import { z } from "zod";
 import { Room, RoomSpec } from "./shared-types.js";
 
-// GET /room
-export const ListRoomsResponse = z.array(Room);
+// GET /rooms
+export const ListedRoom = z.object({
+    name: z.string(),
+    id: z.string(),
+    numberOfRounds: z.number(),
+    roundTime: z.number(),
+    playlistName: z.string(),
+    ownerPlayerName: z.string(),
+    roomStatus: z.string(),
+});
+export type ListedRoom = z.infer<typeof ListedRoom>;
+export const ListRoomsResponse = z.array(ListedRoom);
 export type ListRoomsResponse = z.infer<typeof ListRoomsResponse>;
 
 // POST /room

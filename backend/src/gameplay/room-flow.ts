@@ -1,4 +1,4 @@
-import { DbRoom, DbSongs, RoomSpec, ServerToClientMessage } from "@guessthesong/dto";
+import { DbSongs, Room, RoomSpec, ServerToClientMessage } from "@guessthesong/dto";
 import { generateHints } from "./hints";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -13,7 +13,7 @@ export type CreateRoundResult =
     | { ok: false; reason: "NO_UNUSED_SONGS_LEFT" };
 
 export class RoomFlow {
-    private room: DbRoom;
+    private room: Room;
 
     private createRoundWithRandomSong: (args: {
         roomId: string;
@@ -63,7 +63,7 @@ export class RoomFlow {
     private onGameFinished?: (payload: GameFinishedPayload) => Promise<void>;
 
     constructor(
-        room: DbRoom,
+        room: Room,
         deps: {
             createRoundWithRandomSong: (args: {
                 roomId: string;
@@ -85,20 +85,20 @@ export class RoomFlow {
         this.state = { lobby: { players: [], chat: [] } };
     }
 
-    public setRoom(room: DbRoom) {
+    public setRoom(room: Room) {
         this.room = room;
     }
 
     private getRoundSeconds(): number {
-        return this.room.roundDurationSeconds ?? 60;
+        return this.room.roundTime ?? 60;
     }
 
-    private toClientRoomOptions(room: DbRoom): RoomSpec {
+    private toClientRoomOptions(room: Room): RoomSpec {
         return {
             name: room.name,
-            numberOfRounds: room.roundCount,
-            roundTime: room.roundDurationSeconds ?? 60,
-            playlistName: room.category,
+            numberOfRounds: room.numberOfRounds,
+            roundTime: room.roundTime ?? 60,
+            playlistName: room.playlistName,
             password: room.password,
         } as any;
     }
@@ -308,7 +308,7 @@ export class RoomFlow {
 
         const songSelection: { title: string; url: string }[] = [];
 
-        for (let roundNumber = 1; roundNumber <= this.room.roundCount; roundNumber++) {
+        for (let roundNumber = 1; roundNumber <= this.room.numberOfRounds; roundNumber++) {
             const result = await this.createRoundWithRandomSong({
                 roomId: this.room.id,
                 roundNumber,
@@ -353,7 +353,7 @@ export class RoomFlow {
         const gameplay = this.state.gameplay;
         const roundSeconds = this.getRoundSeconds();
 
-        for (let roundI = 0; roundI < this.room.roundCount && !gameplay.gameAborted; roundI++) {
+        for (let roundI = 0; roundI < this.room.numberOfRounds && !gameplay.gameAborted; roundI++) {
             gameplay.players.forEach((p) => (p.done = false));
             gameplay.currentRound.hintTimeouts.forEach(clearTimeout);
 

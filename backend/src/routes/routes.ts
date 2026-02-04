@@ -8,9 +8,9 @@ import { HealthController } from "../controller/health.controller";
 import {
     JoinRoomRequest,
     DownloadYoutubePlaylistRequest,
-    NormalizeSongTitleRequest,
     ListPlaylistsResponse,
-    createSongsSchema,
+    ListRoomsResponse,
+    CreateRoomRequest,
 } from "@guessthesong/dto";
 import { LeaderboardController } from "../controller/leaderboard.controller";
 import { ParticipantController } from "../controller/room_players.controller";
@@ -24,6 +24,7 @@ import { startDownloadPlaylistFromUrl } from "./download-youtube-playlist";
 import { verifyAccess } from "../middleware/auth.middleware";
 import { Database } from "../database";
 import { SsePool } from "../services/sse-pool";
+import { room } from "../database/schema/rooms.schema";
 
 export class Routes {
     private router: Router;
@@ -109,13 +110,50 @@ export class Routes {
         this.router.get("/users/:id", this.userController.getUserById.bind(this.userController));
 
         // Room Routes
-        this.router.get("/rooms", this.roomController.getRooms.bind(this.roomController));
+        this.router.get("/rooms", async (req, res) => {
+            const rooms = await this.db.query.room.findMany({
+                with: {
+                    playlist: true,
+                },
+            });
+            res.status(200).json(
+                rooms.map((r) => ({
+                    name: r.name,
+                    id: r.id,
+                    numberOfRounds: r.roundCount,
+                    roundTime: r.roundDurationSeconds,
+                    playlistName: r.playlist.name,
+                    ownerPlayerName: r.hostUserId,
+                    pin: r.pin,
+                    players: [],
+                    roomStatus: "TODO",
+                })) satisfies ListRoomsResponse
+            );
+        });
         this.router.get("/rooms/:id", this.roomController.getRoomById.bind(this.roomController));
-        this.router.post(
-            "/rooms",
-            verifyAccess,
-            this.roomController.createRoom.bind(this.roomController)
-        );
+        this.router.post("/rooms", verifyAccess, async (req, res) => {
+            const validation = CreateRoomRequest.safeParse(req.body);
+            if (!validation.success) {
+                return res.status(400).json({ error: "Invalid request body" });
+            }
+
+            const data = validation.data;
+            const [createdRoom] = await this.db
+                .insert(room)
+                .values({
+                    hostUserId: req.user!.id,
+                    name: data.name,
+                    roomCode: Math.floor(Math.random() * 1000000),
+                    pin: data.pin,
+                    roundCount: data.numberOfRounds,
+                    roundDurationSeconds: data.roundTime,
+                    playlistId: data.playlistName,
+                    roomStatus: "open",
+                })
+                .returning();
+
+            res.status(201).json(createdRoom);
+        });
         this.router.put(
             "/rooms/:id",
             verifyAccess,

@@ -9,12 +9,16 @@ import {
     DialogTitle,
     DialogFooter,
 } from "@/components/ui/dialog";
-import type { DbRoom, PlaylistItem, ListPlaylistsResponse } from "@guessthesong/dto";
+import type {
+    CreateRoomRequest,
+    DbRoom,
+    PlaylistItem,
+    ListPlaylistsResponse,
+} from "@guessthesong/dto";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tooltipped } from "./Tooltipped";
-import { createRoom } from "../api/rooms";
 import { routes } from "@/utils/routes";
 import { useAuth } from "@/providers/AuthProvider";
 import { useApiRequest } from "@/hooks/useApiRequest";
@@ -86,34 +90,27 @@ export function CreateRoomDialog({
 
     const submit = async () => {
         if (playlistId === null) return;
-        try {
-            setInProgress(true);
-            setError(null);
 
-            if (!authUser?.id) {
-                requestClose();
-                navigate(routes.login);
-                return;
-            }
-
-            const room = await createRoom({
-                hostUserId: authUser.id,
-                name: name.trim(),
-                roomCode,
-                pin: Number(pin),
-                playlistId,
-                roundCount,
-                roomStatus: "open",
-                roundDurationSeconds: 30,
-            });
-
-            onCreated(room);
+        if (!authUser?.id) {
             requestClose();
-        } catch (e) {
-            setError(e instanceof Error ? e.message : "Failed to create room");
-        } finally {
-            setInProgress(false);
+            navigate(routes.login);
+            return;
         }
+
+        const createdRoom = await apiRequest<CreateRoomRequest, DbRoom>("/rooms", "POST", {
+            payload: {
+                name: name.trim(),
+                pin: Number(pin),
+                numberOfRounds: roundCount,
+                roundTime: 30,
+                ownerPlayerName: username,
+                playlistName: playlistId,
+            },
+            setInProgress,
+        });
+
+        onCreated(createdRoom);
+        requestClose();
     };
 
     return (

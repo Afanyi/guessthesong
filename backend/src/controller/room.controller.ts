@@ -10,21 +10,6 @@ const idSchema = z.string().uuid({
 export class RoomController {
     constructor(private readonly roomRepository: RoomRepository) {}
 
-    // POST /rooms
-    async createRoom(req: Request, res: Response): Promise<void> {
-        // Ensure that the hostUserId is set from the authenticated user
-        if (!req.user) {
-            res.status(401).json({ errors: ["No or invalid authorization provided"] });
-            return;
-        }
-
-        const dto = createRoomSchema.parse({ ...(req.body ?? {}), hostUserId: req.user.id });
-
-        const createdRoom = await this.roomRepository.createRoom(dto);
-
-        res.status(201).send({ room: createdRoom });
-    }
-
     // GET /rooms
     async getRooms(_req: Request, res: Response): Promise<void> {
         const rooms = await this.roomRepository.getAllRooms();
