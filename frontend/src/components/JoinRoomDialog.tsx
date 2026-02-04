@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
-import type { DbRoom } from "@guessthesong/dto";
+import type { DbRoom, JoinRoomRequest, JoinRoomResponse } from "@guessthesong/dto";
 import {
     Dialog,
     DialogContent,
@@ -14,7 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tooltipped } from "./Tooltipped";
-import { joinRoomApi } from "@/api/joinRoom";
+import { useApiRequest } from "@/hooks/useApiRequest";
 import { routes } from "@/utils/routes";
 import { useAuth } from "@/providers/AuthProvider";
 
@@ -28,6 +28,7 @@ export function JoinRoomDialog({
     requestClose: () => void;
 }) {
     const navigate = useNavigate();
+    const { apiRequest } = useApiRequest();
 
     const { user: authUser, isLoggedIn } = useAuth();
     const username = authUser?.username ?? "";
@@ -67,23 +68,22 @@ export function JoinRoomDialog({
             navigate(routes.login);
             return;
         }
-        try {
-            setInProgress(true);
-            setError(null);
 
-            const wsToken = await joinRoomApi(room.id, {
-                userId: authUser.id,
-                password: requiresPin ? password.trim() : undefined,
-            });
+        const response = await apiRequest<JoinRoomRequest, JoinRoomResponse>(
+            `/rooms/${room.id}/join`,
+            "POST",
+            {
+                payload: {
+                    userId: authUser.id,
+                    playerName: username,
+                    password: requiresPin ? password.trim() : undefined,
+                },
+                setInProgress,
+            }
+        );
 
-            sessionStorage.setItem(`wsToken:${room.id}`, wsToken);
-
-            navigate(`${routes.room}/${room.id}`, { state: { wsToken } });
-        } catch (e) {
-            setError(e instanceof Error ? e.message : "Failed to join room");
-        } finally {
-            setInProgress(false);
-        }
+        sessionStorage.setItem(`wsToken:${room.id}`, response.wsToken);
+        navigate(`${routes.room}/${room.id}`, { state: { wsToken: response.wsToken } });
     };
 
     return (

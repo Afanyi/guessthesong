@@ -25,6 +25,7 @@ import { verifyAccess } from "../middleware/auth.middleware";
 import { Database } from "../database";
 import { SsePool } from "../services/sse-pool";
 import { room } from "../database/schema/rooms.schema";
+import { createRoom } from "./create-room";
 
 export class Routes {
     private router: Router;
@@ -120,7 +121,7 @@ export class Routes {
                 rooms.map((r) => ({
                     name: r.name,
                     id: r.id,
-                    numberOfRounds: r.roundCount,
+                    numberOfRounds: r.numberOfRounds,
                     roundTime: r.roundDurationSeconds,
                     playlistName: r.playlist.name,
                     ownerPlayerName: r.hostUserId,
@@ -134,25 +135,12 @@ export class Routes {
         this.router.post("/rooms", verifyAccess, async (req, res) => {
             const validation = CreateRoomRequest.safeParse(req.body);
             if (!validation.success) {
-                return res.status(400).json({ error: "Invalid request body" });
+                return res
+                    .status(400)
+                    .json({ error: "Invalid request body", details: validation.error });
             }
 
-            const data = validation.data;
-            const [createdRoom] = await this.db
-                .insert(room)
-                .values({
-                    hostUserId: req.user!.id,
-                    name: data.name,
-                    roomCode: Math.floor(Math.random() * 1000000),
-                    pin: data.pin,
-                    roundCount: data.numberOfRounds,
-                    roundDurationSeconds: data.roundTime,
-                    playlistId: data.playlistName,
-                    roomStatus: "open",
-                })
-                .returning();
-
-            res.status(201).json(createdRoom);
+            res.status(201).json(createRoom(validation.data));
         });
         this.router.put(
             "/rooms/:id",
@@ -287,7 +275,9 @@ export class Routes {
         this.router.post("/download-youtube-playlist", async (req, res) => {
             const validation = DownloadYoutubePlaylistRequest.safeParse(req.body);
             if (!validation.success) {
-                return res.status(400).json({ message: "Invalid request body" });
+                return res
+                    .status(400)
+                    .json({ message: "Invalid request body", details: validation.error });
             }
 
             const result = await startDownloadPlaylistFromUrl(

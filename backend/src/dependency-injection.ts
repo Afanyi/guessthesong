@@ -34,9 +34,6 @@ import { RoundsService } from "./services/round.services";
 import { SsePool } from "./services/sse-pool";
 import { GeminiService } from "./services/gemini.service";
 
-//  gameplay
-import { RoomFlowManager } from "./gameplay/room-flow-manager";
-
 import {
     seedUsers,
     seedAchievements,
@@ -44,12 +41,14 @@ import {
     seedRooms,
     seedSongs,
 } from "./database/seed";
+import { RoomFlowManager } from "./gameplay/room-flow";
 
 export const DI = {} as {
     app: App;
     db: Database;
     server: Server;
     routes: Routes;
+    roomFlowManager: RoomFlowManager;
 
     repositories: {
         achievement: AchievementRepository;
@@ -66,10 +65,6 @@ export const DI = {} as {
         rounds: RoundsService;
         ssePool: SsePool;
         gemini: GeminiService;
-    };
-
-    gameplay: {
-        roomFlowManager: RoomFlowManager;
     };
 
     utils: {
@@ -119,18 +114,6 @@ export async function initializeDependencyInjection() {
         gemini: new GeminiService(ENV.GEMINI_API_KEY),
     };
 
-    // Initialize Gameplay (uses repos + services)
-    DI.gameplay = {
-        roomFlowManager: new RoomFlowManager(
-            DI.repositories.room,
-            DI.repositories.participant,
-            DI.repositories.user,
-            DI.services.rounds,
-            // must be HTTP base, never DATABASE_URL (see comment in room-flow.ts)
-            { musicBaseUrl: process.env.BACKEND_BASE_URL }
-        ),
-    };
-
     // Initialize Utils
     DI.utils = {
         passwordHasher: new PasswordHasher(10),
@@ -139,6 +122,8 @@ export async function initializeDependencyInjection() {
             issuer: "guessthesong.auth",
         }),
     };
+
+    DI.roomFlowManager = new RoomFlowManager();
 
     // seeds
     await seedUsers(DI.db, DI.utils.passwordHasher);

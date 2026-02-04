@@ -52,7 +52,7 @@ export class RoomRepository {
                 roomCode: data.roomCode,
                 pin: data.pin,
                 roomStatus: data.roomStatus,
-                roundCount: data.roundCount,
+                numberOfRounds: data.numberOfRounds,
                 category: data.category,
                 roundDurationSeconds: data.roundDurationSeconds,
             })
@@ -63,7 +63,7 @@ export class RoomRepository {
                 roomCode: room.roomCode,
                 pin: room.pin,
                 roomStatus: room.roomStatus,
-                roundCount: room.roundCount,
+                numberOfRounds: room.numberOfRounds,
                 category: room.category,
                 roundDurationSeconds: room.roundDurationSeconds,
                 createdAt: room.createdAt,

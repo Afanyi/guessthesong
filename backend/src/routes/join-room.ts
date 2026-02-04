@@ -5,6 +5,7 @@ import { eq } from "drizzle-orm";
 import jws from "jws";
 
 import { ParticipantRepository } from "../database/repository/room_players.repository";
+import { DI } from "src/dependency-injection";
 
 export class JoinRoomError extends Error {
     constructor(
@@ -80,6 +81,13 @@ export async function joinRoom(
         }),
         secret,
     });
+
+    DI.roomFlowManager.roomFlows[roomId].ensurePlayerInLobby(
+        userId,
+        request.playerName,
+        "TODO",
+        "TODO"
+    );
 
     return { wsToken };
 }

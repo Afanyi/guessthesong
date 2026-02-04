@@ -2,9 +2,9 @@ import { Database } from ".";
 import { user } from "./schema/user.schema";
 import { achievement } from "./schema/achievment.schema";
 import { userAchievement } from "./schema/user_achievement.schema";
-import { room } from "./schema/rooms.schema";
-import { playlist, songs } from "./schema/songs.schema";
+import { playlist, song } from "./schema/songs.schema";
 import { PasswordHasher } from "src/utils/password-hasher";
+import { createRoom } from "src/routes/create-room";
 
 export async function seedUsers(db: Database, passwordHasher: PasswordHasher) {
     const existing = await db.query.user.findFirst();
@@ -162,44 +162,33 @@ export async function seedRooms(db: Database) {
         throw new Error("Cannot seed rooms because no playlists were found. Seed songs first.");
     }
 
-    // Map playlist names to IDs for easy lookup
-    const playlistByName = Object.fromEntries(playlists.map((p) => [p.name, p.id]));
-
-    await db.insert(room).values([
-        {
-            hostUserId: aliceId,
-            name: "Alice's Pop Room",
-            roomCode: 111111, // must be unique
-            pin: 1234,
-            roomStatus: "open",
-            roundCount: 10,
-            playlistId: playlistByName["Pop"] ?? playlists[0].id,
-        },
-        {
-            hostUserId: bobId,
-            name: "Bob's Rock Arena",
-            roomCode: 222222,
-            pin: 4321,
-            roomStatus: "preparing",
-            roundCount: 8,
-            playlistId: playlistByName["Rock"] ?? playlists[0].id,
-        },
-        {
-            hostUserId: charlieId,
-            name: "Charlie Hip-Hop Night",
-            roomCode: 333333,
-            pin: 5555,
-            roomStatus: "open",
-            roundCount: 12,
-            playlistId: playlistByName["Hip-Hop"] ?? playlists[0].id,
-        },
-    ]);
+    createRoom({
+        name: "Alice's Pop Room",
+        hostUserId: aliceId,
+        pin: 1234,
+        numberOfRounds: 10,
+        playlistId: playlists[0].id,
+    });
+    createRoom({
+        name: "Bob's Rock Arena",
+        hostUserId: bobId,
+        pin: 4321,
+        numberOfRounds: 8,
+        playlistId: playlists[0].id,
+    });
+    createRoom({
+        name: "Charlie Hip-Hop Night",
+        hostUserId: charlieId,
+        pin: 5555,
+        numberOfRounds: 12,
+        playlistId: playlists[0].id,
+    });
 
     console.log("✅ Rooms seeded");
 }
 
 export async function seedSongs(db: Database) {
-    if (await db.query.songs.findFirst()) {
+    if (await db.query.song.findFirst()) {
         console.log("🌱 Songs already seeded");
         return;
     }
@@ -279,7 +268,7 @@ export async function seedSongs(db: Database) {
             .values({ name: p.name })
             .returning({ id: playlist.id });
 
-        await db.insert(songs).values(
+        await db.insert(song).values(
             p.songs.map((s) => ({
                 filename: s.url,
                 title: s.title,

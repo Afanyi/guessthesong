@@ -1,21 +1,21 @@
 import type { Database } from "../index";
 import { eq, and, notInArray, sql } from "drizzle-orm";
 import { round } from "../schema/round.schema";
-import { songs } from "../schema/songs.schema";
+import { song } from "../schema/songs.schema";
 import { CreateSongs } from "@guessthesong/dto";
 
 export class SongsRepository {
     constructor(private readonly database: Database) {}
 
     async getSongById(id: string) {
-        return this.database.query.songs.findFirst({
+        return this.database.query.song.findFirst({
             where: (songs, { eq }) => eq(songs.id, id),
         });
     }
 
     async createSongs(data: CreateSongs) {
         const [created] = await this.database
-            .insert(songs)
+            .insert(song)
             .values({
                 externalId: data.externalId,
                 source: data.source,
@@ -25,12 +25,12 @@ export class SongsRepository {
                 playlistId: data.playlistId,
             })
             .returning({
-                id: songs.id,
-                externalId: songs.externalId,
-                source: songs.source,
-                title: songs.title,
-                artist: songs.artist,
-                album: songs.album,
+                id: song.id,
+                externalId: song.externalId,
+                source: song.source,
+                title: song.title,
+                artist: song.artist,
+                album: song.album,
             });
 
         return created;
@@ -48,12 +48,12 @@ export class SongsRepository {
 
         const whereClause =
             usedIds.length > 0
-                ? and(eq(songs.playlistId, playlistId), notInArray(songs.id, usedIds))
-                : eq(songs.playlistId, playlistId);
+                ? and(eq(song.playlistId, playlistId), notInArray(song.id, usedIds))
+                : eq(song.playlistId, playlistId);
 
         const [picked] = await this.database
             .select()
-            .from(songs)
+            .from(song)
             .where(whereClause)
             .orderBy(sql`random()`)
             .limit(1);

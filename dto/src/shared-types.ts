@@ -1,19 +1,18 @@
 import { z } from "zod";
 
 export const RoomSpec = z.object({
+    hostUserId: z.string(),
     name: z.string(),
-    password: z.string().nullable().optional(),
+    pin: z.number().nullable(),
     numberOfRounds: z.number(),
-    roundTime: z.number(),
-    ownerPlayerName: z.string(),
-    playlistName: z.string(),
-    pin: z.number(),
+    playlistId: z.string(),
+    roundDurationSeconds: z.number(),
 });
 export type RoomSpec = z.infer<typeof RoomSpec>;
 
 export const Room = RoomSpec.extend({
     id: z.string(),
-    players: z.array(z.string()),
+    roomStatus: z.string(),
 });
 export type Room = z.infer<typeof Room>;
 

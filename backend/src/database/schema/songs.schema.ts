@@ -8,7 +8,7 @@ export const playlist = pgTable("playlists", {
     name: varchar("name", { length: 256 }).notNull(),
 });
 
-export const songs = pgTable("songs", {
+export const song = pgTable("songs", {
     ...commonSchema,
     filename: varchar("filename", { length: 128 }).notNull(),
     title: varchar("title", { length: 256 }).notNull(),
@@ -16,12 +16,12 @@ export const songs = pgTable("songs", {
 });
 
 export const playlistRelations = relations(playlist, ({ many }) => ({
-    songs: many(songs),
+    songs: many(song),
 }));
 
-export const songsRelations = relations(songs, ({ one }) => ({
+export const songsRelations = relations(song, ({ one }) => ({
     playlist: one(playlist, {
-        fields: [songs.playlistId],
+        fields: [song.playlistId],
         references: [playlist.id],
     }),
 }));

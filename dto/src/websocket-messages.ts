@@ -56,15 +56,6 @@ export type ServerToClientMessage = z.infer<typeof ServerToClientMessage>;
 
 export const ClientToServerMessage = z.discriminatedUnion("type", [
     z.object({
-        type: z.literal("configure"),
-        roomName: z.string(),
-        theme: Playlist,
-        allowExplicit: z.boolean(),
-        pin: z.string().optional(),
-        numberOfRounds: z.number().min(1).max(20),
-        roundDurationSeconds: z.number().min(10).max(300),
-    }),
-    z.object({
         type: z.literal("start"),
     }),
     z.object({

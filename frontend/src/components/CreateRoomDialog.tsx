@@ -43,10 +43,8 @@ export function CreateRoomDialog({
     const [playlistId, setPlaylistId] = useState<string | null>(null);
     const [playlists, setPlaylists] = useState<PlaylistItem[]>([]);
     const [loadingPlaylists, setLoadingPlaylists] = useState(false);
-    const [roundCount, setRoundCount] = useState(10);
+    const [numberOfRounds, setNumberOfRounds] = useState(10);
     const [pin, setPin] = useState<string>("");
-
-    const [error, setError] = useState<string | null>(null);
 
     const roomCode = useMemo(() => randomRoomCode(), [isOpen]);
 
@@ -57,9 +55,6 @@ export function CreateRoomDialog({
     // Reset state when opened or redirected due to not being logged in
     useEffect(() => {
         if (!isOpen) return;
-        setError(null);
-        setInProgress(false);
-
         if (!isLoggedIn) {
             requestClose();
             navigate(routes.login);
@@ -79,7 +74,7 @@ export function CreateRoomDialog({
     const whyCantSubmit = [
         !isLoggedIn && "Please log in",
         name.trim().length < 3 && "Room name must be at least 3 characters",
-        roundCount <= 0 && "Round count must be > 0",
+        numberOfRounds <= 0 && "Round count must be > 0",
         pin.length === 0 && "PIN is required",
         pin.length > 0 &&
             (!/^\d+$/.test(pin) || Number(pin) > 9999) &&
@@ -101,10 +96,10 @@ export function CreateRoomDialog({
             payload: {
                 name: name.trim(),
                 pin: Number(pin),
-                numberOfRounds: roundCount,
-                roundTime: 30,
-                ownerPlayerName: username,
-                playlistName: playlistId,
+                numberOfRounds: numberOfRounds,
+                roundDurationSeconds: 30,
+                hostUserId: authUser.id,
+                playlistId: playlistId,
             },
             setInProgress,
         });
@@ -122,12 +117,6 @@ export function CreateRoomDialog({
                 </DialogHeader>
 
                 <div className="space-y-4">
-                    {error && (
-                        <div className="rounded border border-red-300 bg-red-50 p-2 text-sm text-red-700">
-                            {error}
-                        </div>
-                    )}
-
                     <div>
                         <Label htmlFor="username">Username</Label>
                         <Input
@@ -176,13 +165,13 @@ export function CreateRoomDialog({
 
                     <div className="grid grid-cols-2 gap-4">
                         <div>
-                            <Label htmlFor="roundCount">Rounds</Label>
+                            <Label htmlFor="numberOfRounds">Rounds</Label>
                             <Input
-                                id="roundCount"
+                                id="numberOfRounds"
                                 type="number"
                                 min={1}
-                                value={roundCount}
-                                onChange={(e) => setRoundCount(Number(e.target.value))}
+                                value={numberOfRounds}
+                                onChange={(e) => setNumberOfRounds(Number(e.target.value))}
                                 disabled={inProgress}
                             />
                         </div>

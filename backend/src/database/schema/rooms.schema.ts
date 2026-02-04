@@ -15,9 +15,9 @@ export const room = pgTable("room", {
 
     name: varchar("name", { length: 128 }).notNull(),
 
-    pin: integer().notNull(),
+    pin: integer(),
     roomStatus: statusEnum().notNull().default("open"),
-    roundCount: integer("round_count").notNull().default(10),
+    numberOfRounds: integer("number_of_rounds").notNull().default(10),
     playlistId: uuid("playlist_id")
         .notNull()
         .references(() => playlist.id),

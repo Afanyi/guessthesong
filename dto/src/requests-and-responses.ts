@@ -16,9 +16,16 @@ export const ListRoomsResponse = z.array(ListedRoom);
 export type ListRoomsResponse = z.infer<typeof ListRoomsResponse>;
 
 // POST /room
-export const CreateRoomRequest = RoomSpec;
+export const CreateRoomRequest = z.object({
+    name: z.string(),
+    hostUserId: z.string(),
+    playlistId: z.string(),
+    numberOfRounds: z.number(),
+    roundDurationSeconds: z.number(),
+    pin: z.number().optional(),
+});
 export type CreateRoomRequest = z.infer<typeof CreateRoomRequest>;
-export const CreateRoomResponse = Room;
+export const CreateRoomResponse = z.object({ id: z.string() });
 export type CreateRoomResponse = z.infer<typeof CreateRoomResponse>;
 
 // PUT /room/:id
@@ -27,7 +34,8 @@ export type EditRoomRequest = z.infer<typeof EditRoomRequest>;
 
 // POST /room/:id/player
 export const JoinRoomRequest = z.object({
-    userId: z.string().uuid(),
+    userId: z.uuid(),
+    playerName: z.string(),
     password: z.string().optional(),
 });
 export type JoinRoomRequest = z.infer<typeof JoinRoomRequest>;

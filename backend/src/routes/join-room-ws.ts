@@ -63,25 +63,19 @@ export async function acceptConnection(
     // 3) ensure participant exists in DB
     await ensureParticipant(roomIdFromPath, userId);
 
-    // 4) get or create gameplay flow (RAM state)
-    const flow = await DI.gameplay.roomFlowManager.getOrCreate(roomIdFromPath);
+    // 4) attach socket so broadcastState works
+    const flow = DI.roomFlowManager.roomFlows[roomIdFromPath];
+    await flow.setPlayerWebsocket(userId, async (msg) => {
+        // Do not crash the server if the client disconnects mid-broadcast
+        if (ws.readyState !== WebSocket.OPEN) return;
 
-    // 5) attach socket so broadcastState works
-    await DI.gameplay.roomFlowManager.attachUserSocket({
-        roomId: roomIdFromPath,
-        userId,
-        send: async (msg) => {
-            // Do not crash the server if the client disconnects mid-broadcast
-            if (ws.readyState !== WebSocket.OPEN) return;
-
-            await new Promise<void>((resolve) => {
-                try {
-                    ws.send(JSON.stringify(msg), () => resolve());
-                } catch {
-                    resolve();
-                }
-            });
-        },
+        await new Promise<void>((resolve) => {
+            try {
+                ws.send(JSON.stringify(msg), () => resolve());
+            } catch {
+                resolve();
+            }
+        });
     });
 
     // 6) handle messages
@@ -94,19 +88,16 @@ export async function acceptConnection(
             return;
         }
 
-        if (msg.type === "chat") flow.processChatMessage(playerName, msg.text);
-        else if (msg.type === "reaction") flow.processReactionClicked(playerName, msg.emoji);
+        if (msg.type === "chat") flow.processChatMessage(user.id, playerName, msg.text);
+        else if (msg.type === "reaction") flow.processReactionClicked(user.id, msg.emoji);
         else if (msg.type === "start") flow.processStartClicked();
         else if (msg.type === "stop") flow.processStopClicked();
         else if (msg.type === "skip") flow.processSkipClicked();
-        else if (msg.type === "configure") flow.processConfigureRoom(playerName);
         else msg satisfies never;
     };
 
     // 7) cleanup on close
     ws.on("close", () => {
-        DI.gameplay.roomFlowManager
-            .detachUserSocket({ roomId: roomIdFromPath, userId })
-            .catch((err) => console.error("detachUserSocket error:", err));
+        flow.detachPlayerWebsocket(playerName);
     });
 }

@@ -480,7 +480,7 @@ function CreatedRoomsCard(props: {
                                     <div className="min-w-0">
                                         <div className="font-semibold truncate">{room.name}</div>
                                         <div className="text-sm text-muted-foreground">
-                                            {room.category} · {room.roundCount} rounds
+                                            {room.category} · {room.numberOfRounds} rounds
                                         </div>
                                         <div className="text-sm text-muted-foreground">
                                             Status: {room.roomStatus}

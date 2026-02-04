@@ -12,7 +12,7 @@ import { room, roomRelations } from "./rooms.schema";
 import { user } from "./user.schema";
 import { participant } from "./room_players.schema";
 import { round } from "./round.schema";
-import { playlist, songs } from "./songs.schema";
+import { playlist, playlistRelations, song, songsRelations } from "./songs.schema";
 import { guess } from "./guesses.schema";
 import { achievement } from "./achievment.schema";
 import { userAchievement } from "./user_achievement.schema";
@@ -23,7 +23,9 @@ export const databaseSchema = {
     participant,
     round,
     playlist,
-    songs,
+    song,
+    playlistRelations,
+    songsRelations,
     guess,
     achievement,
     userAchievement,

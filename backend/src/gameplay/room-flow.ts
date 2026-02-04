@@ -1,5 +1,27 @@
 import { DbSongs, Room, RoomSpec, ServerToClientMessage } from "@guessthesong/dto";
 import { generateHints } from "./hints";
+import { DI } from "src/dependency-injection";
+
+export class RoomFlowManager {
+    public roomFlows: Record<string, RoomFlow> = {};
+
+    constructor() {
+        (async () => {
+            for (const room of await DI.db.query.room.findMany({
+                with: { playlist: { with: { songs: true } } },
+            })) {
+                this.roomFlows[room.id] = new RoomFlow({
+                    room,
+                    songs: room.playlist.songs.map((song) => ({
+                        title: song.title,
+                        url: "http://localhost:3000/songs/" + song.filename, // TODO
+                    })),
+                });
+            }
+            console.log("Populated RoomFlowManager with rooms:", Object.keys(this.roomFlows));
+        })();
+    }
+}
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -14,20 +36,13 @@ export type CreateRoundResult =
 
 export class RoomFlow {
     private room: Room;
-
-    private createRoundWithRandomSong: (args: {
-        roomId: string;
-        roundNumber: number;
-    }) => Promise<CreateRoundResult>;
-
-    private resetRoundsForRoom: undefined | ((roomId: string) => Promise<void>);
-
-    private musicBaseUrl: string;
+    private songs: { title: string; url: string }[];
 
     private state:
         | {
               lobby: {
                   players: {
+                      id: string;
                       name: string;
                       send: undefined | ((_: ServerToClientMessage) => Promise<void>);
                       avatarStyle: string;
@@ -39,6 +54,7 @@ export class RoomFlow {
         | {
               gameplay: {
                   players: {
+                      id: string;
                       name: string;
                       send: undefined | ((_: ServerToClientMessage) => Promise<void>);
                       currentReaction?: { emoji: string; timeout: NodeJS.Timeout };
@@ -62,45 +78,22 @@ export class RoomFlow {
 
     private onGameFinished?: (payload: GameFinishedPayload) => Promise<void>;
 
-    constructor(
-        room: Room,
-        deps: {
-            createRoundWithRandomSong: (args: {
-                roomId: string;
-                roundNumber: number;
-            }) => Promise<CreateRoundResult>;
-            resetRoundsForRoom?: (roomId: string) => Promise<void>;
-            musicBaseUrl?: string;
-            onGameFinished?: (payload: GameFinishedPayload) => Promise<void>;
-        }
-    ) {
-        this.room = room;
-        this.createRoundWithRandomSong = deps.createRoundWithRandomSong;
-        this.resetRoundsForRoom = deps.resetRoundsForRoom;
-        this.onGameFinished = deps.onGameFinished;
-        // IMPORTANT: this must be HTTP base, never DATABASE_URL
-        // FIXME: make this usable for local and Docker development (backend container instead of localhost in Docker)
-        this.musicBaseUrl = deps.musicBaseUrl ?? "http://localhost:3000";
+    constructor(options: { room: Room; songs: { title: string; url: string }[] }) {
+        // this.room = room;
+        // this.createRoundWithRandomSong = deps.createRoundWithRandomSong;
+        // this.resetRoundsForRoom = deps.resetRoundsForRoom;
+        // this.onGameFinished = deps.onGameFinished;
+        // // IMPORTANT: this must be HTTP base, never DATABASE_URL
+        // // FIXME: make this usable for local and Docker development (backend container instead of localhost in Docker)
+        // this.musicBaseUrl = deps.musicBaseUrl ?? "http://localhost:3000";
 
+        this.room = options.room;
+        this.songs = options.songs;
         this.state = { lobby: { players: [], chat: [] } };
     }
 
-    public setRoom(room: Room) {
-        this.room = room;
-    }
-
-    private getRoundSeconds(): number {
-        return this.room.roundTime ?? 60;
-    }
-
     private toClientRoomOptions(room: Room): RoomSpec {
-        return {
-            name: room.name,
-            numberOfRounds: room.numberOfRounds,
-            roundTime: room.roundTime ?? 60,
-            playlistName: room.playlistName,
-            password: room.password,
-        } as any;
+        return room;
     }
 
     private async sleep(seconds: number, signal?: AbortSignal) {
@@ -153,17 +146,12 @@ export class RoomFlow {
     private startMusicAndTimer() {
         if (!("gameplay" in this.state)) return;
 
-        // You store url = song.externalId, e.g. "9" or "19"
-        const trackId =
-            this.state.gameplay.songSelection[this.state.gameplay.currentRound.index].url;
-
-        // build a real HTTP URL
-        const fullMusicUrl = `${this.musicBaseUrl}/songs/${trackId}`;
+        const url = this.state.gameplay.songSelection[this.state.gameplay.currentRound.index].url;
 
         this.state.gameplay.players.forEach((p) =>
             p.send?.({
                 type: "startTimerAndMusic",
-                musicUrl: fullMusicUrl,
+                musicUrl: url,
             })
         );
     }
@@ -187,15 +175,23 @@ export class RoomFlow {
         return correctTitle.trim().toLowerCase() === guess.trim().toLowerCase();
     }
 
-    public ensurePlayerInLobby(playerName: string, avatarStyle: string, avatarSeed: string) {
+    public ensurePlayerInLobby(
+        playerId: string,
+        playerName: string,
+        avatarStyle: string,
+        avatarSeed: string
+    ) {
+        console.log("Joining player", playerId, playerName);
+
         const players =
             "lobby" in this.state ? this.state.lobby.players : this.state.gameplay.players;
 
-        const exists = players.some((p) => p.name === playerName);
+        const exists = players.some((p) => p.id === playerId);
         if (exists) return;
 
         if ("lobby" in this.state) {
             this.state.lobby.players.push({
+                id: playerId,
                 name: playerName,
                 send: undefined,
                 avatarStyle,
@@ -207,6 +203,7 @@ export class RoomFlow {
 
         // Allow late-join while a game is running
         this.state.gameplay.players.push({
+            id: playerId,
             name: playerName,
             send: undefined,
             currentReaction: undefined,
@@ -219,13 +216,14 @@ export class RoomFlow {
     }
 
     public async setPlayerWebsocket(
-        playerName: string,
+        playerId: string,
         send: (_: ServerToClientMessage) => Promise<void>
     ) {
+        console.log("Setting websocket for player", playerId);
         const players =
             "lobby" in this.state ? this.state.lobby.players : this.state.gameplay.players;
 
-        const player = players.find((p) => p.name === playerName);
+        const player = players.find((p) => p.id === playerId);
         if (!player) return;
 
         player.send = send;
@@ -233,25 +231,24 @@ export class RoomFlow {
 
         // Late joiner: ensure they also start hearing the current track
         if ("gameplay" in this.state) {
-            const trackId =
+            const url =
                 this.state.gameplay.songSelection[this.state.gameplay.currentRound.index].url;
-            const fullMusicUrl = `${this.musicBaseUrl}/songs/${trackId}`;
-            await send({ type: "startTimerAndMusic", musicUrl: fullMusicUrl } as any);
+            await send({ type: "startTimerAndMusic", musicUrl: url } as any);
         }
     }
 
-    public async detachPlayerWebsocket(playerName: string) {
+    public async detachPlayerWebsocket(playerId: string) {
         const players =
             "lobby" in this.state ? this.state.lobby.players : this.state.gameplay.players;
 
-        const player = players.find((p) => p.name === playerName);
+        const player = players.find((p) => p.id === playerId);
         if (!player) return;
 
         player.send = undefined;
         this.broadcastState();
     }
 
-    public async processChatMessage(author: string, text: string) {
+    public async processChatMessage(authorId: string, author: string, text: string) {
         if ("lobby" in this.state) {
             this.state.lobby.chat.push({ author, text });
             this.broadcastState();
@@ -259,7 +256,7 @@ export class RoomFlow {
         }
 
         if ("gameplay" in this.state) {
-            const player = this.state.gameplay.players.find((x) => x.name === author);
+            const player = this.state.gameplay.players.find((x) => x.id === authorId);
             if (!player) return;
 
             if (this.isCorrectGuess(text) && !player.done) {
@@ -281,10 +278,10 @@ export class RoomFlow {
         this.state satisfies never;
     }
 
-    public async processReactionClicked(playerName: string, emoji: string) {
+    public async processReactionClicked(playerId: string, emoji: string) {
         if (!("gameplay" in this.state)) return;
 
-        const player = this.state.gameplay.players.find((x) => x.name === playerName);
+        const player = this.state.gameplay.players.find((x) => x.id === playerId);
         if (!player) return;
 
         if (player.currentReaction) clearTimeout(player.currentReaction.timeout);
@@ -301,34 +298,23 @@ export class RoomFlow {
     }
 
     public async processStartClicked() {
+        function shuffle<T>(array: T[]): T[] {
+            const copy = [...array];
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy;
+        }
+
         if (!("lobby" in this.state)) return;
 
-        // NOTE: Allow restarting the same room: clear previously created rounds so songs are not "used" forever.
-        await this.resetRoundsForRoom?.(this.room.id);
-
-        const songSelection: { title: string; url: string }[] = [];
-
-        for (let roundNumber = 1; roundNumber <= this.room.numberOfRounds; roundNumber++) {
-            const result = await this.createRoundWithRandomSong({
-                roomId: this.room.id,
-                roundNumber,
-            });
-
-            if (!result.ok) {
-                this.state.lobby.chat.push({
-                    author: "system",
-                    text: "Cannot start: no unused songs left for this room/category.",
-                });
-                this.broadcastState();
-                return;
-            }
-
-            songSelection.push({ title: result.song.title, url: result.song.externalId });
-        }
+        const songSelection = shuffle(this.songs).slice(0, this.room.numberOfRounds);
 
         this.state = {
             gameplay: {
                 players: this.state.lobby.players.map((p) => ({
+                    id: p.id,
                     name: p.name,
                     send: p.send,
                     currentReaction: undefined,
@@ -351,8 +337,6 @@ export class RoomFlow {
         };
 
         const gameplay = this.state.gameplay;
-        const roundSeconds = this.getRoundSeconds();
-
         for (let roundI = 0; roundI < this.room.numberOfRounds && !gameplay.gameAborted; roundI++) {
             gameplay.players.forEach((p) => (p.done = false));
             gameplay.currentRound.hintTimeouts.forEach(clearTimeout);
@@ -366,7 +350,7 @@ export class RoomFlow {
                 hintTimeouts: [],
             };
 
-            const hintIntervalMs = (roundSeconds * 1000) / hints.length;
+            const hintIntervalMs = (this.room.roundDurationSeconds * 1000) / hints.length;
 
             for (let i = 1; i < hints.length; i++) {
                 const timeout = setTimeout(() => {
@@ -381,7 +365,10 @@ export class RoomFlow {
             this.startMusicAndTimer();
 
             gameplay.currentRound.guessPhaseAbortController = new AbortController();
-            await this.sleep(roundSeconds, gameplay.currentRound.guessPhaseAbortController.signal);
+            await this.sleep(
+                this.room.roundDurationSeconds,
+                gameplay.currentRound.guessPhaseAbortController.signal
+            );
 
             gameplay.leaderboardOpen = true;
             this.broadcastState();
@@ -407,6 +394,7 @@ export class RoomFlow {
         this.state = {
             lobby: {
                 players: gameplay.players.map((p) => ({
+                    id: p.id,
                     name: p.name,
                     send: p.send,
                     avatarStyle: p.avatarStyle,
@@ -430,5 +418,4 @@ export class RoomFlow {
         }
         this.state.gameplay.currentRound.guessPhaseAbortController?.abort();
     }
-    public async processConfigureRoom(playerName: string) {}
 }
