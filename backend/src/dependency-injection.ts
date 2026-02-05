@@ -7,7 +7,6 @@ import { Server } from "./server";
 
 // controllers
 import { AuthController } from "./controller/auth.controller";
-import { LeaderboardController } from "./controller/leaderboard.controller";
 import { RoomController } from "./controller/room.controller";
 import { UserAchievementController } from "./controller/user_achievement.controller";
 import { UserController } from "./controller/user.controller";
@@ -60,7 +59,6 @@ export const DI = {} as {
 
     controllers: {
         auth: AuthController;
-        leader: LeaderboardController;
         room: RoomController;
         user: UserController;
         userAchievement: UserAchievementController;
@@ -107,7 +105,6 @@ export async function initializeDependencyInjection() {
     // Initialize Controllers
     DI.controllers = {
         auth: new AuthController(DI.repositories.user, DI.utils.passwordHasher, DI.utils.jwt),
-        leader: new LeaderboardController(DI.repositories.user),
         room: new RoomController(DI.repositories.room),
         user: new UserController(DI.repositories.user, DI.utils.jwt),
         userAchievement: new UserAchievementController(DI.repositories.userAchievement),
@@ -116,10 +113,10 @@ export async function initializeDependencyInjection() {
     // Initialize Routes
     DI.routes = new Routes(
         DI.controllers.auth,
-        DI.controllers.leader,
         DI.controllers.room,
         DI.controllers.userAchievement,
         DI.controllers.user,
+        DI.repositories.user,
         db,
         DI.services.ssePool,
         DI.services.wsPool

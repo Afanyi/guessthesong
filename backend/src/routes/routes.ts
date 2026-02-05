@@ -7,9 +7,11 @@ import {
     ListPlaylistsResponse,
     ListRoomsResponse,
     CreateRoomRequest,
+    leaderboardQuerySchema,
+    leaderboardResponseSchema,
 } from "@guessthesong/dto";
-import { LeaderboardController } from "../controller/leaderboard.controller";
 import { RoomController } from "../controller/room.controller";
+import { UserRepository } from "../database/repository/user.repository";
 import { UserAchievementController } from "../controller/user_achievement.controller";
 import { UserController } from "../controller/user.controller";
 import { joinRoom, JoinRoomError } from "./join-room";
@@ -25,10 +27,10 @@ import { acceptConnection } from "./join-room-ws";
 export class Routes {
     constructor(
         private readonly authController: AuthController,
-        private readonly leaderboardController: LeaderboardController,
         private readonly roomController: RoomController,
         private readonly userAchievementController: UserAchievementController,
         private readonly userController: UserController,
+        private readonly userRepository: UserRepository,
         private readonly db: Database,
         private readonly ssePool: SsePool,
         private readonly wsPool: WsPool
@@ -163,10 +165,17 @@ export class Routes {
         });
 
         // Leaderboard Route
-        router.get(
-            "/leaderboard",
-            this.leaderboardController.getLeaderboard.bind(this.leaderboardController)
-        );
+        router.get("/leaderboard", async (req, res) => {
+            try {
+                const { limit, offset } = leaderboardQuerySchema.parse(req.query);
+                const data = await this.userRepository.getLeaderboard(limit, offset);
+                const parsed = leaderboardResponseSchema.parse(data);
+                return res.json(parsed);
+            } catch (error) {
+                console.error(error);
+                return res.status(500).json({ message: "Failed to load leaderboard" });
+            }
+        });
 
         // Achievement Routes
         router.get("/achievements", async (_req, res) => {
