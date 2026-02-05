@@ -3,6 +3,7 @@ import { createInterface } from "readline";
 import { fileURLToPath } from "url";
 import { spawn } from "child_process";
 import { z } from "zod";
+import fs from "fs";
 
 // TODO: check files on disk after download
 
@@ -111,12 +112,22 @@ export class Ytdlp {
         await spawnAndParseLines("yt-dlp", ytdlpArgs({ url, onlyMetadata: false }), (line) => {
             // TODO: find a way to get the video ID that's about to be downloaded
             // In order to set failed state and currently-downloading state
+            let video: YtDlpVideo;
             try {
-                const video = YtDlpVideo.parse(JSON.parse(line));
-                onVideoDownloaded({ id: video.id });
+                video = YtDlpVideo.parse(JSON.parse(line));
             } catch (error) {
                 console.error("Failed to parse line:", line, error);
+                return;
             }
+
+            // TODO: this logic is brittle. We should try https://www.npmjs.com/package/youtube-dl-exec
+            const filePath = path.join(SONGS_DIR, `${video.id}.mp3`);
+            if (!fs.existsSync(filePath)) {
+                console.warn(`Expected downloaded file does not exist: ${filePath}`);
+                return;
+            }
+
+            onVideoDownloaded({ id: video.id });
         });
     }
 }
