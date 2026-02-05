@@ -14,6 +14,7 @@ import {
 } from "@guessthesong/dto";
 import { RoomFlowManager } from "src/services/room-flow";
 import { ENV } from "src/config/env.config";
+import { DEFAULT_AVATAR_STYLE } from "src/utils/avatar";
 
 export class JoinRoomError extends Error {
     constructor(
@@ -153,7 +154,8 @@ export class RoomService {
         });
 
         const flow = this.roomFlowManager.getRoomFlow(roomId);
-        flow.ensurePlayerInLobby(userId, request.playerName, "TODO", "TODO");
+        const avatarSeed = userId; // Deterministic RNG seed for the avatar
+        flow.ensurePlayerInLobby(userId, request.playerName, DEFAULT_AVATAR_STYLE, avatarSeed);
 
         return { wsToken };
     }
