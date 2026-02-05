@@ -3,7 +3,7 @@ import {
     Room,
     PlaylistItem as PlaylistItem,
     UserStats,
-    UserAchievementItem,
+    UserAchievement,
     LeaderboardEntry,
     User,
 } from "./shared-types.js";
@@ -114,9 +114,29 @@ export type ListPlaylistsResponse = z.infer<typeof ListPlaylistsResponse>;
 export const UserProfileResponse = z.object({
     user: UserStats,
     achievementPoints: z.number().int(),
-    achievements: z.array(UserAchievementItem),
+    achievements: z.array(UserAchievement),
 });
 export type UserProfileResponse = z.infer<typeof UserProfileResponse>;
 
 export const LeaderboardResponse = z.array(LeaderboardEntry);
 export type LeaderboardResponse = z.infer<typeof LeaderboardResponse>;
+// GET /achievements
+export const GetAchievementsResponse = z.array(
+    z.object({
+        id: z.string(),
+        code: z.string(),
+        name: z.string(),
+        description: z.string().nullable(),
+        icon: z.string().nullable(),
+        points: z.number(),
+        metric: z.string(),
+        threshold: z.number(),
+        createdAt: z.date().nullable(),
+        updatedAt: z.date().nullable(),
+    })
+);
+export type GetAchievementsResponse = z.infer<typeof GetAchievementsResponse>;
+
+// GET /users/:userId/achievements
+export const GetUserAchievementsResponse = z.array(UserAchievement);
+export type GetUserAchievementsResponse = z.infer<typeof GetUserAchievementsResponse>;

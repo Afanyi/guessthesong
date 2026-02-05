@@ -1,7 +1,6 @@
 import { Room, RoomSpec, ServerToClientMessage } from "@guessthesong/dto";
 import { eq, sql } from "drizzle-orm";
 import { generateHints } from "../utils/hints";
-import { DI } from "src/dependency-injection";
 import { Database } from "src/database";
 import { user } from "src/database/schema/user.schema";
 
@@ -391,13 +390,13 @@ export class RoomFlow {
 export class RoomFlowManager {
     private roomFlows: Record<string, RoomFlow> = {};
 
-    constructor(deps: { db: Database }) {
+    constructor(private db: Database) {
         (async () => {
-            for (const room of await DI.db.query.room.findMany({
+            for (const room of await this.db.query.room.findMany({
                 with: { playlist: { with: { songs: true } } },
             })) {
                 this.roomFlows[room.id] = new RoomFlow({
-                    db: deps.db,
+                    db: this.db,
                     room,
                     songs: room.playlist.songs.map((song) => ({
                         title: song.title,

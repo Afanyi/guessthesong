@@ -7,12 +7,15 @@ import path from "path";
 import { fileURLToPath } from "url";
 
 import type { Routes } from "./controller";
-import { prepareAuthentication } from "./middleware/auth.middleware";
+import { AuthMiddleware } from "./services/auth.middleware";
 
 export class App {
     public express: WsApplication;
 
-    constructor(private readonly routes: Routes) {
+    constructor(
+        private readonly routes: Routes,
+        private readonly authMiddleware: AuthMiddleware
+    ) {
         const { app, applyTo } = expressWs(express());
         const router = Router() as WsRouter;
         applyTo(router);
@@ -33,7 +36,7 @@ export class App {
         );
 
         this.express.use(express.json());
-        this.express.use(prepareAuthentication);
+        this.express.use(this.authMiddleware.prepareAuthentication);
     }
 
     private initializeRoutes(router: WsRouter) {

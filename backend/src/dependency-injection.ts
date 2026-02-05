@@ -4,110 +4,71 @@ import { Jwt } from "./utils/jwt";
 import { PasswordHasher } from "./utils/password-hasher";
 import { Routes } from "./controller";
 import { Server } from "./server";
-
-// repositories
-import { Database, db } from "./database";
-import { UserRepository } from "./database/repository/user.repository";
-
-// services
+import { db } from "./database";
 import { AuthService } from "./services/auth.service";
+import { AuthMiddleware } from "./services/auth.middleware";
 import { RoomService } from "./services/room.service";
 import { UserService } from "./services/user.service";
 import { SsePool } from "./services/sse-pool";
 import { WsPool } from "./services/ws-pool";
 import { GeminiService } from "./services/gemini.service";
-
-import {
-    seedUsers,
-    seedAchievements,
-    seedUserAchievements,
-    seedRooms,
-    seedSongs,
-} from "./database/seed";
+import { SeedService } from "./services/seed.service";
 import { RoomFlowManager } from "./services/room-flow";
 
-export const DI = {} as {
-    app: App;
-    db: Database;
-    server: Server;
-    routes: Routes;
-    roomFlowManager: RoomFlowManager;
-
-    repositories: {
-        user: UserRepository;
-    };
-
-    services: {
-        ssePool: SsePool;
-        wsPool: WsPool;
-        gemini: GeminiService;
-    };
-
-    utils: {
-        jwt: Jwt;
-        passwordHasher: PasswordHasher;
-    };
-
-    controllers: {
-        auth: AuthService;
-        room: RoomService;
-        user: UserService;
-    };
-};
+let DIInstance: { server: Server } | null = null;
 
 export async function initializeDependencyInjection() {
-    // Initialize Database
-    DI.db = db;
-
-    // Initialize Repositories
-    DI.repositories = {
-        user: new UserRepository(DI.db),
-    };
-
     // Initialize Services (uses repositories)
-    DI.services = {
-        ssePool: new SsePool(process.env.BACKEND_BASE_URL || "http://localhost:3000"),
-        wsPool: new WsPool(process.env.BACKEND_BASE_URL || "http://localhost:3000"),
-        gemini: new GeminiService(ENV.GEMINI_API_KEY),
-    };
+    const ssePool = new SsePool(process.env.BACKEND_BASE_URL || "http://localhost:3000");
+    const wsPool = new WsPool(process.env.BACKEND_BASE_URL || "http://localhost:3000");
+    const geminiService = new GeminiService(ENV.GEMINI_API_KEY);
 
     // Initialize Utils
-    DI.utils = {
-        passwordHasher: new PasswordHasher(10),
-        jwt: new Jwt(ENV.JWT_SECRET, {
-            expiresIn: 3600, // NOTE: 1 hour expiration - might need to be adjusted later
-            issuer: "guessthesong.auth",
-        }),
-    };
+    const passwordHasher = new PasswordHasher(10);
+    const jwt = new Jwt(ENV.JWT_SECRET, {
+        expiresIn: 3600, // NOTE: 1 hour expiration - might need to be adjusted later
+        issuer: "guessthesong.auth",
+    });
 
-    DI.roomFlowManager = new RoomFlowManager();
-
-    // seeds
-    await seedUsers(DI.db, DI.utils.passwordHasher);
-    await seedAchievements(DI.db);
-    await seedUserAchievements(DI.db);
-    await seedSongs(DI.db);
-    await seedRooms(DI.db);
+    const roomFlowManager = new RoomFlowManager(db);
 
     // Initialize Controllers
-    DI.controllers = {
-        auth: new AuthService(DI.repositories.user, DI.utils.passwordHasher, DI.utils.jwt),
-        room: new RoomService(DI.db),
-        user: new UserService(DI.repositories.user, DI.utils.jwt),
-    };
+    const authService = new AuthService(db, passwordHasher, jwt);
+    const authMiddleware = new AuthMiddleware(jwt, db);
+    const roomService = new RoomService(db, roomFlowManager);
+    const userService = new UserService(db, jwt);
+
+    // Initialize seeding
+    const seedService = new SeedService(db, passwordHasher);
+    await seedService.seedUsers();
+    await seedService.seedAchievements();
+    await seedService.seedUserAchievements();
+    await seedService.seedSongs();
+    await seedService.seedRooms();
 
     // Initialize Routes
-    DI.routes = new Routes(
-        DI.controllers.auth,
-        DI.controllers.room,
-        DI.controllers.user,
-        DI.repositories.user,
+    const routes = new Routes(
+        authService,
+        roomService,
+        userService,
         db,
-        DI.services.ssePool,
-        DI.services.wsPool
+        ssePool,
+        wsPool,
+        authMiddleware
     );
 
     // Initialize app + server
-    DI.app = new App(DI.routes);
-    DI.server = new Server(DI.app, ENV);
+    const app = new App(routes, authMiddleware);
+    const server = new Server(app, ENV);
+
+    DIInstance = { server };
 }
+
+export const DI = {
+    get server() {
+        if (!DIInstance) {
+            throw new Error("DI not initialized. Call initializeDependencyInjection first");
+        }
+        return DIInstance.server;
+    },
+};

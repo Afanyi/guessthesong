@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { AuthService } from "./services/auth.service";
+import { AuthMiddleware } from "./services/auth.middleware";
 import { RoomService } from "./services/room.service";
 import { UserService } from "./services/user.service";
 import {
@@ -14,9 +15,10 @@ import {
     LeaderboardQuery,
     LeaderboardResponse,
     Achievement,
+    GetAchievementsResponse,
+    GetUserAchievementsResponse,
 } from "@guessthesong/dto";
 import { startDownloadPlaylistFromUrl } from "./services/playlist-downloader";
-import { verifyAccess } from "./middleware/auth.middleware";
 import { Database } from "./database";
 import { SsePool } from "./services/sse-pool";
 import { WsPool } from "./services/ws-pool";
@@ -32,7 +34,8 @@ export class Routes {
         private readonly userService: UserService,
         private readonly db: Database,
         private readonly ssePool: SsePool,
-        private readonly wsPool: WsPool
+        private readonly wsPool: WsPool,
+        private readonly authMiddleware: AuthMiddleware
     ) {}
 
     public makeRoutes(router: WsRouter) {
@@ -66,26 +69,26 @@ export class Routes {
             res.status(200).send(result);
         });
         // minimal “who am I” endpoint for frontend
-        router.get("/auth/me", verifyAccess, (req, res) => {
+        router.get("/auth/me", this.authMiddleware.verifyAccess, (req, res) => {
             res.status(200).send({ user: req.user });
         });
 
         // User Routes
-        router.put("/users", verifyAccess, async (req, res) => {
+        router.put("/users", this.authMiddleware.verifyAccess, async (req, res) => {
             if (!req.user) {
                 return res.status(401).json({ errors: ["No or invalid authorization provided"] });
             }
             const result = await this.userService.updateUser(req.user.id, req.body);
             res.status(200).send(result);
         });
-        router.delete("/users", verifyAccess, async (req, res) => {
+        router.delete("/users", this.authMiddleware.verifyAccess, async (req, res) => {
             if (!req.user) {
                 return res.status(401).json({ errors: ["No or invalid authorization provided"] });
             }
             await this.userService.deleteUser(req.user.id);
             res.sendStatus(204);
         });
-        router.get("/users/rooms", verifyAccess, async (req, res) => {
+        router.get("/users/rooms", this.authMiddleware.verifyAccess, async (req, res) => {
             if (!req.user) {
                 return res.status(401).json({ errors: ["No or invalid authorization provided"] });
             }
@@ -102,7 +105,7 @@ export class Routes {
             });
             res.status(200).json(rooms satisfies GetRoomsResponse);
         });
-        router.post("/rooms", verifyAccess, async (req, res) => {
+        router.post("/rooms", this.authMiddleware.verifyAccess, async (req, res) => {
             const validation = CreateRoomRequest.safeParse(req.body);
             if (!validation.success) {
                 return res
@@ -112,7 +115,7 @@ export class Routes {
 
             res.status(201).json(this.roomService.createRoom(validation.data));
         });
-        router.delete("/rooms/:id", verifyAccess, async (req, res) => {
+        router.delete("/rooms/:id", this.authMiddleware.verifyAccess, async (req, res) => {
             if (!req.user) {
                 return res.status(401).json({ errors: ["No or invalid authorization provided"] });
             }
@@ -121,7 +124,7 @@ export class Routes {
         });
 
         // Participant Routes
-        router.post("/rooms/:roomId/join", verifyAccess, async (req, res) => {
+        router.post("/rooms/:roomId/join", this.authMiddleware.verifyAccess, async (req, res) => {
             console.log("[POST /rooms/:roomId/join] Joining room with id:", req.params.roomId);
             const roomId = z.string().parse(req.params.roomId);
 
@@ -171,7 +174,7 @@ export class Routes {
         // Achievement Routes
         router.get("/achievements", async (_req, res) => {
             const achievements = await this.db.query.achievement.findMany();
-            res.status(200).send(achievements satisfies Achievement[]);
+            res.status(200).send(achievements satisfies GetAchievementsResponse);
         });
 
         // UserAchievement Routes
@@ -211,7 +214,7 @@ export class Routes {
             const userAchievements = await this.db.query.userAchievement.findMany({
                 where: (ua, { eq }) => eq(ua.userId, userId),
             });
-            res.status(200).send({ userAchievements });
+            res.status(200).send(userAchievements satisfies GetUserAchievementsResponse);
         });
 
         router.get("/playlists", async (req, res) => {

@@ -1,7 +1,15 @@
 import { toast } from "sonner";
 import { useEffect, useMemo, useState } from "react";
 
-import type { User, Room, Achievement, UserAchievement } from "@guessthesong/dto";
+import type {
+    User,
+    Room,
+    Achievement,
+    UserAchievement,
+    GetRoomsResponse,
+    GetAchievementsResponse,
+    GetUserAchievementsResponse,
+} from "@guessthesong/dto";
 
 import { dicebearUrl } from "@/lib/avatar";
 import { routes } from "@/utils/routes";
@@ -55,15 +63,14 @@ export function UserAccount() {
                 setUsername(current.username);
                 setEmail(current.email);
 
-                const [{ rooms: myRooms }, { achievements }, { userAchievements }] =
-                    await Promise.all([
-                        apiRequest<never, { rooms: Room[] }>("/users/rooms", "GET"),
-                        apiRequest<never, { achievements: Achievement[] }>("/achievements", "GET"),
-                        apiRequest<never, { userAchievements: UserAchievement[] }>(
-                            `/users/${current.id}/achievements`,
-                            "GET"
-                        ),
-                    ]);
+                const [myRooms, achievements, userAchievements] = await Promise.all([
+                    apiRequest<never, GetRoomsResponse>("/users/rooms", "GET"),
+                    apiRequest<never, GetAchievementsResponse>("/achievements", "GET"),
+                    apiRequest<never, GetUserAchievementsResponse>(
+                        `/users/${current.id}/achievements`,
+                        "GET"
+                    ),
+                ]);
 
                 setRooms(myRooms);
                 setAllAchievements(achievements);

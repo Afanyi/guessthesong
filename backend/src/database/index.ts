@@ -9,7 +9,3 @@ export const db = drizzle({
 });
 
 export type Database = typeof db;
-
-export async function ping() {
-    await db.execute("SELECT 1");
-}

@@ -54,14 +54,6 @@ export const Achievement = z.object({
 });
 export type Achievement = z.infer<typeof Achievement>;
 
-// User achievement data types
-export const UserAchievement = z.object({
-    userId: z.string(),
-    achievementId: z.string(),
-    unlockedAt: z.string(),
-});
-export type UserAchievement = z.infer<typeof UserAchievement>;
-
 export const UserStats = z.object({
     id: z.string(),
     username: z.string(),
@@ -71,15 +63,11 @@ export const UserStats = z.object({
 });
 export type UserStats = z.infer<typeof UserStats>;
 
-export const UserAchievementItem = z.object({
-    id: z.string(),
-    name: z.string(),
-    description: z.string().nullable(),
-    icon: z.string().nullable(),
-    points: z.number().int(),
-    unlockedAt: z.string(),
+export const UserAchievement = z.object({
+    achievementId: z.string(),
+    unlockedAt: z.date(),
 });
-export type UserAchievementItem = z.infer<typeof UserAchievementItem>;
+export type UserAchievement = z.infer<typeof UserAchievement>;
 
 // Leaderboard types
 export const LeaderboardQuery = z.object({
