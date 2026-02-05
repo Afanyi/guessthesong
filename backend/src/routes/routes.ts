@@ -58,34 +58,14 @@ export class Routes {
             });
         });
         router.post("/auth/register", async (req, res) => {
-            try {
-                const data = await CreateUserRequest.parseAsync(req.body);
-                const result = await this.authService.registerUser(data);
-                res.status(201).send(result);
-            } catch (error: any) {
-                if (error.message === "User already exists") {
-                    res.status(400).send({ errors: [error.message] });
-                } else if (error.issues) {
-                    res.status(400).json({ error: "Invalid request body", details: error.issues });
-                } else {
-                    res.status(500).json({ error: "Registration failed" });
-                }
-            }
+            const data = await CreateUserRequest.parseAsync(req.body);
+            const result = await this.authService.registerUser(data);
+            res.status(201).send(result);
         });
         router.post("/auth/login", async (req, res) => {
-            try {
-                const data = LoginRequest.parse(req.body);
-                const result = await this.authService.loginUser(data);
-                res.status(200).send(result);
-            } catch (error: any) {
-                if (error.message === "Invalid credentials") {
-                    res.status(401).json({ errors: [error.message] });
-                } else if (error.issues) {
-                    res.status(400).json({ error: "Invalid request body", details: error.issues });
-                } else {
-                    res.status(500).json({ error: "Login failed" });
-                }
-            }
+            const data = LoginRequest.parse(req.body);
+            const result = await this.authService.loginUser(data);
+            res.status(200).send(result);
         });
         // minimal “who am I” endpoint for frontend
         router.get("/auth/me", verifyAccess, (req, res) => {
@@ -94,84 +74,46 @@ export class Routes {
 
         // User Routes
         router.get("/users", async (_req, res) => {
-            try {
-                const result = await this.userService.getUsers();
-                res.status(200).send(result);
-            } catch (error: any) {
-                res.status(500).json({ error: "Failed to fetch users" });
-            }
+            const result = await this.userService.getUsers();
+            res.status(200).send(result);
         });
         router.post("/users", async (req, res) => {
-            try {
-                const result = await this.userService.createUser(req.body);
-                res.status(201).send(result);
-            } catch (error: any) {
-                if (error.message === "User already exists") {
-                    res.status(400).send({ errors: [error.message] });
-                } else if (error.issues) {
-                    res.status(400).json({ error: "Invalid request body", details: error.issues });
-                } else {
-                    res.status(500).json({ error: "User creation failed" });
-                }
-            }
+            const result = await this.userService.createUser(req.body);
+            res.status(201).send(result);
         });
         router.put("/users", verifyAccess, async (req, res) => {
-            try {
-                if (!req.user) {
-                    return res
-                        .status(401)
-                        .json({ errors: ["No or invalid authorization provided"] });
-                }
-                const result = await this.userService.updateUser(req.user.id, req.body);
-                res.status(200).send(result);
-            } catch (error: any) {
-                if (error.issues) {
-                    res.status(400).json({ error: "Invalid request body", details: error.issues });
-                } else {
-                    res.status(500).json({ error: "User update failed" });
-                }
+            if (!req.user) {
+                return res.status(401).json({ errors: ["No or invalid authorization provided"] });
             }
+            const result = await this.userService.updateUser(req.user.id, req.body);
+            res.status(200).send(result);
         });
         router.delete("/users", verifyAccess, async (req, res) => {
-            try {
-                if (!req.user) {
-                    return res
-                        .status(401)
-                        .json({ errors: ["No or invalid authorization provided"] });
-                }
-                await this.userService.deleteUser(req.user.id);
-                res.sendStatus(204);
-            } catch (error: any) {
-                if (error.message === "User not found") {
-                    res.status(404).json({ errors: [error.message] });
-                } else {
-                    res.status(500).json({ error: "User deletion failed" });
-                }
+            if (!req.user) {
+                return res.status(401).json({ errors: ["No or invalid authorization provided"] });
             }
+            await this.userService.deleteUser(req.user.id);
+            res.sendStatus(204);
         });
         router.get("/users/username/:username/id", async (req, res) => {
-            try {
-                const result = await this.userService.getUserIdByUsername(req.params.username);
-                res.status(200).send(result);
-            } catch (error: any) {
-                if (error.message === "User not found") {
-                    res.status(404).send({ errors: [error.message] });
-                } else {
-                    res.status(500).json({ error: "Failed to fetch user id" });
-                }
+            console.log(
+                "[GET /users/username/:username/id] Fetching user id for username:",
+                req.params.username
+            );
+            const result = await this.userService.getUserIdByUsername(req.params.username);
+            res.status(200).send(result);
+        });
+        router.get("/users/rooms", verifyAccess, async (req, res) => {
+            if (!req.user) {
+                return res.status(401).json({ errors: ["No or invalid authorization provided"] });
             }
+            const result = await this.roomService.getRoomsByUser(req.user.id);
+            res.status(200).send(result);
         });
         router.get("/users/:id", async (req, res) => {
-            try {
-                const result = await this.userService.getUserById(req.params.id);
-                res.status(200).send(result);
-            } catch (error: any) {
-                if (error.message === "User not found") {
-                    res.status(404).send({ errors: [error.message] });
-                } else {
-                    res.status(500).json({ error: "Failed to fetch user" });
-                }
-            }
+            console.log("[GET /users/:id] Fetching user with id:", req.params.id);
+            const result = await this.userService.getUserById(req.params.id);
+            res.status(200).send(result);
         });
 
         // Room Routes
@@ -197,16 +139,9 @@ export class Routes {
             );
         });
         router.get("/rooms/:id", async (req, res) => {
-            try {
-                const result = await this.roomService.getRoomById(String(req.params.id));
-                res.status(200).send(result);
-            } catch (error: any) {
-                if (error.message === "Room not found") {
-                    res.status(404).send({ errors: [error.message] });
-                } else {
-                    res.status(500).json({ error: "Failed to fetch room" });
-                }
-            }
+            console.log("[GET /rooms/:id] Fetching room with id:", req.params.id);
+            const result = await this.roomService.getRoomById(String(req.params.id));
+            res.status(200).send(result);
         });
         router.post("/rooms", verifyAccess, async (req, res) => {
             const validation = CreateRoomRequest.safeParse(req.body);
@@ -219,105 +154,50 @@ export class Routes {
             res.status(201).json(createRoom(validation.data));
         });
         router.put("/rooms/:id", verifyAccess, async (req, res) => {
-            try {
-                if (!req.user) {
-                    return res
-                        .status(401)
-                        .json({ errors: ["No or invalid authorization provided"] });
-                }
-                const result = await this.roomService.updateRoom(
-                    String(req.params.id),
-                    req.user.id,
-                    req.body
-                );
-                res.status(200).send(result);
-            } catch (error: any) {
-                if (error.message === "Room not found") {
-                    res.status(404).send({ errors: [error.message] });
-                } else if (error.message === "Unauthorized") {
-                    res.status(403).json({ errors: [error.message] });
-                } else {
-                    res.status(500).json({ error: "Failed to update room" });
-                }
+            if (!req.user) {
+                return res.status(401).json({ errors: ["No or invalid authorization provided"] });
             }
+            const result = await this.roomService.updateRoom(
+                String(req.params.id),
+                req.user.id,
+                req.body
+            );
+            res.status(200).send(result);
         });
         router.delete("/rooms/:id", verifyAccess, async (req, res) => {
-            try {
-                if (!req.user) {
-                    return res
-                        .status(401)
-                        .json({ errors: ["No or invalid authorization provided"] });
-                }
-                await this.roomService.deleteRoom(String(req.params.id), req.user.id);
-                res.sendStatus(204);
-            } catch (error: any) {
-                if (error.message === "Room not found") {
-                    res.status(404).json({ errors: [error.message] });
-                } else if (error.message === "Unauthorized") {
-                    res.status(403).json({ errors: [error.message] });
-                } else {
-                    res.status(500).json({ error: "Failed to delete room" });
-                }
+            if (!req.user) {
+                return res.status(401).json({ errors: ["No or invalid authorization provided"] });
             }
-        });
-        // Rooms by creator (self-only)
-        router.get("/users/rooms", verifyAccess, async (req, res) => {
-            try {
-                if (!req.user) {
-                    return res
-                        .status(401)
-                        .json({ errors: ["No or invalid authorization provided"] });
-                }
-                const result = await this.roomService.getRoomsByUser(req.user.id);
-                res.status(200).send(result);
-            } catch (error: any) {
-                res.status(500).json({ error: "Failed to fetch user rooms" });
-            }
+            await this.roomService.deleteRoom(String(req.params.id), req.user.id);
+            res.sendStatus(204);
         });
 
         // Participant Routes
         router.post("/rooms/:roomId/join", verifyAccess, async (req, res) => {
-            try {
-                const roomId = z.string().parse(req.params.roomId);
+            console.log("[POST /rooms/:roomId/join] Joining room with id:", req.params.roomId);
+            const roomId = z.string().parse(req.params.roomId);
 
-                const joinReq = JoinRoomRequest.parse({
-                    ...(req.body ?? {}),
-                    userId: req.user!.id,
-                });
+            const joinReq = JoinRoomRequest.parse({
+                ...(req.body ?? {}),
+                userId: req.user!.id,
+            });
 
-                // NOTE: If authenticated, userId must match the auth identity (prevents spoofing).
-                if (req.user && joinReq.userId !== req.user.id) {
-                    res.status(403).json({ error: "userId does not match authenticated user" });
-                    return;
-                }
-
-                const out = await joinRoom(joinReq, roomId); // returns { wsToken }
-                res.status(200).json(out);
-            } catch (err) {
-                if (err instanceof JoinRoomError) {
-                    res.status(err.statusCode).json({ error: err.message });
-                    return;
-                }
-                if (err instanceof z.ZodError) {
-                    res.status(400).json({ error: "Invalid request body", details: err.issues });
-                    return;
-                }
-                console.error("Join failed:", err);
-                res.status(500).json({ error: "Failed to join room" });
+            // NOTE: If authenticated, userId must match the auth identity (prevents spoofing).
+            if (req.user && joinReq.userId !== req.user.id) {
+                res.status(403).json({ error: "userId does not match authenticated user" });
+                return;
             }
+
+            const out = await joinRoom(joinReq, roomId); // returns { wsToken }
+            res.status(200).json(out);
         });
 
         // Leaderboard Route
         router.get("/leaderboard", async (req, res) => {
-            try {
-                const { limit, offset } = LeaderboardQuery.parse(req.query);
-                const data = await this.userRepository.getLeaderboard(limit, offset);
-                const parsed = LeaderboardResponse.parse(data);
-                return res.json(parsed);
-            } catch (error) {
-                console.error(error);
-                return res.status(500).json({ message: "Failed to load leaderboard" });
-            }
+            const { limit, offset } = LeaderboardQuery.parse(req.query);
+            const data = await this.userRepository.getLeaderboard(limit, offset);
+            const parsed = LeaderboardResponse.parse(data);
+            return res.json(parsed);
         });
 
         // Achievement Routes
@@ -328,6 +208,10 @@ export class Routes {
 
         // UserAchievement Routes
         router.get("/users/:userId/achievements", async (req, res) => {
+            console.log(
+                "[GET /users/:userId/achievements] Fetching achievements for user:",
+                req.params.userId
+            );
             const userId = z.string().uuid().parse(req.params.userId);
 
             // Sync achievements for this user based on their stats
