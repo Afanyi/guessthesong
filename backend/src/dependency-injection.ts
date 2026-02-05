@@ -5,16 +5,14 @@ import { PasswordHasher } from "./utils/password-hasher";
 import { Routes } from "./routes/routes";
 import { Server } from "./server";
 
-// controllers
-import { AuthController } from "./controller/auth.controller";
-import { RoomController } from "./controller/room.controller";
-import { UserController } from "./controller/user.controller";
-
 // repositories
 import { Database, db } from "./database";
 import { UserRepository } from "./database/repository/user.repository";
 
 // services
+import { AuthService } from "./services/auth.service";
+import { RoomService } from "./services/room.service";
+import { UserService } from "./services/user.service";
 import { SsePool } from "./services/sse-pool";
 import { WsPool } from "./services/ws-pool";
 import { GeminiService } from "./services/gemini.service";
@@ -51,9 +49,9 @@ export const DI = {} as {
     };
 
     controllers: {
-        auth: AuthController;
-        room: RoomController;
-        user: UserController;
+        auth: AuthService;
+        room: RoomService;
+        user: UserService;
     };
 };
 
@@ -93,9 +91,9 @@ export async function initializeDependencyInjection() {
 
     // Initialize Controllers
     DI.controllers = {
-        auth: new AuthController(DI.repositories.user, DI.utils.passwordHasher, DI.utils.jwt),
-        room: new RoomController(DI.db),
-        user: new UserController(DI.repositories.user, DI.utils.jwt),
+        auth: new AuthService(DI.repositories.user, DI.utils.passwordHasher, DI.utils.jwt),
+        room: new RoomService(DI.db),
+        user: new UserService(DI.repositories.user, DI.utils.jwt),
     };
 
     // Initialize Routes
