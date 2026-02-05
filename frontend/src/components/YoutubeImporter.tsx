@@ -148,24 +148,30 @@ function EditableTable({
                 <table className="w-full">
                     <thead className="bg-gray-100 border-b">
                         <tr>
-                            <th className="px-4 py-2 text-left font-semibold">Original title</th>
-                            <th className="px-4 py-2 text-left font-semibold">Channel</th>
-                            <th className="px-4 py-2 text-left font-semibold">Length</th>
+                            <th className="px-4 py-2 text-center font-semibold"></th>
+                            <th className="px-4 py-2 text-left font-semibold">Metadata</th>
                             <th className="px-4 py-2 text-left font-semibold">Title</th>
-                            <th className="px-4 py-2 text-center font-semibold">Progress</th>
                             <th className="px-4 py-2 text-center font-semibold">Delete</th>
                         </tr>
                     </thead>
                     <tbody>
                         {playlist.songs.map((song, index) => (
                             <tr key={index} className="border-b hover:bg-gray-50">
-                                <td className="px-4 py-2 text-sm">{song.originalTitle}</td>
-                                <td className="px-4 py-2 text-sm">{song.channel}</td>
+                                <td className="px-4 py-2 text-center text-sm">
+                                    {song.downloadProgress === "pending" && "⏳"}
+                                    {song.downloadProgress === "completed" && "✅"}
+                                </td>
                                 <td className="px-4 py-2 text-sm">
-                                    {Math.floor(song.lengthSeconds / 60)}:
-                                    {String(song.lengthSeconds % 60).padStart(2, "0")}
+                                    <div>{song.channel}</div>
+                                    <div className="text-gray-600">
+                                        {Math.floor(song.lengthSeconds / 60)}:
+                                        {String(song.lengthSeconds % 60).padStart(2, "0")}
+                                    </div>
                                 </td>
                                 <td className="px-4 py-2">
+                                    <div className="mb-2 text-sm text-gray-600">
+                                        {song.originalTitle}
+                                    </div>
                                     <Input
                                         type="text"
                                         value={song.newTitle}
@@ -174,10 +180,6 @@ function EditableTable({
                                         }
                                         className="w-full"
                                     />
-                                </td>
-                                <td className="px-4 py-2 text-center text-sm">
-                                    {song.downloadProgress === "pending" && "⏳"}
-                                    {song.downloadProgress === "completed" && "✅"}
                                 </td>
                                 <td className="px-4 py-2 text-center">
                                     <input
