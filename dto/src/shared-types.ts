@@ -185,3 +185,29 @@ export const UserAchievementItem = z.object({
     unlockedAt: z.string(),
 });
 export type UserAchievementItem = z.infer<typeof UserAchievementItem>;
+
+// Leaderboard types
+export const LeaderboardQuery = z.object({
+    limit: z.coerce.number().int().min(1).max(100).default(20),
+    offset: z.coerce.number().int().min(0).default(0),
+});
+export type LeaderboardQuery = z.infer<typeof LeaderboardQuery>;
+
+export const LeaderboardEntry = z.object({
+    position: z.number().int().positive(),
+    id: z.string(),
+    username: z.string(),
+    gamesWon: z.number().int(),
+    gamesPlayed: z.number().int(),
+    totalScore: z.number().int(),
+    avatarStyle: z.string(),
+    avatarSeed: z.string(),
+});
+export type LeaderboardEntry = z.infer<typeof LeaderboardEntry>;
+
+// Achievement types (for use in frontend/components)
+export const Achievement = DbAchievement;
+export type Achievement = z.infer<typeof Achievement>;
+
+export const UserAchievement = DbUserAchievement;
+export type UserAchievement = z.infer<typeof UserAchievement>;
