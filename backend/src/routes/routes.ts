@@ -1,8 +1,6 @@
 import { z } from "zod";
 
 import { AuthController } from "../controller/auth.controller";
-import { GuessController } from "../controller/guesses.controller";
-import { HealthController } from "../controller/health.controller";
 import {
     JoinRoomRequest,
     DownloadYoutubePlaylistRequest,
@@ -11,10 +9,7 @@ import {
     CreateRoomRequest,
 } from "@guessthesong/dto";
 import { LeaderboardController } from "../controller/leaderboard.controller";
-import { ParticipantController } from "../controller/room_players.controller";
 import { RoomController } from "../controller/room.controller";
-import { RoundController } from "../controller/round.controller";
-import { SongsController } from "../controller/songs.controller";
 import { UserAchievementController } from "../controller/user_achievement.controller";
 import { UserController } from "../controller/user.controller";
 import { joinRoom, JoinRoomError } from "./join-room";
@@ -30,13 +25,8 @@ import { acceptConnection } from "./join-room-ws";
 export class Routes {
     constructor(
         private readonly authController: AuthController,
-        private readonly guessController: GuessController,
-        private readonly healthController: HealthController,
         private readonly leaderboardController: LeaderboardController,
-        private readonly participantController: ParticipantController,
         private readonly roomController: RoomController,
-        private readonly roundController: RoundController,
-        private readonly songsController: SongsController,
         private readonly userAchievementController: UserAchievementController,
         private readonly userController: UserController,
         private readonly db: Database,
@@ -45,9 +35,6 @@ export class Routes {
     ) {}
 
     public makeRoutes(router: WsRouter) {
-        // Health Route
-        router.get("/health", this.healthController.getHealthStatus.bind(this.healthController));
-
         // SSE Route for progress updates
         router.get("/sse/:id", (req, res) => {
             const { id } = req.params;
@@ -142,11 +129,6 @@ export class Routes {
             verifyAccess,
             this.roomController.deleteRoom.bind(this.roomController)
         );
-        // GET /rooms/:roomId/songs/random?category=Pop
-        router.get(
-            "/rooms/:roomId/songs/random",
-            this.songsController.getRandomUnusedSongForRoom.bind(this.songsController)
-        );
 
         // Participant Routes
         router.post("/rooms/:roomId/join", verifyAccess, async (req, res) => {
@@ -180,23 +162,6 @@ export class Routes {
             }
         });
 
-        router.get(
-            "/rooms/:roomId/participants",
-            this.participantController.getParticipantsByRoom.bind(this.participantController)
-        );
-        router.get(
-            "/rooms/:roomId/participants/:userId",
-            this.participantController.getParticipant.bind(this.participantController)
-        );
-        router.patch(
-            "/rooms/:roomId/participants/:userId",
-            this.participantController.updateParticipant.bind(this.participantController)
-        );
-        router.delete(
-            "/rooms/:roomId/participants/:userId",
-            this.participantController.deleteParticipant.bind(this.participantController)
-        );
-
         // Leaderboard Route
         router.get(
             "/leaderboard",
@@ -229,13 +194,6 @@ export class Routes {
             )
         );
 
-        // Songs Routes
-        router.post("/songs", this.songsController.createSong.bind(this.songsController));
-        router.get("/songs/:id", this.songsController.getSongById.bind(this.songsController));
-        router.post(
-            "/normalize-song-title",
-            this.songsController.normalizeSongTitle.bind(this.songsController)
-        );
         router.get("/playlists", async (req, res) => {
             res.status(200).send({
                 playlists: (await this.db.query.playlist.findMany()).map((p) => ({
@@ -261,32 +219,6 @@ export class Routes {
             );
             return res.status(200).json(result);
         });
-
-        // Guess Routes
-        router.post("/guesses", this.guessController.createGuess.bind(this.guessController));
-        router.get("/guesses/:id", this.guessController.getGuessById.bind(this.guessController));
-        router.patch("/guesses/:id", this.guessController.updateGuess.bind(this.guessController));
-        router.delete("/guesses/:id", this.guessController.deleteGuess.bind(this.guessController));
-
-        // Round Routes
-        router.post("/rounds", this.roundController.createRound.bind(this.roundController));
-        router.get("/round/:id", this.roundController.getRoundById.bind(this.roundController));
-        router.get(
-            "/rounds/:roomId/room",
-            this.roundController.getRoundsOfRoomId.bind(this.roundController)
-        );
-        router.get(
-            "/rounds/:roundId/guesses",
-            this.guessController.getGuessesByRound.bind(this.guessController)
-        );
-        router.get(
-            "/rounds/:roundId/guesses/:userId",
-            this.guessController.getGuessByRoundUser.bind(this.guessController)
-        );
-        router.delete(
-            "/rounds/:roundId/guesses/:userId",
-            this.guessController.deleteGuessByRoundUser.bind(this.guessController)
-        );
 
         router.ws("/rooms/:roomId/ws", (ws, req) => {
             const roomId = z.string().parse(req.params.roomId);
