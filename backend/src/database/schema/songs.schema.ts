@@ -1,9 +1,9 @@
-import { pgTable, varchar, unique, uuid, pgEnum, integer } from "drizzle-orm/pg-core";
+import { pgTable, varchar, uuid } from "drizzle-orm/pg-core";
 import { relations } from "drizzle-orm";
 
 import { commonSchema } from "./common.schema";
 
-export const playlist = pgTable("playlists", {
+export const playlist = pgTable("playlist", {
     ...commonSchema,
     name: varchar("name", { length: 256 }).notNull(),
 });

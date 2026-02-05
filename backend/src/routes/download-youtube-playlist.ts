@@ -85,9 +85,7 @@ function ytdlpArgs({ url, onlyMetadata }: { url: string; onlyMetadata: boolean }
 }
 
 class Ytdlp {
-    public async fetchMetadata(
-        url: string
-    ): Promise<{
+    public async fetchMetadata(url: string): Promise<{
         name: string;
         songs: { id: string; name: string; lengthSeconds: number; channel: string }[];
     }> {
@@ -136,17 +134,17 @@ export class YoutubePlaylistDownloader {
         private db: Database
     ) {}
 
-    private async writePlaylistToDatabase(playlist: {
-        name: string;
-        songs: { id: string; name: string; lengthSeconds: number; channel: string }[];
-    }) {
+    private async writePlaylistToDatabase(
+        playlistName: string,
+        songs: { id: string; name: string }[]
+    ) {
         const [{ id: playlistId }] = await this.db
             .insert(playlistDb)
-            .values({ name: playlist.name })
+            .values({ name: playlistName })
             .returning({ id: playlistDb.id });
 
         await this.db.insert(songsDb).values(
-            playlist.songs.map((song) => ({
+            songs.map((song) => ({
                 filename: `${song.id}.mp3`,
                 title: song.name,
                 playlistId,
@@ -176,7 +174,16 @@ export class YoutubePlaylistDownloader {
         const handleClientMessage = async (msg: DownloadYoutubePlaylistClientToServerMessage) => {
             if (msg.type === "submit") {
                 if (!downloadFinished) return;
-                await this.writePlaylistToDatabase(metadata);
+                await this.writePlaylistToDatabase(
+                    metadata.name,
+                    // Be careful to avoid filename injections here
+                    metadata.songs.flatMap((song) => {
+                        const clientSong = msg.songs.find((s) => s.id === song.id);
+                        if (!clientSong) return [];
+                        song.name = clientSong.newTitle;
+                        return [song];
+                    })
+                );
                 wsSend({ type: "submitSuccessful" });
             } else if (msg.type === "dummy") {
                 // TS exhaustiveness check only works with ≥ 2 cases
