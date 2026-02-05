@@ -11,9 +11,10 @@ import {
 } from "@/components/ui/dialog";
 import type {
     CreateRoomRequest,
-    DbRoom,
+    Room,
     PlaylistItem,
     ListPlaylistsResponse,
+    CreateRoomResponse,
 } from "@guessthesong/dto";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -34,7 +35,7 @@ export function CreateRoomDialog({
 }: {
     isOpen: boolean;
     requestClose: () => void;
-    onCreated: (room: DbRoom) => void;
+    onCreated: () => void;
 }) {
     const navigate = useNavigate();
     const { user: authUser, isLoggedIn } = useAuth();
@@ -92,7 +93,7 @@ export function CreateRoomDialog({
             return;
         }
 
-        const createdRoom = await apiRequest<CreateRoomRequest, DbRoom>("/rooms", "POST", {
+        await apiRequest<CreateRoomRequest, CreateRoomResponse>("/rooms", "POST", {
             payload: {
                 name: name.trim(),
                 pin: Number(pin),
@@ -104,7 +105,7 @@ export function CreateRoomDialog({
             setInProgress,
         });
 
-        onCreated(createdRoom);
+        onCreated();
         requestClose();
     };
 

@@ -33,35 +33,36 @@ export function YoutubeImporter() {
             newTitle: string;
             markedForDeletion: boolean;
         }[];
-    } | null>({
-        title: "my playlist",
-        songs: [
-            {
-                id: "1",
-                originalTitle: "Nightcore - Be Alive (Extended Mix)",
-                lengthSeconds: 180,
-                channel: "channel 1",
-                newTitle: "song 1",
-                markedForDeletion: false,
-            },
-            {
-                id: "2",
-                originalTitle: "Tilt - Invisible (Lost Tribe Vocal Mix) [1999]",
-                lengthSeconds: 200,
-                channel: "channel 2",
-                newTitle: "song 2",
-                markedForDeletion: false,
-            },
-            {
-                id: "3",
-                originalTitle: "Mesmerizing Midnight",
-                lengthSeconds: 240,
-                channel: "channel 3",
-                newTitle: "song 3",
-                markedForDeletion: false,
-            },
-        ],
-    });
+        // } | null>({
+        //     title: "my playlist",
+        //     songs: [
+        //         {
+        //             id: "1",
+        //             originalTitle: "Nightcore - Be Alive (Extended Mix)",
+        //             lengthSeconds: 180,
+        //             channel: "channel 1",
+        //             newTitle: "song 1",
+        //             markedForDeletion: false,
+        //         },
+        //         {
+        //             id: "2",
+        //             originalTitle: "Tilt - Invisible (Lost Tribe Vocal Mix) [1999]",
+        //             lengthSeconds: 200,
+        //             channel: "channel 2",
+        //             newTitle: "song 2",
+        //             markedForDeletion: false,
+        //         },
+        //         {
+        //             id: "3",
+        //             originalTitle: "Mesmerizing Midnight",
+        //             lengthSeconds: 240,
+        //             channel: "channel 3",
+        //             newTitle: "song 3",
+        //             markedForDeletion: false,
+        //         },
+        //     ],
+        // });
+    } | null>(null);
 
     const urlIsMissing = !playlistUrl.trim();
 

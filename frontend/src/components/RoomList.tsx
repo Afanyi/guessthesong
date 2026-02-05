@@ -10,7 +10,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from ".
 import { routes } from "@/utils/routes";
 import { useAuth } from "@/providers/AuthProvider";
 import { useApiRequest } from "@/hooks/useApiRequest";
-import type { ListedRoom, ListRoomsResponse } from "@guessthesong/dto";
+import type { ListRoomsResponse, Room } from "@guessthesong/dto";
 
 const statusColors = {
     open: "text-green-600 bg-green-50 border-green-200",
@@ -24,19 +24,21 @@ export function RoomList() {
     const navigate = useNavigate();
     const { apiRequest } = useApiRequest();
 
-    const [rooms, setRooms] = useState<ListedRoom[]>([]);
+    const [rooms, setRooms] = useState<Room[]>([]);
     const [loading, setLoading] = useState(true);
-    const [selectedRoom, setSelectedRoom] = useState<ListedRoom | null>(null);
+    const [selectedRoom, setSelectedRoom] = useState<Room | null>(null);
     const [isCreateOpen, setIsCreateOpen] = useState(false);
 
+    async function fetchRooms() {
+        const rooms = await apiRequest<never, ListRoomsResponse>("/rooms", "GET", {
+            setInProgress: setLoading,
+        });
+        setRooms(rooms);
+    }
+
     useEffect(() => {
-        (async () => {
-            const rooms = await apiRequest<never, ListRoomsResponse>("/rooms", "GET", {
-                setInProgress: setLoading,
-            });
-            setRooms(rooms);
-        })();
-    }, [apiRequest]);
+        (async () => await fetchRooms())();
+    }, []);
 
     const createRoomButton = (
         <Button
@@ -125,7 +127,7 @@ export function RoomList() {
             <CreateRoomDialog
                 isOpen={isCreateOpen}
                 requestClose={() => setIsCreateOpen(false)}
-                onCreated={(room) => setRooms((prev) => [room, ...prev])}
+                onCreated={fetchRooms}
             />
         </PageShell>
     );

@@ -2,17 +2,7 @@ import { z } from "zod";
 import { Room, RoomSpec } from "./shared-types.js";
 
 // GET /rooms
-export const ListedRoom = z.object({
-    name: z.string(),
-    id: z.string(),
-    numberOfRounds: z.number(),
-    roundTime: z.number(),
-    playlistName: z.string(),
-    ownerPlayerName: z.string(),
-    roomStatus: z.string(),
-});
-export type ListedRoom = z.infer<typeof ListedRoom>;
-export const ListRoomsResponse = z.array(ListedRoom);
+export const ListRoomsResponse = z.array(Room);
 export type ListRoomsResponse = z.infer<typeof ListRoomsResponse>;
 
 // POST /room
@@ -25,7 +15,7 @@ export const CreateRoomRequest = z.object({
     pin: z.number().optional(),
 });
 export type CreateRoomRequest = z.infer<typeof CreateRoomRequest>;
-export const CreateRoomResponse = z.object({ id: z.string() });
+export const CreateRoomResponse = Room;
 export type CreateRoomResponse = z.infer<typeof CreateRoomResponse>;
 
 // PUT /room/:id

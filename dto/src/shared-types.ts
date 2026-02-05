@@ -13,6 +13,7 @@ export type RoomSpec = z.infer<typeof RoomSpec>;
 export const Room = RoomSpec.extend({
     id: z.string(),
     roomStatus: z.string(),
+    playlistName: z.string(),
 });
 export type Room = z.infer<typeof Room>;
 
