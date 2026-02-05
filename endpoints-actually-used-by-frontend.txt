@@ -7,6 +7,5 @@ POST   /rooms
 POST   /rooms/${room.id}/join
 DELETE /rooms/${roomId}
 DELETE /users
-GET    /users/${current.id}/achievements
 GET    /users/${user.id}/achievements
 GET    /users/rooms
