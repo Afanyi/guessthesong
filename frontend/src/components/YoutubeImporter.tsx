@@ -244,7 +244,7 @@ export function YoutubeImporter() {
         const response = await apiRequest<
             DownloadYoutubePlaylistRequest,
             DownloadYoutubePlaylistResponse
-        >(routes.api.youtubeDownloadPlaylist, "POST", {
+        >("/download-youtube-playlist", "POST", {
             payload: { url: playlistUrl },
             setInProgress: setLoading,
         });

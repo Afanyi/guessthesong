@@ -32,21 +32,6 @@ import { YoutubeImporter } from "@/components/YoutubeImporter";
 type Achievement = z.infer<typeof selectAchievementSchema>;
 type UserAchievement = z.infer<typeof selectUserAchievementSchema>;
 
-/**
- * Fetches the current authenticated user's data from the backend.
- */
-async function fetchUser(): Promise<DbUser> {
-    const token = getAccessToken();
-    if (!token) throw new Error("Not authenticated");
-
-    const res = await fetch(routes.api.authMe, {
-        headers: { Authorization: `Bearer ${token}` },
-    });
-
-    if (!res.ok) throw new Error("Failed to load user");
-    return userWrappedSchema.parse(await res.json()).user;
-}
-
 export function UserAccount() {
     const {
         actions: { onLogout, onTokenUpdated },
@@ -71,7 +56,10 @@ export function UserAccount() {
             try {
                 setLoading(true);
 
-                const current = await fetchUser();
+                const { user: current } = await apiRequest<never, { user: DbUser }>(
+                    "/auth/me",
+                    "GET"
+                );
 
                 setUser(current);
                 setUsername(current.username);

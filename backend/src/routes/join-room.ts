@@ -4,7 +4,6 @@ import { room } from "../database/schema/rooms.schema";
 import { eq } from "drizzle-orm";
 import jws from "jws";
 
-import { ParticipantRepository } from "../database/repository/room_players.repository";
 import { DI } from "src/dependency-injection";
 
 export class JoinRoomError extends Error {
@@ -56,17 +55,6 @@ export async function joinRoom(
     const userId = (request as any).userId as string | undefined;
     if (!userId) {
         throw new JoinRoomError("Missing userId in join request", 400);
-    }
-
-    const participantRepo = new ParticipantRepository(db);
-
-    const existing = await participantRepo.getParticipant(roomId, userId);
-    if (!existing) {
-        await participantRepo.createParticipant({
-            roomId,
-            userId,
-            score: 0,
-        });
     }
 
     // 4) Return WS token that contains ONLY trusted identity references
