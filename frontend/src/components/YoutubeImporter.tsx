@@ -14,7 +14,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "./ui/label";
 import { Tooltipped } from "@/components/Tooltipped";
-import { routes } from "@/utils/routes";
 import { useApiRequest } from "@/hooks/useApiRequest";
 
 const responseForTesting: DownloadYoutubePlaylistResponse = {
