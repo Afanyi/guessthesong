@@ -1,12 +1,12 @@
 import { useEffect, useState, useRef } from "react";
 
 import {
-    DownloadProgress,
     type DownloadYoutubePlaylistRequest,
     type DownloadYoutubePlaylistResponse,
     type NormalizeSongTitleRequest,
     type NormalizeSongTitleResponse,
     type DownloadYoutubePlaylistClientToServerMessage,
+    DownloadYoutubePlaylistServerToClientMessage,
 } from "@guessthesong/dto";
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -17,13 +17,43 @@ import { Tooltipped } from "@/components/Tooltipped";
 import { routes } from "@/utils/routes";
 import { useApiRequest } from "@/hooks/useApiRequest";
 
+// const exampleInitialPlaylist = {
+//     title: "my playlist",
+//     songs: [
+//         {
+//             id: "1",
+//             originalTitle: "Nightcore - Be Alive (Extended Mix)",
+//             lengthSeconds: 180,
+//             channel: "channel 1",
+//             newTitle: "song 1",
+//             markedForDeletion: false,
+//         },
+//         {
+//             id: "2",
+//             originalTitle: "Tilt - Invisible (Lost Tribe Vocal Mix) [1999]",
+//             lengthSeconds: 200,
+//             channel: "channel 2",
+//             newTitle: "song 2",
+//             markedForDeletion: false,
+//         },
+//         {
+//             id: "3",
+//             originalTitle: "Mesmerizing Midnight",
+//             lengthSeconds: 240,
+//             channel: "channel 3",
+//             newTitle: "song 3",
+//             markedForDeletion: false,
+//         },
+//     ],
+// };
+
 export function YoutubeImporter() {
     const { apiRequest } = useApiRequest();
 
-    const [loading, setLoading] = useState(false);
     const [playlistUrl, setPlaylistUrl] = useState<string>("");
+    const [loading, setLoading] = useState(false);
     const [wsUrl, setWsUrl] = useState<string | null>(null);
-    const [downloadProgress, setDownloadProgress] = useState<DownloadProgress | null>(null);
+    const [submitReady, setSubmitReady] = useState(false);
     const wsRef = useRef<WebSocket | null>(null);
     const [playlist, setPlaylist] = useState<{
         title: string;
@@ -34,36 +64,8 @@ export function YoutubeImporter() {
             channel: string;
             newTitle: string;
             markedForDeletion: boolean;
+            downloadProgress: "pending" | "completed";
         }[];
-        // } | null>({
-        //     title: "my playlist",
-        //     songs: [
-        //         {
-        //             id: "1",
-        //             originalTitle: "Nightcore - Be Alive (Extended Mix)",
-        //             lengthSeconds: 180,
-        //             channel: "channel 1",
-        //             newTitle: "song 1",
-        //             markedForDeletion: false,
-        //         },
-        //         {
-        //             id: "2",
-        //             originalTitle: "Tilt - Invisible (Lost Tribe Vocal Mix) [1999]",
-        //             lengthSeconds: 200,
-        //             channel: "channel 2",
-        //             newTitle: "song 2",
-        //             markedForDeletion: false,
-        //         },
-        //         {
-        //             id: "3",
-        //             originalTitle: "Mesmerizing Midnight",
-        //             lengthSeconds: 240,
-        //             channel: "channel 3",
-        //             newTitle: "song 3",
-        //             markedForDeletion: false,
-        //         },
-        //     ],
-        // });
     } | null>(null);
 
     const urlIsMissing = !playlistUrl.trim();
@@ -84,18 +86,20 @@ export function YoutubeImporter() {
         setPlaylistUrl("");
 
         setPlaylist({
-            title: response.title,
-            songs: response.songs.map((song) => ({
+            title: response.metadata.name,
+            songs: response.metadata.songs.map((song) => ({
                 id: song.id,
-                originalTitle: song.title,
-                lengthSeconds: song.lengthSeconds,
-                channel: song.channel,
-                newTitle: song.title,
+                originalTitle: song.name,
+                lengthSeconds: 0,
+                channel: "",
+                newTitle: song.name,
                 markedForDeletion: false,
+                downloadProgress: "pending",
             })),
         });
 
-        setWsUrl(response.progressUpdateUrl);
+        setWsUrl(response.wsUrl);
+        setSubmitReady(false);
     };
 
     useEffect(() => {
@@ -106,7 +110,28 @@ export function YoutubeImporter() {
 
         ws.addEventListener("message", (event) => {
             try {
-                setDownloadProgress(DownloadProgress.parse(JSON.parse(event.data)));
+                const msg = DownloadYoutubePlaylistServerToClientMessage.parse(
+                    JSON.parse(event.data)
+                );
+                if (msg.type === "videoDownloaded") {
+                    setPlaylist((prev) => {
+                        if (!prev) return prev;
+                        return {
+                            ...prev,
+                            songs: prev.songs.map((song) =>
+                                song.id === msg.id
+                                    ? { ...song, downloadProgress: "completed" }
+                                    : song
+                            ),
+                        };
+                    });
+                } else if (msg.type === "submitReady") {
+                    setSubmitReady(true);
+                } else if (msg.type === "submitSuccessful") {
+                    setPlaylist(null);
+                } else {
+                    msg satisfies never;
+                }
             } catch (error) {
                 console.error("Failed to parse WS message:", event.data, error);
             }
@@ -163,6 +188,8 @@ export function YoutubeImporter() {
             } satisfies DownloadYoutubePlaylistClientToServerMessage)
         );
     };
+
+    const whyCantSubmit = [!submitReady && "Waiting for download to finish"].filter(Boolean);
 
     return (
         <Card>
@@ -255,9 +282,8 @@ export function YoutubeImporter() {
                                                 />
                                             </td>
                                             <td className="px-4 py-2 text-center text-sm">
-                                                {downloadProgress?.songs.find(
-                                                    (s) => s.id === song.id
-                                                )?.state || "unknown"}
+                                                {song.downloadProgress === "pending" && "⏳"}
+                                                {song.downloadProgress === "completed" && "✅"}
                                             </td>
                                             <td className="px-4 py-2 text-center">
                                                 <input
@@ -278,9 +304,15 @@ export function YoutubeImporter() {
                             </table>
                         </div>
                         <div className="mt-4">
-                            <Button type="button" onClick={handleSubmit}>
-                                Submit
-                            </Button>
+                            <Tooltipped text={whyCantSubmit.join("\n")}>
+                                <Button
+                                    type="button"
+                                    onClick={handleSubmit}
+                                    disabled={whyCantSubmit.length > 0}
+                                >
+                                    Submit
+                                </Button>
+                            </Tooltipped>
                         </div>
                     </div>
                 )}

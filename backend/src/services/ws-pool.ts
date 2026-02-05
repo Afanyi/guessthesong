@@ -22,19 +22,23 @@ export class WsPool {
         );
     }
 
-    public spawn<Out, In>(callback: (_: In) => void, incomingSchema: ZodType<In>): WsClient<Out> {
+    public spawn<Out, In>(
+        outSchema: ZodType<Out>,
+        inSchema: ZodType<In>,
+        callback: (_: In) => void
+    ): WsClient<Out> {
         const id = randomUUID();
         const url = `${this.baseUrl}/api/ws/${id}`;
 
         this.sessions.set(id, {
             callback: callback as (_: unknown) => void,
-            schema: incomingSchema,
+            schema: inSchema,
         });
 
         return {
             id,
             url,
-            send: (data: unknown) => {
+            send: (data: Out) => {
                 const session = this.sessions.get(id);
                 session?.ws?.send(JSON.stringify(data));
             },

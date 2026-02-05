@@ -35,16 +35,16 @@ export type JoinRoomResponse = z.infer<typeof JoinRoomResponse>;
 export const DownloadYoutubePlaylistRequest = z.object({ url: z.string() });
 export type DownloadYoutubePlaylistRequest = z.infer<typeof DownloadYoutubePlaylistRequest>;
 export const DownloadYoutubePlaylistResponse = z.object({
-    title: z.string(),
-    songs: z.array(
-        z.object({
-            id: z.string(),
-            title: z.string(),
-            channel: z.string(),
-            lengthSeconds: z.number(),
-        })
-    ),
-    progressUpdateUrl: z.string(),
+    metadata: z.object({
+        name: z.string(),
+        songs: z.array(
+            z.object({
+                id: z.string(),
+                name: z.string(),
+            })
+        ),
+    }),
+    wsUrl: z.string(),
 });
 export type DownloadYoutubePlaylistResponse = z.infer<typeof DownloadYoutubePlaylistResponse>;
 

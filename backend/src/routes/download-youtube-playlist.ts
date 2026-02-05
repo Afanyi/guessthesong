@@ -1,19 +1,16 @@
-import fs from "fs";
 import path from "path";
 import { createInterface } from "readline";
 import { fileURLToPath } from "url";
 import { spawn } from "child_process";
 import { z } from "zod";
-import { playlist as playlistDb } from "src/database/schema";
 
 import { Database } from "src/database";
 import {
-    DownloadYoutubePlaylistRequest,
-    DownloadYoutubePlaylistResponse,
-    DownloadProgress,
     DownloadYoutubePlaylistClientToServerMessage,
+    DownloadYoutubePlaylistResponse,
+    DownloadYoutubePlaylistServerToClientMessage,
 } from "@guessthesong/dto";
-import { playlist, song as songsDb } from "src/database/schema";
+import { playlist as playlistDb, song as songsDb } from "src/database/schema";
 import { WsPool } from "src/services/ws-pool";
 
 // TODO: check files on disk after download
@@ -124,7 +121,7 @@ class Ytdlp {
     }
 }
 
-class YoutubePlaylistDownloader {
+export class YoutubePlaylistDownloader {
     constructor(
         private ytdlp: Ytdlp,
         private wsPool: WsPool,
@@ -149,32 +146,53 @@ class YoutubePlaylistDownloader {
         );
     }
 
-    public async startDownloadPlaylistFromUrl(url: string) {
+    public async startDownloadPlaylistFromUrl(
+        url: string
+    ): Promise<DownloadYoutubePlaylistResponse> {
         // First download metadata
         const metadata = await this.ytdlp.fetchMetadata(url);
         let downloadFinished = false;
 
         // Download playlist in background and notify client
-        const downloadInBackground = async (wsSend) => {
-            await this.ytdlp.download(url, (progress) => {
-                wsSend({ type: "progress", data: progress });
+        const downloadInBackground = async (
+            wsSend: (_: DownloadYoutubePlaylistServerToClientMessage) => void
+        ) => {
+            await this.ytdlp.download(url, ({ id }) => {
+                wsSend({ type: "videoDownloaded", id });
             });
             downloadFinished = true;
             wsSend({ type: "submitReady" });
         };
 
         // Once client submits, write to database
-        const handleClientMessage = (msg) => {
+        const handleClientMessage = async (msg: DownloadYoutubePlaylistClientToServerMessage) => {
             if (msg.type === "submit") {
                 if (!downloadFinished) return;
-                this.writePlaylistToDatabase(metadata);
+                await this.writePlaylistToDatabase(metadata);
+                wsSend({ type: "submitSuccessful" });
+            } else if (msg.type === "dummy") {
+                // TS exhaustiveness check only works with ≥ 2 cases
             } else {
                 msg satisfies never;
             }
         };
 
-        const { url: wsUrl, send: wsSend } = this.wsPool.spawn(handleClientMessage);
+        const { url: wsUrl, send: wsSend } = this.wsPool.spawn(
+            DownloadYoutubePlaylistServerToClientMessage,
+            DownloadYoutubePlaylistClientToServerMessage,
+            handleClientMessage
+        );
         downloadInBackground(wsSend);
         return { metadata, wsUrl };
     }
+}
+
+export function startDownloadPlaylistFromUrl(
+    url: string,
+    wsPool: WsPool,
+    db: Database
+): Promise<DownloadYoutubePlaylistResponse> {
+    const ytdlp = new Ytdlp();
+    const downloader = new YoutubePlaylistDownloader(ytdlp, wsPool, db);
+    return downloader.startDownloadPlaylistFromUrl(url);
 }

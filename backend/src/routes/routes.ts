@@ -273,9 +273,9 @@ export class Routes {
             }
 
             const result = await startDownloadPlaylistFromUrl(
-                validation.data,
-                this.db,
-                this.wsPool
+                validation.data.url,
+                this.wsPool,
+                this.db
             );
             return res.status(200).json(result);
         });

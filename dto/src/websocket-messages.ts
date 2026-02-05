@@ -78,11 +78,14 @@ export type ClientToServerMessage = z.infer<typeof ClientToServerMessage>;
 
 export const DownloadYoutubePlaylistServerToClientMessage = z.discriminatedUnion("type", [
     z.object({
-        type: z.literal("progress"),
-        data: DownloadProgress,
+        type: z.literal("videoDownloaded"),
+        id: z.string(),
     }),
     z.object({
         type: z.literal("submitReady"),
+    }),
+    z.object({
+        type: z.literal("submitSuccessful"),
     }),
 ]);
 export type DownloadYoutubePlaylistServerToClientMessage = z.infer<
@@ -99,6 +102,8 @@ export const DownloadYoutubePlaylistClientToServerMessage = z.discriminatedUnion
             })
         ),
     }),
+    // TS exhaustiveness check only works with ≥ 2 cases
+    z.object({ type: z.literal("dummy") }),
 ]);
 export type DownloadYoutubePlaylistClientToServerMessage = z.infer<
     typeof DownloadYoutubePlaylistClientToServerMessage
