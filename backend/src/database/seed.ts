@@ -1,6 +1,6 @@
 import { Database } from ".";
 import { user } from "./schema/user.schema";
-import { achievement } from "./schema/achievment.schema";
+import { achievement } from "./schema/achievement.schema";
 import { userAchievement } from "./schema/user_achievement.schema";
 import { playlist, song } from "./schema/songs.schema";
 import { PasswordHasher } from "src/utils/password-hasher";

@@ -1,6 +1,6 @@
 import { pgTable, uuid, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
 import { user } from "./user.schema";
-import { achievement } from "./achievment.schema";
+import { achievement } from "./achievement.schema";
 import { relations } from "drizzle-orm";
 
 export const userAchievement = pgTable(

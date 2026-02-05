@@ -1,8 +1,7 @@
-import { pgTable, uuid, pgEnum, integer, unique, varchar, index } from "drizzle-orm/pg-core";
+import { pgTable, uuid, pgEnum, integer, varchar } from "drizzle-orm/pg-core";
 import { relations } from "drizzle-orm";
 
 import { commonSchema } from "./common.schema";
-import { participant } from "./room_players.schema";
 import { user } from "./user.schema";
 import { playlist } from "./songs.schema";
 
@@ -24,7 +23,7 @@ export const room = pgTable("room", {
     roundDurationSeconds: integer("round_duration_seconds").notNull().default(60),
 });
 
-export const roomRelations = relations(room, ({ one, many }) => ({
+export const roomRelations = relations(room, ({ one }) => ({
     hostUser: one(user, {
         fields: [room.hostUserId],
         references: [user.id],
@@ -34,6 +33,4 @@ export const roomRelations = relations(room, ({ one, many }) => ({
         fields: [room.playlistId],
         references: [playlist.id],
     }),
-
-    participants: many(participant),
 }));
