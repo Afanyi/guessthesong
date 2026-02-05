@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import {
@@ -23,10 +23,6 @@ import { routes } from "@/utils/routes";
 import { useAuth } from "@/providers/useAuth";
 import { useApiRequest } from "@/hooks/useApiRequest";
 
-function randomRoomCode() {
-    return Math.floor(100000 + Math.random() * 900000);
-}
-
 export function CreateRoomDialog({
     isOpen,
     requestClose,
@@ -45,8 +41,6 @@ export function CreateRoomDialog({
     const [loadingPlaylists, setLoadingPlaylists] = useState(false);
     const [numberOfRounds, setNumberOfRounds] = useState(10);
     const [pin, setPin] = useState<string>("");
-
-    const roomCode = useMemo(() => randomRoomCode(), []);
 
     const [name, setName] = useState("");
     const [inProgress, setInProgress] = useState(false);
@@ -192,11 +186,6 @@ export function CreateRoomDialog({
                                 Leading zeros aren't preserved (e.g. “0007” becomes “7”).
                             </p>
                         </div>
-                    </div>
-
-                    <div>
-                        <Label>Room Code</Label>
-                        <div className="text-sm text-muted-foreground">{roomCode}</div>
                     </div>
 
                     <DialogFooter>
