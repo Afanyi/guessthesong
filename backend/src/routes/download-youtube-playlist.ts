@@ -4,6 +4,7 @@ import { createInterface } from "readline";
 import { fileURLToPath } from "url";
 import { spawn } from "child_process";
 import { z } from "zod";
+import { playlist as playlistDb } from "src/database/schema";
 
 import { Database } from "src/database";
 import {
@@ -14,6 +15,8 @@ import {
 } from "@guessthesong/dto";
 import { playlist, song as songsDb } from "src/database/schema";
 import { WsPool } from "src/services/ws-pool";
+
+// TODO: check files on disk after download
 
 // Example payload: `{"_type": "url", "ie_key": "Youtube", "id": "QdQr2u-Kb9g", "url": "https://www.youtube.com/watch?v=QdQr2u-Kb9g", "title": "Frontliner & Geck-o - Up There", "description": null, "duration": 262, "channel_id": "UCR4AAANS4F_77AcFkpMDFkA", "channel": "Geck-o", "channel_url": "https://www.youtube.com/channel/UCR4AAANS4F_77AcFkpMDFkA", "uploader": "Geck-o", "uploader_id": "@Geck-o-", "uploader_url": "https://www.youtube.com/@Geck-o-", "thumbnails": [{"url": "https://i.ytimg.com/vi/QdQr2u-Kb9g/hqdefault.jpg?sqp=-oaymwE1CKgBEF5IVfKriqkDKAgBFQAAiEIYAXABwAEG8AEB-AH-CYAC0AWKAgwIABABGGUgYihRMA8=&rs=AOn4CLCwAV6lJPDzcAhHOKtw5RZy_kYb_A", "height": 94, "width": 168}, {"url": "https://i.ytimg.com/vi/QdQr2u-Kb9g/hqdefault.jpg?sqp=-oaymwE1CMQBEG5IVfKriqkDKAgBFQAAiEIYAXABwAEG8AEB-AH-CYAC0AWKAgwIABABGGUgYihRMA8=&rs=AOn4CLACcmlt0YjKaEtNifLQjV8hVspLRg", "height": 110, "width": 196}, {"url": "https://i.ytimg.com/vi/QdQr2u-Kb9g/hqdefault.jpg?sqp=-oaymwE2CPYBEIoBSFXyq4qpAygIARUAAIhCGAFwAcABBvABAfgB_gmAAtAFigIMCAAQARhlIGIoUTAP&rs=AOn4CLDacgIv33DnEg2nseSlRKKpnx3Lqw", "height": 138, "width": 246}, {"url": "https://i.ytimg.com/vi/QdQr2u-Kb9g/hqdefault.jpg?sqp=-oaymwE2CNACELwBSFXyq4qpAygIARUAAIhCGAFwAcABBvABAfgB_gmAAtAFigIMCAAQARhlIGIoUTAP&rs=AOn4CLC8cv_LydlcCPjwsFwaozf_v4Ssiw", "height": 188, "width": 336}], "timestamp": null, "release_timestamp": null, "availability": null, "view_count": 15000, "live_status": null, "channel_is_verified": null, "__x_forwarded_for_ip": null, "webpage_url": "https://www.youtube.com/watch?v=QdQr2u-Kb9g", "original_url": "https://www.youtube.com/watch?v=QdQr2u-Kb9g", "webpage_url_basename": "watch", "webpage_url_domain": "youtube.com", "extractor": "youtube", "extractor_key": "Youtube", "playlist_count": 2, "playlist": "fwe \"\" test", "playlist_id": "PL9f79vaU9-Iwhei2UTh3JQiWJbbEGBF88", "playlist_title": "fwe \"\" test", "playlist_uploader": "kangalio 2", "playlist_uploader_id": "@kangalio2", "playlist_channel": "kangalio 2", "playlist_channel_id": "UCR8LkIhjLe-EonfXL7m6jCA", "playlist_webpage_url": "https://www.youtube.com/playlist?list=PL9f79vaU9-Iwhei2UTh3JQiWJbbEGBF88", "n_entries": 2, "playlist_index": 2, "__last_playlist_index": 2, "playlist_autonumber": 2, "epoch": 1769771663, "duration_string": "4:22", "release_year": null, "_version": {"version": "2025.12.08", "current_git_head": null, "release_git_head": "7a52ff29d86efc8f3adeba977b2009ce40b8e52e", "repository": "yt-dlp/yt-dlp"}}`
 const YtDlpVideo = z.object({
@@ -84,133 +87,94 @@ function ytdlpArgs({ url, onlyMetadata }: { url: string; onlyMetadata: boolean }
     ].flat();
 }
 
-async function fetchPlaylistMetadata(url: string): Promise<YtDlpVideo[]> {
-    const videos: YtDlpVideo[] = [];
+class Ytdlp {
+    public async fetchMetadata(
+        url: string
+    ): Promise<{ name: string; songs: { id: string; name: string }[] }> {
+        const videos: YtDlpVideo[] = [];
 
-    await spawnAndParseLines("yt-dlp", ytdlpArgs({ url, onlyMetadata: true }), (line) => {
-        try {
-            videos.push(YtDlpVideo.parse(JSON.parse(line)));
-        } catch (error) {
-            console.error("Failed to parse line:", line, error);
-        }
-    });
+        await spawnAndParseLines("yt-dlp", ytdlpArgs({ url, onlyMetadata: true }), (line) => {
+            try {
+                videos.push(YtDlpVideo.parse(JSON.parse(line)));
+            } catch (error) {
+                console.error("Failed to parse line:", line, error);
+            }
+        });
 
-    return videos;
-}
-
-async function downloadPlaylist({
-    url,
-    songs,
-    setProgress,
-}: {
-    url: string;
-    songs: YtDlpVideo[];
-    setProgress: (_: DownloadProgress) => void;
-}) {
-    const progress: DownloadProgress = {
-        songs: songs.map((song) => ({ id: song.id, state: "pending" as const })),
-        readyToSave: false,
-    };
-
-    await spawnAndParseLines("yt-dlp", ytdlpArgs({ url, onlyMetadata: false }), (line) => {
-        // TODO: find a way to get the video ID that's about to be downloaded
-        // In order to set failed state and currently-downloading state
-        try {
-            const video = YtDlpVideo.parse(JSON.parse(line));
-            progress.songs.find((s) => s.id === video.id)!.state = "completed";
-            setProgress(progress);
-        } catch (error) {
-            console.error("Failed to parse line:", line, error);
-        }
-    });
-    progress.readyToSave = true;
-    setProgress(progress);
-}
-
-/**
- * Downloads a YouTube playlist from the given URL using yt-dlp,
- * converts videos to mp3, saves them to the songs directory,
- * and inserts metadata into the database.
- * @param param0 The request object containing the playlist URL.
- * @param db The database instance to insert song metadata.
- * @returns A response indicating success or failure.
- */
-async function downloadPlaylistFromUrl(
-    url: string,
-    songs: YtDlpVideo[],
-    db: Database,
-    setProgress: (_: DownloadProgress) => void
-): Promise<undefined | { statusCode: number; message: string }> {
-    await downloadPlaylist({ url, setProgress, songs });
-
-    console.log(`yt-dlp process finished: ${url}`);
-
-    const downloadedVideos = songs.filter((song) =>
-        fs.existsSync(path.join(SONGS_DIR, `${song.id}.mp3`))
-    );
-
-    if (downloadedVideos.length === 0) {
-        return { statusCode: 500, message: "No mp3 files found after download" };
+        return {
+            name: videos[0]?.playlist_title ?? "Unknown Playlist",
+            songs: videos.map((video) => ({ id: video.id, name: video.title })),
+        };
     }
 
-    const playlistName = songs[0].playlist_title ?? "Unknown Playlist";
+    public async download(
+        url: string,
+        onVideoDownloaded: (_: { id: string }) => void
+    ): Promise<void> {
+        await spawnAndParseLines("yt-dlp", ytdlpArgs({ url, onlyMetadata: false }), (line) => {
+            // TODO: find a way to get the video ID that's about to be downloaded
+            // In order to set failed state and currently-downloading state
+            try {
+                const video = YtDlpVideo.parse(JSON.parse(line));
+                onVideoDownloaded({ id: video.id });
+            } catch (error) {
+                console.error("Failed to parse line:", line, error);
+            }
+        });
+    }
+}
 
-    console.log(
-        `Downloaded playlist ${playlistName}: ${downloadedVideos.map((v) => v.title).join(", ")}`
-    );
+class YoutubePlaylistDownloader {
+    constructor(
+        private ytdlp: Ytdlp,
+        private wsPool: WsPool,
+        private db: Database
+    ) {}
 
-    try {
-        const [insertedPlaylist] = await db
-            .insert(playlist)
-            .values({ name: playlistName })
-            .returning({ id: playlist.id });
+    private async writePlaylistToDatabase(playlist: {
+        name: string;
+        songs: { id: string; name: string }[];
+    }) {
+        const [{ id: playlistId }] = await this.db
+            .insert(playlistDb)
+            .values({ name: playlist.name })
+            .returning({ id: playlistDb.id });
 
-        await db.insert(songsDb).values(
-            downloadedVideos.map((video) => ({
-                filename: `${video.id}.mp3`,
-                title: video.title,
-                playlistId: insertedPlaylist.id,
+        await this.db.insert(songsDb).values(
+            playlist.songs.map((song) => ({
+                filename: `${song.id}.mp3`,
+                title: song.name,
+                playlistId,
             }))
         );
-    } catch (error) {
-        console.error("Database insert error:", error);
-        throw error;
     }
-}
 
-function handleDownloadPlaylistMessage(
-    message: DownloadYoutubePlaylistClientToServerMessage
-): void {
-    // TODO: Handle client messages (e.g., submit with video selections)
-    console.log("Download playlist client message:", message);
-}
+    public async startDownloadPlaylistFromUrl(url: string) {
+        // First download metadata
+        const metadata = await this.ytdlp.fetchMetadata(url);
+        let downloadFinished = false;
 
-export async function startDownloadPlaylistFromUrl(
-    { url }: DownloadYoutubePlaylistRequest,
-    db: Database,
-    wsPool: WsPool
-): Promise<DownloadYoutubePlaylistResponse> {
-    console.log(`YouTube playlist download requested: ${url}`);
+        // Download playlist in background and notify client
+        const downloadInBackground = async (wsSend) => {
+            await this.ytdlp.download(url, (progress) => {
+                wsSend({ type: "progress", data: progress });
+            });
+            downloadFinished = true;
+            wsSend({ type: "submitReady" });
+        };
 
-    const progressUpdate = wsPool.spawn(
-        handleDownloadPlaylistMessage,
-        DownloadYoutubePlaylistClientToServerMessage
-    );
-    const songs = await fetchPlaylistMetadata(url);
-    (async () => {
-        console.log(`Download audio in background: ${url}`);
-        await downloadPlaylistFromUrl(url, songs, db, progressUpdate.send);
-        progressUpdate.finish();
-    })();
+        // Once client submits, write to database
+        const handleClientMessage = (msg) => {
+            if (msg.type === "submit") {
+                if (!downloadFinished) return;
+                this.writePlaylistToDatabase(metadata);
+            } else {
+                msg satisfies never;
+            }
+        };
 
-    return {
-        title: songs[0].playlist_title,
-        songs: songs.map((video) => ({
-            id: video.id,
-            title: video.title,
-            channel: video.channel,
-            lengthSeconds: video.duration,
-        })),
-        progressUpdateUrl: progressUpdate.url,
-    };
+        const { url: wsUrl, send: wsSend } = this.wsPool.spawn(handleClientMessage);
+        downloadInBackground(wsSend);
+        return { metadata, wsUrl };
+    }
 }

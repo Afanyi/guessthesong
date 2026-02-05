@@ -81,6 +81,9 @@ export const DownloadYoutubePlaylistServerToClientMessage = z.discriminatedUnion
         type: z.literal("progress"),
         data: DownloadProgress,
     }),
+    z.object({
+        type: z.literal("submitReady"),
+    }),
 ]);
 export type DownloadYoutubePlaylistServerToClientMessage = z.infer<
     typeof DownloadYoutubePlaylistServerToClientMessage
