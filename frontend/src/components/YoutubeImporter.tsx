@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 
 import {
     DownloadProgress,
@@ -6,6 +6,7 @@ import {
     type DownloadYoutubePlaylistResponse,
     type NormalizeSongTitleRequest,
     type NormalizeSongTitleResponse,
+    type DownloadYoutubePlaylistClientToServerMessage,
 } from "@guessthesong/dto";
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -21,8 +22,9 @@ export function YoutubeImporter() {
 
     const [loading, setLoading] = useState(false);
     const [playlistUrl, setPlaylistUrl] = useState<string>("");
-    const [wsUrl, setwsUrl] = useState<string | null>(null);
+    const [wsUrl, setWsUrl] = useState<string | null>(null);
     const [downloadProgress, setDownloadProgress] = useState<DownloadProgress | null>(null);
+    const wsRef = useRef<WebSocket | null>(null);
     const [playlist, setPlaylist] = useState<{
         title: string;
         songs: {
@@ -93,16 +95,16 @@ export function YoutubeImporter() {
             })),
         });
 
-        setwsUrl(response.progressUpdateUrl);
+        setWsUrl(response.progressUpdateUrl);
     };
 
     useEffect(() => {
         if (!wsUrl) return;
 
         const ws = new WebSocket(wsUrl);
+        wsRef.current = ws;
 
         ws.addEventListener("message", (event) => {
-            ws.send("received your message ^^");
             try {
                 setDownloadProgress(DownloadProgress.parse(JSON.parse(event.data)));
             } catch (error) {
@@ -142,6 +144,24 @@ export function YoutubeImporter() {
             song.newTitle = response.normalizedTitles[index];
         });
         setPlaylist(newPlaylist);
+    };
+
+    const handleSubmit = () => {
+        if (!playlist || !wsRef.current) return;
+
+        const songs = playlist.songs
+            .filter((song) => !song.markedForDeletion)
+            .map((song) => ({
+                id: song.id,
+                newTitle: song.newTitle,
+            }));
+
+        wsRef.current.send(
+            JSON.stringify({
+                type: "submit",
+                songs,
+            } satisfies DownloadYoutubePlaylistClientToServerMessage)
+        );
     };
 
     return (
@@ -258,7 +278,9 @@ export function YoutubeImporter() {
                             </table>
                         </div>
                         <div className="mt-4">
-                            <Button type="button">Submit</Button>
+                            <Button type="button" onClick={handleSubmit}>
+                                Submit
+                            </Button>
                         </div>
                     </div>
                 )}

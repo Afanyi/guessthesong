@@ -10,6 +10,7 @@ import {
     DownloadYoutubePlaylistRequest,
     DownloadYoutubePlaylistResponse,
     DownloadProgress,
+    DownloadYoutubePlaylistClientToServerMessage,
 } from "@guessthesong/dto";
 import { playlist, song as songsDb } from "src/database/schema";
 import { WsPool } from "src/services/ws-pool";
@@ -177,6 +178,13 @@ async function downloadPlaylistFromUrl(
     }
 }
 
+function handleDownloadPlaylistMessage(
+    message: DownloadYoutubePlaylistClientToServerMessage
+): void {
+    // TODO: Handle client messages (e.g., submit with video selections)
+    console.log("Download playlist client message:", message);
+}
+
 export async function startDownloadPlaylistFromUrl(
     { url }: DownloadYoutubePlaylistRequest,
     db: Database,
@@ -185,8 +193,8 @@ export async function startDownloadPlaylistFromUrl(
     console.log(`YouTube playlist download requested: ${url}`);
 
     const progressUpdate = wsPool.spawn(
-        (recv) => console.log("RECEIVED FROM CLIENT", recv),
-        z.string()
+        handleDownloadPlaylistMessage,
+        DownloadYoutubePlaylistClientToServerMessage
     );
     const songs = await fetchPlaylistMetadata(url);
     (async () => {

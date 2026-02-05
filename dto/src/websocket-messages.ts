@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { Playlist, RoomSpec } from "./shared-types";
+import { DownloadProgress } from "./requests-and-responses";
 
 // ServerRoomState is server-internal and defined there
 export const ClientRoomState = z
@@ -74,3 +75,28 @@ export const ClientToServerMessage = z.discriminatedUnion("type", [
     }),
 ]);
 export type ClientToServerMessage = z.infer<typeof ClientToServerMessage>;
+
+export const DownloadYoutubePlaylistServerToClientMessage = z.discriminatedUnion("type", [
+    z.object({
+        type: z.literal("progress"),
+        data: DownloadProgress,
+    }),
+]);
+export type DownloadYoutubePlaylistServerToClientMessage = z.infer<
+    typeof DownloadYoutubePlaylistServerToClientMessage
+>;
+
+export const DownloadYoutubePlaylistClientToServerMessage = z.discriminatedUnion("type", [
+    z.object({
+        type: z.literal("submit"),
+        songs: z.array(
+            z.object({
+                id: z.string(),
+                newTitle: z.string(),
+            })
+        ),
+    }),
+]);
+export type DownloadYoutubePlaylistClientToServerMessage = z.infer<
+    typeof DownloadYoutubePlaylistClientToServerMessage
+>;
