@@ -14,11 +14,13 @@ import {
     CreateRoomRequest,
     LeaderboardQuery,
     LeaderboardResponse,
-    Achievement,
     GetAchievementsResponse,
     GetUserAchievementsResponse,
+    NormalizeSongTitleRequest,
+    NormalizeSongTitleResponse,
 } from "@guessthesong/dto";
 import { startDownloadPlaylistFromUrl } from "./services/playlist-downloader";
+import { GeminiService } from "./services/gemini.service";
 import { Database } from "./database";
 import { SsePool } from "./services/sse-pool";
 import { WsPool } from "./services/ws-pool";
@@ -35,7 +37,8 @@ export class Routes {
         private readonly db: Database,
         private readonly ssePool: SsePool,
         private readonly wsPool: WsPool,
-        private readonly authMiddleware: AuthMiddleware
+        private readonly authMiddleware: AuthMiddleware,
+        private readonly geminiService: GeminiService
     ) {}
 
     public makeRoutes(router: WsRouter) {
@@ -224,6 +227,21 @@ export class Routes {
                     id: p.id,
                 })),
             } satisfies ListPlaylistsResponse);
+        });
+
+        // Normalize Song Titles Route
+        router.post("/normalize-song-title", async (req, res) => {
+            const validation = NormalizeSongTitleRequest.safeParse(req.body);
+            if (!validation.success) {
+                return res
+                    .status(400)
+                    .json({ message: "Invalid request body", details: validation.error });
+            }
+
+            const normalizedTitles = await this.geminiService.normalizeSongTitles(
+                validation.data.titles
+            );
+            return res.status(200).json({ normalizedTitles } satisfies NormalizeSongTitleResponse);
         });
 
         // Download YouTube Playlist Route

@@ -39,7 +39,7 @@ export async function initializeDependencyInjection() {
     const userService = new UserService(db, jwt);
 
     // Initialize seeding
-    const seedService = new SeedService(db, passwordHasher);
+    const seedService = new SeedService(db, roomService, passwordHasher);
     await seedService.seedUsers();
     await seedService.seedAchievements();
     await seedService.seedUserAchievements();
@@ -54,7 +54,8 @@ export async function initializeDependencyInjection() {
         db,
         ssePool,
         wsPool,
-        authMiddleware
+        authMiddleware,
+        geminiService
     );
 
     // Initialize app + server

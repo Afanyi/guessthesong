@@ -294,6 +294,7 @@ export function YoutubeImporter() {
 
                 {metadata && (
                     <EditableTable
+                        key={metadata.wsUrl} // reset table when playlist changes
                         initialResponse={metadata}
                         submitClose={() => setMetadata(null)}
                     />
