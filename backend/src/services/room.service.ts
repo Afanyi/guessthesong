@@ -13,6 +13,7 @@ import {
     ClientToServerMessage,
 } from "@guessthesong/dto";
 import { RoomFlowManager } from "src/services/room-flow";
+import { ENV } from "src/config/env.config";
 
 export class JoinRoomError extends Error {
     constructor(
@@ -30,19 +31,10 @@ export class RoomService {
         private readonly roomFlowManager: RoomFlowManager
     ) {}
 
-    private getServerSecret(): string {
-        const secret = process.env.JWT_SECRET;
-        if (!secret) {
-            return "dev-secret";
-        }
-        return secret;
-    }
-
     private parseWsToken(tokenRaw: unknown): { roomId: string; userId: string } {
         if (typeof tokenRaw !== "string") throw new Error("missing token");
 
-        const secret = this.getServerSecret();
-        const ok = jws.verify(tokenRaw, "HS256", secret);
+        const ok = jws.verify(tokenRaw, "HS256", ENV.JWT_SECRET);
         if (!ok) throw new Error("invalid token signature");
 
         const decoded = jws.decode(tokenRaw);
@@ -151,15 +143,13 @@ export class RoomService {
         }
 
         // 4) Return WS token that contains ONLY trusted identity references
-        const secret = this.getServerSecret();
-
         const wsToken = jws.sign({
             header: { alg: "HS256" },
             payload: JSON.stringify({
                 roomId,
                 userId,
             }),
-            secret,
+            secret: ENV.JWT_SECRET,
         });
 
         const flow = this.roomFlowManager.getRoomFlow(roomId);

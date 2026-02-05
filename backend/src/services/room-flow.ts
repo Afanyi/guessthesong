@@ -3,6 +3,7 @@ import { eq, sql } from "drizzle-orm";
 import { generateHints } from "../utils/hints";
 import { Database } from "src/database";
 import { user } from "src/database/schema/user.schema";
+import { ENV } from "src/config/env.config";
 
 export class RoomFlow {
     private room: Room;
@@ -403,11 +404,10 @@ export class RoomFlowManager {
                     room,
                     songs: room.playlist.songs.map((song) => ({
                         title: song.title,
-                        url: "http://127.0.0.1:3000/songs/" + song.filename, // TODO
+                        url: `${ENV.BACKEND_BASE_URL}/songs/${song.filename}`,
                     })),
                 });
             }
-            console.log("Populated RoomFlowManager with rooms:", Object.keys(this.roomFlows));
         })();
     }
 
@@ -420,7 +420,7 @@ export class RoomFlowManager {
             room,
             songs: room.playlist.songs.map((song) => ({
                 title: song.title,
-                url: "http://127.0.0.1:3000/songs/" + song.filename, // TODO
+                url: `${ENV.BACKEND_BASE_URL}/songs/${song.filename}`,
             })),
         });
         console.log("Started room flow for room:", room.id);

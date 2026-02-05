@@ -17,8 +17,8 @@ import { RoomFlowManager } from "./services/room-flow";
 
 export async function run() {
     // Initialize Services (uses repositories)
-    const ssePool = new SsePool(process.env.BACKEND_BASE_URL || "http://localhost:3000");
-    const wsPool = new WsPool(process.env.BACKEND_BASE_URL || "http://localhost:3000");
+    const ssePool = new SsePool(ENV.BACKEND_BASE_URL);
+    const wsPool = new WsPool(ENV.BACKEND_BASE_URL);
     const geminiService = new GeminiService(ENV.GEMINI_API_KEY);
 
     // Initialize Utils
@@ -58,5 +58,5 @@ export async function run() {
 
     // Initialize app + server
     const app = new App(routes, authMiddleware);
-    new Server(app, ENV).start();
+    new Server(app).start();
 }

@@ -1,17 +1,14 @@
 import * as http from "http";
 
 import { App } from "./app";
-import { EnvType } from "./config/env.config";
+import { ENV } from "./config/env.config";
 
 export class Server {
-    constructor(
-        private readonly _app: App,
-        private readonly _config: EnvType
-    ) {}
+    constructor(private readonly _app: App) {}
 
     start = () => {
-        const server = this._app.listen(this._config.PORT, () => {
-            console.info(`Listening to port ${this._config.PORT.toString()}`);
+        const server = this._app.listen(ENV.PORT, () => {
+            console.info(`Listening to port ${ENV.PORT.toString()}`);
         });
 
         this._handleUnexpectedErrors(server);

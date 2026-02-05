@@ -8,6 +8,7 @@ import { fileURLToPath } from "url";
 
 import type { Routes } from "./controller";
 import { AuthMiddleware } from "./services/auth.middleware";
+import { ENV } from "./config/env.config";
 
 export class App {
     public express: WsApplication;
@@ -27,11 +28,9 @@ export class App {
     }
 
     private initializeMiddleware() {
-        const FRONTEND_ORIGIN = process.env.CORS_ORIGIN ?? "http://localhost:5173";
-
         this.express.use(
             cors({
-                origin: FRONTEND_ORIGIN,
+                origin: ENV.CORS_ORIGIN,
                 credentials: true,
             })
         );

@@ -1,8 +1,3 @@
-//TODO
-//ADD class Achievement
-//Connect it to user
-//Aswell of Achievment <--> USer Relation Table
-
 import { pgTable, varchar, integer, uniqueIndex } from "drizzle-orm/pg-core";
 import { relations } from "drizzle-orm";
 
