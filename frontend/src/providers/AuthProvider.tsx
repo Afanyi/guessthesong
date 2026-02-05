@@ -134,12 +134,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         async (registerData: RegisterData) => {
             try {
                 // Backend-DB/User-DTO kennt username, nicht firstName/lastName
-                await apiRequest<
-                    RegisterData,
-                    {
-                        user: unknown;
-                    }
-                >("/auth/register", "POST", {
+                await apiRequest<RegisterData, unknown>("/auth/register", "POST", {
                     payload: {
                         email: registerData.email,
                         password: registerData.password,

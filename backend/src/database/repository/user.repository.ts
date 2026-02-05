@@ -1,9 +1,8 @@
 import { eq, desc, sql } from "drizzle-orm";
 
-import { CreateUser, UpdateUser, type DbUser } from "@guessthesong/dto";
-
 import type { Database } from "../index";
 import { user } from "../schema/user.schema";
+import { CreateUserRequest, UpdateUserRequest, User } from "@guessthesong/dto";
 
 const DEFAULT_STYLE = "adventurer";
 export class UserRepository {
@@ -15,23 +14,10 @@ export class UserRepository {
         });
     }
 
-    async getPublicUserById(id: string): Promise<DbUser | undefined> {
-        const row = await this.database.query.user.findFirst({
+    async getPublicUserById(id: string): Promise<User | undefined> {
+        return await this.database.query.user.findFirst({
             where: eq(user.id, id),
-            columns: {
-                id: true,
-                username: true,
-                email: true,
-                gamesWon: true,
-                gamesPlayed: true,
-                totalScore: true,
-                avatarStyle: true,
-                avatarSeed: true,
-                // NOTE: omit createdAt/updatedAt (DbUser has them optional)
-                // NOTE: omit password
-            },
         });
-        return row ?? undefined;
     }
 
     async getUserByEmail(email: string) {
@@ -53,28 +39,19 @@ export class UserRepository {
         return this.database.query.user.findMany();
     }
 
-    async createUser(data: CreateUser) {
+    async createUser(data: CreateUserRequest): Promise<void> {
         const avatarStyle = data.avatarStyle ?? DEFAULT_STYLE;
         const avatarSeed = data.avatarSeed ?? data.username;
-        return this.database
-            .insert(user)
-            .values({
-                username: data.username,
-                email: data.email,
-                password: data.password,
-                avatarStyle,
-                avatarSeed,
-            })
-            .returning({
-                id: user.id,
-                username: user.username,
-                email: user.email,
-                avatarStyle: user.avatarStyle,
-                avatarSeed: user.avatarSeed,
-            });
+        this.database.insert(user).values({
+            username: data.username,
+            email: data.email,
+            password: data.password,
+            avatarStyle,
+            avatarSeed,
+        });
     }
 
-    async updateUser(id: string, data: UpdateUser) {
+    async updateUser(id: string, data: UpdateUserRequest) {
         const [updated] = await this.database
             .update(user)
             .set(data)

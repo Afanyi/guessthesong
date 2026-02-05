@@ -22,7 +22,7 @@ export class AuthService {
         private readonly jwt: Jwt
     ) {}
 
-    async registerUser(data: CreateUserRequest): Promise<RegisterResponse> {
+    async registerUser(data: CreateUserRequest): Promise<void> {
         const existingUser = await this.userRepository.getUserByEmail(data.email);
         if (existingUser) {
             throw new Error("User already exists");
@@ -30,14 +30,10 @@ export class AuthService {
 
         const hashedPassword = await this.passwordHasher.hashPassword(data.password);
 
-        const created = await this.userRepository.createUser({
+        await this.userRepository.createUser({
             ...data,
             password: hashedPassword,
         });
-
-        const createdUser = Array.isArray(created) ? created[0] : created;
-
-        return { user: createdUser };
     }
 
     async loginUser(data: LoginRequest): Promise<LoginResponse> {

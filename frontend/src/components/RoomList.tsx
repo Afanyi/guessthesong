@@ -85,7 +85,7 @@ export function RoomList() {
                                     <TableRow key={room.id} className="cursor-pointer">
                                         <TableCell className="font-medium">{room.name}</TableCell>
                                         <TableCell className="text-center text-sm text-muted-foreground">
-                                            {room.playlistName}
+                                            {room.playlist.name}
                                         </TableCell>
                                         <TableCell className="text-center">
                                             {room.numberOfRounds}

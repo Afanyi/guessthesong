@@ -1,19 +1,11 @@
 import { z } from "zod";
 import {
     Room,
-    RoomSpec,
-    UserData,
-    RoomData,
     PlaylistItem,
-    DbAchievement,
-    DbGuess,
-    DbParticipant,
-    DbRound,
-    DbSong,
-    DbUserAchievement,
     UserStats,
     UserAchievementItem,
     LeaderboardEntry,
+    User,
 } from "./shared-types.js";
 
 // User request/response types
@@ -40,27 +32,22 @@ export const UpdateUserRequest = z.object({
 });
 export type UpdateUserRequest = z.infer<typeof UpdateUserRequest>;
 
-// GET /rooms (new service-based response)
-export const GetRoomsResponse = z.object({
-    rooms: z.array(RoomData),
-});
+export const GetRoomsResponse = z.array(Room);
 export type GetRoomsResponse = z.infer<typeof GetRoomsResponse>;
 
 // GET /users/rooms
-export const GetUserRoomsResponse = z.object({
-    rooms: z.array(RoomData),
-});
+export const GetUserRoomsResponse = z.array(Room);
 export type GetUserRoomsResponse = z.infer<typeof GetUserRoomsResponse>;
 
 // POST /users
 export const CreateUserResponse = z.object({
-    user: UserData,
+    user: User,
 });
 export type CreateUserResponse = z.infer<typeof CreateUserResponse>;
 
 // PUT /users
 export const UpdateUserResponse = z.object({
-    user: UserData,
+    user: User,
     accessToken: z.string(),
 });
 export type UpdateUserResponse = z.infer<typeof UpdateUserResponse>;

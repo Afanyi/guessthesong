@@ -61,7 +61,7 @@ export const RoomGameplay = forwardRef<
                         soundRef.current.stop();
                     }
                 },
-            } satisfies RoomGameplayRef)
+            }) satisfies RoomGameplayRef
     );
 
     useEffect(() => {
@@ -160,7 +160,7 @@ export const RoomGameplay = forwardRef<
                             <div
                                 className="bg-blue-500 h-full"
                                 style={{
-                                    width: `${(elapsedTime / roomState.options.roundTime) * 100}%`,
+                                    width: `${(elapsedTime / roomState.options.roundDurationSeconds) * 100}%`,
                                     transition: "width 0.05s linear",
                                 }}
                             ></div>

@@ -1,16 +1,6 @@
 import { Jwt } from "../utils/jwt";
 import { UserRepository } from "../database/repository/user.repository";
-import {
-    CreateUserRequest,
-    UpdateUserRequest,
-    userIdSchema,
-    usernameSchema,
-    type GetUsersResponse,
-    type GetUserResponse,
-    type GetUserIdResponse,
-    type CreateUserResponse,
-    type UpdateUserResponse,
-} from "@guessthesong/dto";
+import { UpdateUserRequest, type UpdateUserResponse } from "@guessthesong/dto";
 
 export class UserService {
     constructor(
@@ -18,58 +8,8 @@ export class UserService {
         private readonly jwt: Jwt
     ) {}
 
-    async getUsers(): Promise<GetUsersResponse> {
-        const users = await this.userRepository.getAllUsers();
-        return { users };
-    }
-
-    async getUserById(id: string): Promise<GetUserResponse> {
-        const parsedId = userIdSchema.parse(id);
-        const user = await this.userRepository.getUserById(parsedId);
-
-        if (!user) {
-            throw new Error("User not found");
-        }
-
-        return { user };
-    }
-
-    async getUserIdByUsername(username: string): Promise<GetUserIdResponse> {
-        const parsedUsername = usernameSchema.parse(username);
-        const userId = await this.userRepository.getUserIdByUsername(parsedUsername);
-
-        if (!userId) {
-            throw new Error("User not found");
-        }
-
-        return { userId };
-    }
-
-    async createUser(data: CreateUserRequest): Promise<CreateUserResponse> {
-        const validateUser = CreateUserRequest.parse(data);
-
-        const existingUser = await this.userRepository.getUserByEmail(validateUser.email);
-        if (existingUser) {
-            throw new Error("User already exists");
-        }
-
-        const avatarStyle = validateUser.avatarStyle ?? "adventurer";
-        const avatarSeed = validateUser.avatarSeed ?? validateUser.username;
-
-        const createdUser = await this.userRepository.createUser({
-            ...validateUser,
-            avatarStyle,
-            avatarSeed,
-        });
-
-        return { user: createdUser };
-    }
-
     async updateUser(userId: string, data: UpdateUserRequest): Promise<UpdateUserResponse> {
-        const parsedUserId = userIdSchema.parse(userId);
-        const validateUser = UpdateUserRequest.parse(data);
-
-        const updatedUser = await this.userRepository.updateUser(parsedUserId, validateUser);
+        const updatedUser = await this.userRepository.updateUser(userId, data);
 
         const accessToken = this.jwt.generateToken({
             email: updatedUser.email,
@@ -81,13 +21,12 @@ export class UserService {
     }
 
     async deleteUser(userId: string): Promise<void> {
-        const parsedUserId = userIdSchema.parse(userId);
-        const existingUser = await this.userRepository.getUserById(parsedUserId);
+        const existingUser = await this.userRepository.getUserById(userId);
 
         if (!existingUser) {
             throw new Error("User not found");
         }
 
-        await this.userRepository.deleteUser(parsedUserId);
+        await this.userRepository.deleteUser(userId);
     }
 }

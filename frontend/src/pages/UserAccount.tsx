@@ -1,7 +1,7 @@
 import { toast } from "sonner";
 import { useEffect, useMemo, useState } from "react";
 
-import type { DbUser, Room, Achievement, UserAchievement } from "@guessthesong/dto";
+import type { User, Room, Achievement, UserAchievement } from "@guessthesong/dto";
 
 import { dicebearUrl } from "@/lib/avatar";
 import { routes } from "@/utils/routes";
@@ -28,7 +28,7 @@ export function UserAccount() {
     } = useAuth();
     const { apiRequest } = useApiRequest();
 
-    const [user, setUser] = useState<DbUser | null>(null);
+    const [user, setUser] = useState<User | null>(null);
     const [rooms, setRooms] = useState<Room[]>([]);
     const [selectedRoom, setSelectedRoom] = useState<Room | null>(null);
 
@@ -46,7 +46,7 @@ export function UserAccount() {
             try {
                 setLoading(true);
 
-                const { user: current } = await apiRequest<never, { user: DbUser }>(
+                const { user: current } = await apiRequest<never, { user: User }>(
                     "/auth/me",
                     "GET"
                 );
@@ -127,7 +127,7 @@ export function UserAccount() {
                     email?: string;
                 },
                 {
-                    user: DbUser;
+                    user: User;
                     accessToken: string | null;
                 }
             >("/users", "PUT", {
@@ -247,7 +247,7 @@ function Stat({ label, value }: { label: string; value: number }) {
 /**
  * AccountHeader displays the user's avatar, username, and email.
  */
-function AccountHeader({ user }: { user: DbUser }) {
+function AccountHeader({ user }: { user: User }) {
     const avatarStyle = (user as any).avatarStyle ?? "adventurer";
     const avatarSeed = (user as any).avatarSeed ?? user.username;
 
@@ -330,7 +330,7 @@ function ProfileCard(props: {
  * AchievementsCard displays the user's achievements and progress. - Similar styles to Leaderboard achievements.
  */
 function AchievementsCard(props: {
-    user: DbUser;
+    user: User;
     achievementPoints: number;
     achievements: Achievement[];
     unlockedSet: Set<string>;
@@ -447,7 +447,7 @@ function CreatedRoomsCard(props: {
                                     <div className="min-w-0">
                                         <div className="font-semibold truncate">{room.name}</div>
                                         <div className="text-sm text-muted-foreground">
-                                            {room.playlistName} · {room.numberOfRounds} rounds
+                                            {room.playlist.name} · {room.numberOfRounds} rounds
                                         </div>
                                         <div className="text-sm text-muted-foreground">
                                             Status: {room.roomStatus}
