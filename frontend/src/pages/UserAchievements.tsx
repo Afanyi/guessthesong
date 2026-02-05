@@ -5,7 +5,7 @@ import {
     selectUserAchievementSchema,
     type LeaderboardEntry,
 } from "@guessthesong/dto";
-import { fetchAllAchievements, fetchUserUnlocked } from "../api/user_achievement";
+import { useApiRequest } from "@/hooks/useApiRequest";
 
 type Achievement = z.infer<typeof selectAchievementSchema>;
 type UserAchievement = z.infer<typeof selectUserAchievementSchema>;
@@ -17,21 +17,25 @@ export function UserAchievementsModal({
     user: LeaderboardEntry;
     onClose: () => void;
 }) {
+    const { apiRequest } = useApiRequest();
     const [all, setAll] = useState<Achievement[]>([]);
     const [unlocked, setUnlocked] = useState<UserAchievement[]>([]);
-    const [err, setErr] = useState<string | null>(null);
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
-        setErr(null);
         setLoading(true);
 
-        Promise.all([fetchAllAchievements(), fetchUserUnlocked(user.id)])
-            .then(([allA, unlockedA]) => {
-                setAll(allA);
-                setUnlocked(unlockedA);
+        Promise.all([
+            apiRequest<never, { achievements: Achievement[] }>("/achievements", "GET"),
+            apiRequest<never, { userAchievements: UserAchievement[] }>(
+                `/users/${user.id}/achievements`,
+                "GET"
+            ),
+        ])
+            .then(([{ achievements }, { userAchievements }]) => {
+                setAll(achievements);
+                setUnlocked(userAchievements);
             })
-            .catch((e) => setErr(e.message))
             .finally(() => setLoading(false));
     }, [user.id]);
 
@@ -127,9 +131,8 @@ export function UserAchievementsModal({
                 </div>
 
                 {loading && <div style={{ marginTop: 10 }}>Loading...</div>}
-                {err && <div style={{ marginTop: 10, color: "red" }}>{err}</div>}
 
-                {!loading && !err && (
+                {!loading && (
                     <>
                         <div style={{ display: "flex", gap: 12, marginTop: 12, flexWrap: "wrap" }}>
                             <Stat label="Won" value={user.gamesWon} />

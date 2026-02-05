@@ -2,7 +2,7 @@ import { toast } from "sonner";
 import { useEffect, useMemo, useState } from "react";
 import { z } from "zod";
 
-import type { DbUser } from "@guessthesong/dto";
+import type { DbUser, Room } from "@guessthesong/dto";
 import {
     selectAchievementSchema,
     selectUserAchievementSchema,
@@ -10,10 +10,8 @@ import {
 } from "@guessthesong/dto";
 
 import { dicebearUrl } from "@/lib/avatar";
-import { fetchAllAchievements, fetchUserUnlocked } from "@/api/user_achievement";
 import { getAccessToken } from "@/api/joinRoom";
 import { routes } from "@/utils/routes";
-import { updateUser, deleteUser } from "@/api/user";
 import { useAuth } from "@/providers/AuthProvider";
 import { useApiRequest } from "@/hooks/useApiRequest";
 
@@ -56,58 +54,47 @@ export function UserAccount() {
     const { apiRequest } = useApiRequest();
 
     const [user, setUser] = useState<DbUser | null>(null);
-    const [rooms, setRooms] = useState<DbRoom[]>([]);
-    const [selectedRoom, setSelectedRoom] = useState<DbRoom | null>(null);
+    const [rooms, setRooms] = useState<Room[]>([]);
+    const [selectedRoom, setSelectedRoom] = useState<Room | null>(null);
 
     const [allAchievements, setAllAchievements] = useState<Achievement[]>([]);
     const [unlocked, setUnlocked] = useState<UserAchievement[]>([]);
 
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
-    const [error, setError] = useState<string | null>(null);
 
     const [username, setUsername] = useState("");
     const [email, setEmail] = useState("");
 
     useEffect(() => {
-        let alive = true;
-
         (async () => {
             try {
                 setLoading(true);
-                setError(null);
 
                 const current = await fetchUser();
-                if (!alive) return;
 
                 setUser(current);
                 setUsername(current.username);
                 setEmail(current.email);
 
-                const [{ rooms: myRooms }, allA, unlockedA] = await Promise.all([
-                    apiRequest<never, any>("/users/rooms", "GET"),
-                    fetchAllAchievements(),
-                    fetchUserUnlocked(current.id),
-                ]);
-
-                if (!alive) return;
+                const [{ rooms: myRooms }, { achievements }, { userAchievements }] =
+                    await Promise.all([
+                        apiRequest<never, { rooms: Room[] }>("/users/rooms", "GET"),
+                        apiRequest<never, { achievements: Achievement[] }>("/achievements", "GET"),
+                        apiRequest<never, { userAchievements: UserAchievement[] }>(
+                            `/users/${current.id}/achievements`,
+                            "GET"
+                        ),
+                    ]);
 
                 setRooms(myRooms);
-                setAllAchievements(allA);
-                setUnlocked(unlockedA);
-            } catch (e) {
-                if (!alive) return;
-                setError(e instanceof Error ? e.message : "Failed to load account");
+                setAllAchievements(achievements);
+                setUnlocked(userAchievements);
             } finally {
-                if (!alive) return;
                 setLoading(false);
             }
         })();
-
-        return () => {
-            alive = false;
-        };
-    }, []);
+    }, [apiRequest]);
 
     const unlockedSet = useMemo(() => new Set(unlocked.map((x) => x.achievementId)), [unlocked]);
 
@@ -156,9 +143,20 @@ export function UserAccount() {
         try {
             setSaving(true);
 
-            const { user: updated, accessToken: newToken } = await updateUser({
-                username: username.trim() || undefined,
-                email: email.trim() || undefined,
+            const { user: updated, accessToken: newToken } = await apiRequest<
+                {
+                    username?: string;
+                    email?: string;
+                },
+                {
+                    user: DbUser;
+                    accessToken: string | null;
+                }
+            >("/users", "PUT", {
+                payload: {
+                    username: username.trim() || undefined,
+                    email: email.trim() || undefined,
+                },
             });
 
             setUser(updated);
@@ -179,18 +177,9 @@ export function UserAccount() {
     const onDeleteAccount = async () => {
         if (!window.confirm("Delete your account permanently? This cannot be undone.")) return;
 
-        try {
-            setSaving(true);
-            await deleteUser();
-            toast.success("Account deleted");
-            onLogout();
-        } catch (e) {
-            toast.error("Delete failed", {
-                description: e instanceof Error ? e.message : String(e),
-            });
-        } finally {
-            setSaving(false);
-        }
+        await apiRequest<never, void>("/users", "DELETE", { setInProgress: setSaving });
+        toast.success("Account deleted");
+        onLogout();
     };
 
     const onDeleteRoom = async (roomId: string) => {
@@ -214,11 +203,11 @@ export function UserAccount() {
     if (loading)
         return <div className="max-w-6xl w-full mx-auto p-4 sm:p-6">Loading account...</div>;
 
-    if (error || !user) {
+    if (!user) {
         return (
             <section className="max-w-6xl w-full mx-auto p-4 sm:p-6">
                 <div className="rounded border border-red-300 bg-red-50 p-2 text-sm text-red-700">
-                    {error ?? "Failed to load account"}
+                    {"Failed to load account"}
                 </div>
             </section>
         );
@@ -452,8 +441,8 @@ function AchievementsCard(props: {
  * CreatedRoomsCard displays the rooms created by the user with actions.
  */
 function CreatedRoomsCard(props: {
-    rooms: DbRoom[];
-    onJoin: (room: DbRoom) => void;
+    rooms: Room[];
+    onJoin: (room: Room) => void;
     onCopyLink: (roomId: string) => void;
     onDelete: (roomId: string) => void;
 }) {
@@ -480,7 +469,7 @@ function CreatedRoomsCard(props: {
                                     <div className="min-w-0">
                                         <div className="font-semibold truncate">{room.name}</div>
                                         <div className="text-sm text-muted-foreground">
-                                            {room.category} · {room.numberOfRounds} rounds
+                                            {room.playlistName} · {room.numberOfRounds} rounds
                                         </div>
                                         <div className="text-sm text-muted-foreground">
                                             Status: {room.roomStatus}
