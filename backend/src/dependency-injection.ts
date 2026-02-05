@@ -32,6 +32,7 @@ import { UserRepository } from "./database/repository/user.repository";
 // services
 import { RoundsService } from "./services/round.services";
 import { SsePool } from "./services/sse-pool";
+import { WsPool } from "./services/ws-pool";
 import { GeminiService } from "./services/gemini.service";
 
 import {
@@ -64,6 +65,7 @@ export const DI = {} as {
     services: {
         rounds: RoundsService;
         ssePool: SsePool;
+        wsPool: WsPool;
         gemini: GeminiService;
     };
 
@@ -111,6 +113,7 @@ export async function initializeDependencyInjection() {
             DI.repositories.round
         ),
         ssePool: new SsePool(process.env.BACKEND_BASE_URL || "http://localhost:3000"),
+        wsPool: new WsPool(process.env.BACKEND_BASE_URL || "http://localhost:3000"),
         gemini: new GeminiService(ENV.GEMINI_API_KEY),
     };
 
@@ -165,7 +168,8 @@ export async function initializeDependencyInjection() {
         DI.controllers.userAchievement,
         DI.controllers.user,
         db,
-        DI.services.ssePool
+        DI.services.ssePool,
+        DI.services.wsPool
     );
 
     // Initialize app + server

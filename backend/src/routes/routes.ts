@@ -1,4 +1,3 @@
-import { Router } from "express";
 import { z } from "zod";
 
 import { AchievementController } from "../controller/achievement.controller";
@@ -24,12 +23,12 @@ import { startDownloadPlaylistFromUrl } from "./download-youtube-playlist";
 import { verifyAccess } from "../middleware/auth.middleware";
 import { Database } from "../database";
 import { SsePool } from "../services/sse-pool";
-import { room } from "../database/schema/rooms.schema";
+import { WsPool } from "../services/ws-pool";
 import { createRoom } from "./create-room";
+import { Router as WsRouter } from "express-ws";
+import { acceptConnection } from "./join-room-ws";
 
 export class Routes {
-    private router: Router;
-
     constructor(
         private readonly achievementController: AchievementController,
         private readonly authController: AuthController,
@@ -43,21 +42,16 @@ export class Routes {
         private readonly userAchievementController: UserAchievementController,
         private readonly userController: UserController,
         private readonly db: Database,
-        private readonly ssePool: SsePool
-    ) {
-        this.router = Router();
-        this.initializeRoutes();
-    }
+        private readonly ssePool: SsePool,
+        private readonly wsPool: WsPool
+    ) {}
 
-    private initializeRoutes(): void {
+    public makeRoutes(router: WsRouter) {
         // Health Route
-        this.router.get(
-            "/health",
-            this.healthController.getHealthStatus.bind(this.healthController)
-        );
+        router.get("/health", this.healthController.getHealthStatus.bind(this.healthController));
 
         // SSE Route for progress updates
-        this.router.get("/sse/:id", (req, res) => {
+        router.get("/sse/:id", (req, res) => {
             const { id } = req.params;
 
             // Set SSE headers
@@ -75,43 +69,40 @@ export class Routes {
                 this.ssePool.unregister(id);
             });
         });
-        this.router.post(
-            "/auth/register",
-            this.authController.registerUser.bind(this.authController)
-        );
-        this.router.post("/auth/login", this.authController.loginUser.bind(this.authController));
+        router.post("/auth/register", this.authController.registerUser.bind(this.authController));
+        router.post("/auth/login", this.authController.loginUser.bind(this.authController));
         // minimal “who am I” endpoint for frontend
-        this.router.get("/auth/me", verifyAccess, (req, res) => {
+        router.get("/auth/me", verifyAccess, (req, res) => {
             res.status(200).send({ user: req.user });
         });
 
         // User Routes
-        this.router.get("/users", this.userController.getUsers.bind(this.userController));
-        this.router.post("/users", this.userController.createUser.bind(this.userController));
-        this.router.put(
+        router.get("/users", this.userController.getUsers.bind(this.userController));
+        router.post("/users", this.userController.createUser.bind(this.userController));
+        router.put(
             "/users",
             verifyAccess,
             this.userController.updateUser.bind(this.userController)
         );
-        this.router.delete(
+        router.delete(
             "/users",
             verifyAccess,
             this.userController.deleteUser.bind(this.userController)
         );
         // Rooms by creator (self-only)
-        this.router.get(
+        router.get(
             "/users/rooms",
             verifyAccess,
             this.roomController.getRoomsByUser.bind(this.roomController)
         );
-        this.router.get(
+        router.get(
             "/users/username/:username/id",
             this.userController.getUserIdByUsername.bind(this.userController)
         );
-        this.router.get("/users/:id", this.userController.getUserById.bind(this.userController));
+        router.get("/users/:id", this.userController.getUserById.bind(this.userController));
 
         // Room Routes
-        this.router.get("/rooms", async (req, res) => {
+        router.get("/rooms", async (req, res) => {
             const rooms = await this.db.query.room.findMany({
                 with: {
                     playlist: true,
@@ -132,8 +123,8 @@ export class Routes {
                 })) satisfies ListRoomsResponse
             );
         });
-        this.router.get("/rooms/:id", this.roomController.getRoomById.bind(this.roomController));
-        this.router.post("/rooms", verifyAccess, async (req, res) => {
+        router.get("/rooms/:id", this.roomController.getRoomById.bind(this.roomController));
+        router.post("/rooms", verifyAccess, async (req, res) => {
             const validation = CreateRoomRequest.safeParse(req.body);
             if (!validation.success) {
                 return res
@@ -143,24 +134,24 @@ export class Routes {
 
             res.status(201).json(createRoom(validation.data));
         });
-        this.router.put(
+        router.put(
             "/rooms/:id",
             verifyAccess,
             this.roomController.updateRoom.bind(this.roomController)
         );
-        this.router.delete(
+        router.delete(
             "/rooms/:id",
             verifyAccess,
             this.roomController.deleteRoom.bind(this.roomController)
         );
         // GET /rooms/:roomId/songs/random?category=Pop
-        this.router.get(
+        router.get(
             "/rooms/:roomId/songs/random",
             this.songsController.getRandomUnusedSongForRoom.bind(this.songsController)
         );
 
         // Participant Routes
-        this.router.post("/rooms/:roomId/join", verifyAccess, async (req, res) => {
+        router.post("/rooms/:roomId/join", verifyAccess, async (req, res) => {
             try {
                 const roomId = z.string().parse(req.params.roomId);
 
@@ -191,65 +182,65 @@ export class Routes {
             }
         });
 
-        this.router.get(
+        router.get(
             "/rooms/:roomId/participants",
             this.participantController.getParticipantsByRoom.bind(this.participantController)
         );
-        this.router.get(
+        router.get(
             "/rooms/:roomId/participants/:userId",
             this.participantController.getParticipant.bind(this.participantController)
         );
-        this.router.patch(
+        router.patch(
             "/rooms/:roomId/participants/:userId",
             this.participantController.updateParticipant.bind(this.participantController)
         );
-        this.router.delete(
+        router.delete(
             "/rooms/:roomId/participants/:userId",
             this.participantController.deleteParticipant.bind(this.participantController)
         );
 
         // Leaderboard Route
-        this.router.get(
+        router.get(
             "/leaderboard",
             this.leaderboardController.getLeaderboard.bind(this.leaderboardController)
         );
 
         // Achievement Routes
-        this.router.get(
+        router.get(
             "/achievements",
             this.achievementController.getAchievements.bind(this.achievementController)
         );
-        this.router.get(
+        router.get(
             "/achievements/:id",
             this.achievementController.getAchievementById.bind(this.achievementController)
         );
-        this.router.post(
+        router.post(
             "/achievements",
             this.achievementController.createAchievement.bind(this.achievementController)
         );
-        this.router.put(
+        router.put(
             "/achievements/:id",
             this.achievementController.updateAchievement.bind(this.achievementController)
         );
-        this.router.delete(
+        router.delete(
             "/achievements/:id",
             this.achievementController.deleteAchievement.bind(this.achievementController)
         );
 
         // UserAchievement Routes
-        this.router.get(
+        router.get(
             "/users/:userId/achievements",
             this.userAchievementController.getAchievementsForUser.bind(
                 this.userAchievementController
             )
         );
-        this.router.post(
+        router.post(
             "/user-achievements",
             this.userAchievementController.createUserAchievement.bind(
                 this.userAchievementController
             )
         );
-        this.router.delete(
+        router.delete(
             "/users/:userId/achievements/:achievementId",
             this.userAchievementController.deleteUserAchievement.bind(
                 this.userAchievementController
@@ -257,13 +248,13 @@ export class Routes {
         );
 
         // Songs Routes
-        this.router.post("/songs", this.songsController.createSong.bind(this.songsController));
-        this.router.get("/songs/:id", this.songsController.getSongById.bind(this.songsController));
-        this.router.post(
+        router.post("/songs", this.songsController.createSong.bind(this.songsController));
+        router.get("/songs/:id", this.songsController.getSongById.bind(this.songsController));
+        router.post(
             "/normalize-song-title",
             this.songsController.normalizeSongTitle.bind(this.songsController)
         );
-        this.router.get("/playlists", async (req, res) => {
+        router.get("/playlists", async (req, res) => {
             res.status(200).send({
                 playlists: (await this.db.query.playlist.findMany()).map((p) => ({
                     name: p.name,
@@ -273,7 +264,7 @@ export class Routes {
         });
 
         // Download YouTube Playlist Route
-        this.router.post("/download-youtube-playlist", async (req, res) => {
+        router.post("/download-youtube-playlist", async (req, res) => {
             const validation = DownloadYoutubePlaylistRequest.safeParse(req.body);
             if (!validation.success) {
                 return res
@@ -284,48 +275,53 @@ export class Routes {
             const result = await startDownloadPlaylistFromUrl(
                 validation.data,
                 this.db,
-                this.ssePool
+                this.wsPool
             );
             return res.status(200).json(result);
         });
 
         // Guess Routes
-        this.router.post("/guesses", this.guessController.createGuess.bind(this.guessController));
-        this.router.get(
-            "/guesses/:id",
-            this.guessController.getGuessById.bind(this.guessController)
-        );
-        this.router.patch(
-            "/guesses/:id",
-            this.guessController.updateGuess.bind(this.guessController)
-        );
-        this.router.delete(
-            "/guesses/:id",
-            this.guessController.deleteGuess.bind(this.guessController)
-        );
+        router.post("/guesses", this.guessController.createGuess.bind(this.guessController));
+        router.get("/guesses/:id", this.guessController.getGuessById.bind(this.guessController));
+        router.patch("/guesses/:id", this.guessController.updateGuess.bind(this.guessController));
+        router.delete("/guesses/:id", this.guessController.deleteGuess.bind(this.guessController));
 
         // Round Routes
-        this.router.post("/rounds", this.roundController.createRound.bind(this.roundController));
-        this.router.get("/round/:id", this.roundController.getRoundById.bind(this.roundController));
-        this.router.get(
+        router.post("/rounds", this.roundController.createRound.bind(this.roundController));
+        router.get("/round/:id", this.roundController.getRoundById.bind(this.roundController));
+        router.get(
             "/rounds/:roomId/room",
             this.roundController.getRoundsOfRoomId.bind(this.roundController)
         );
-        this.router.get(
+        router.get(
             "/rounds/:roundId/guesses",
             this.guessController.getGuessesByRound.bind(this.guessController)
         );
-        this.router.get(
+        router.get(
             "/rounds/:roundId/guesses/:userId",
             this.guessController.getGuessByRoundUser.bind(this.guessController)
         );
-        this.router.delete(
+        router.delete(
             "/rounds/:roundId/guesses/:userId",
             this.guessController.deleteGuessByRoundUser.bind(this.guessController)
         );
-    }
 
-    public getRouter(): Router {
-        return this.router;
+        router.ws("/rooms/:roomId/ws", (ws, req) => {
+            const roomId = z.string().parse(req.params.roomId);
+
+            acceptConnection(ws, roomId, req.query.token).catch((err) => {
+                console.error("[WS] acceptConnection failed:", err);
+                try {
+                    ws.close(1008, "WS auth failed");
+                } catch {
+                    //
+                }
+            });
+        });
+
+        router.ws("/ws/:id", (ws, req) => {
+            const id = z.string().parse(req.params.id);
+            this.wsPool.incoming(id, ws);
+        });
     }
 }

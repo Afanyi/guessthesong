@@ -1,28 +1,25 @@
 import "dotenv/config";
 
 import cors from "cors";
-import express from "express";
-import expressWs, { Application as WsApplication } from "express-ws";
+import express, { Router } from "express";
+import expressWs, { Application as WsApplication, Router as WsRouter } from "express-ws";
 import path from "path";
 import { fileURLToPath } from "url";
-import { z } from "zod";
 
 import type { Routes } from "./routes/routes";
-import { acceptConnection } from "./routes/join-room-ws";
 import { prepareAuthentication } from "./middleware/auth.middleware";
 
 export class App {
     public express: WsApplication;
 
     constructor(private readonly routes: Routes) {
-        const app = express() as unknown as WsApplication;
-        expressWs(app);
-
+        const { app, applyTo } = expressWs(express());
+        const router = Router() as WsRouter;
+        applyTo(router);
         this.express = app;
 
         this.initializeMiddleware();
-        this.initializeRoutes();
-        this.initializeWebsocketRoutes();
+        this.initializeRoutes(router);
     }
 
     private initializeMiddleware() {
@@ -39,7 +36,7 @@ export class App {
         this.express.use(prepareAuthentication);
     }
 
-    private initializeRoutes() {
+    private initializeRoutes(router: WsRouter) {
         const __filename = fileURLToPath(import.meta.url);
         const __dirname = path.dirname(__filename);
 
@@ -47,26 +44,11 @@ export class App {
         this.express.use("/songs", express.static(path.join(__dirname, "../public/songs")));
 
         // REST API
-        this.express.use("/api", this.routes.getRouter());
+        this.routes.makeRoutes(router);
+        this.express.use("/api", router);
 
         this.express.get("/", (_req, res) => {
             res.send("Backend running. Use /api/...");
-        });
-    }
-
-    private initializeWebsocketRoutes() {
-        // WebSocket API (single source of truth)
-        this.express.ws("/api/rooms/:roomId/ws", (ws, req) => {
-            const roomId = z.string().parse(req.params.roomId);
-
-            acceptConnection(ws, roomId, req.query.token).catch((err) => {
-                console.error("[WS] acceptConnection failed:", err);
-                try {
-                    ws.close(1008, "WS auth failed");
-                } catch {
-                    //
-                }
-            });
         });
     }
 

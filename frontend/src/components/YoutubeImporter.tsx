@@ -21,7 +21,7 @@ export function YoutubeImporter() {
 
     const [loading, setLoading] = useState(false);
     const [playlistUrl, setPlaylistUrl] = useState<string>("");
-    const [sseUrl, setSseUrl] = useState<string | null>(null);
+    const [wsUrl, setwsUrl] = useState<string | null>(null);
     const [downloadProgress, setDownloadProgress] = useState<DownloadProgress | null>(null);
     const [playlist, setPlaylist] = useState<{
         title: string;
@@ -93,24 +93,24 @@ export function YoutubeImporter() {
             })),
         });
 
-        setSseUrl(response.progressUpdateUrl);
+        setwsUrl(response.progressUpdateUrl);
     };
 
     useEffect(() => {
-        if (!sseUrl) return;
+        if (!wsUrl) return;
 
-        const eventSource = new EventSource(sseUrl);
+        const ws = new WebSocket(wsUrl);
 
-        eventSource.addEventListener("message", (event) => {
+        ws.addEventListener("message", (event) => {
             try {
                 setDownloadProgress(DownloadProgress.parse(JSON.parse(event.data)));
             } catch (error) {
-                console.error("Failed to parse SSE event:", event.data, error);
+                console.error("Failed to parse WS message:", event.data, error);
             }
         });
 
-        return eventSource.close;
-    }, [sseUrl]);
+        return () => ws.close();
+    }, [wsUrl]);
 
     const handleNewTitleChange = (index: number, newTitle: string) => {
         if (!playlist) return;
