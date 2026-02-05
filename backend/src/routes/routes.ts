@@ -1,6 +1,5 @@
 import { z } from "zod";
 
-import { AchievementController } from "../controller/achievement.controller";
 import { AuthController } from "../controller/auth.controller";
 import { GuessController } from "../controller/guesses.controller";
 import { HealthController } from "../controller/health.controller";
@@ -30,7 +29,6 @@ import { acceptConnection } from "./join-room-ws";
 
 export class Routes {
     constructor(
-        private readonly achievementController: AchievementController,
         private readonly authController: AuthController,
         private readonly guessController: GuessController,
         private readonly healthController: HealthController,
@@ -206,26 +204,10 @@ export class Routes {
         );
 
         // Achievement Routes
-        router.get(
-            "/achievements",
-            this.achievementController.getAchievements.bind(this.achievementController)
-        );
-        router.get(
-            "/achievements/:id",
-            this.achievementController.getAchievementById.bind(this.achievementController)
-        );
-        router.post(
-            "/achievements",
-            this.achievementController.createAchievement.bind(this.achievementController)
-        );
-        router.put(
-            "/achievements/:id",
-            this.achievementController.updateAchievement.bind(this.achievementController)
-        );
-        router.delete(
-            "/achievements/:id",
-            this.achievementController.deleteAchievement.bind(this.achievementController)
-        );
+        router.get("/achievements", async (_req, res) => {
+            const achievements = await this.db.query.achievement.findMany();
+            res.status(200).send({ achievements });
+        });
 
         // UserAchievement Routes
         router.get(

@@ -6,7 +6,6 @@ import { Routes } from "./routes/routes";
 import { Server } from "./server";
 
 // controllers
-import { AchievementController } from "./controller/achievement.controller";
 import { AuthController } from "./controller/auth.controller";
 import { GuessController } from "./controller/guesses.controller";
 import { HealthController } from "./controller/health.controller";
@@ -19,7 +18,6 @@ import { UserAchievementController } from "./controller/user_achievement.control
 import { UserController } from "./controller/user.controller";
 
 // repositories
-import { AchievementRepository } from "./database/repository/achievement.repository";
 import { Database, db } from "./database";
 import { GuessRepository } from "./database/repository/guesses.repository";
 import { ParticipantRepository } from "./database/repository/room_players.repository";
@@ -52,7 +50,6 @@ export const DI = {} as {
     roomFlowManager: RoomFlowManager;
 
     repositories: {
-        achievement: AchievementRepository;
         guess: GuessRepository;
         participant: ParticipantRepository;
         room: RoomRepository;
@@ -75,7 +72,6 @@ export const DI = {} as {
     };
 
     controllers: {
-        achievement: AchievementController;
         auth: AuthController;
         guess: GuessController;
         health: HealthController;
@@ -95,7 +91,6 @@ export async function initializeDependencyInjection() {
 
     // Initialize Repositories
     DI.repositories = {
-        achievement: new AchievementRepository(DI.db),
         guess: new GuessRepository(DI.db),
         participant: new ParticipantRepository(DI.db),
         room: new RoomRepository(DI.db),
@@ -137,7 +132,6 @@ export async function initializeDependencyInjection() {
 
     // Initialize Controllers
     DI.controllers = {
-        achievement: new AchievementController(DI.repositories.achievement),
         auth: new AuthController(DI.repositories.user, DI.utils.passwordHasher, DI.utils.jwt),
         guess: new GuessController(DI.repositories.guess),
         health: new HealthController(),
@@ -156,7 +150,6 @@ export async function initializeDependencyInjection() {
 
     // Initialize Routes
     DI.routes = new Routes(
-        DI.controllers.achievement,
         DI.controllers.auth,
         DI.controllers.guess,
         DI.controllers.health,
