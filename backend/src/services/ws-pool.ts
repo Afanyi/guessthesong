@@ -1,15 +1,19 @@
 import { randomUUID } from "crypto";
 import type WebSocket from "ws";
+import { type ZodType } from "zod";
 
-export type WsClient = {
+export type WsClient<Out> = {
     id: string;
     url: string;
-    send: (data: unknown) => void;
+    send: (data: Out) => void;
     finish: () => void;
 };
 
 export class WsPool {
-    private clients: Map<string, { ws: WebSocket }> = new Map();
+    private sessions: Map<
+        string,
+        { callback: (_: unknown) => void; schema: ZodType; ws?: WebSocket }
+    > = new Map();
     private baseUrl: string;
 
     constructor(baseUrl: string) {
@@ -18,33 +22,57 @@ export class WsPool {
         );
     }
 
-    public spawn(): WsClient {
+    public spawn<Out, In>(callback: (_: In) => void, incomingSchema: ZodType<In>): WsClient<Out> {
         const id = randomUUID();
         const url = `${this.baseUrl}/api/ws/${id}`;
+
+        this.sessions.set(id, {
+            callback: callback as (_: unknown) => void,
+            schema: incomingSchema,
+        });
 
         return {
             id,
             url,
             send: (data: unknown) => {
-                const client = this.clients.get(id);
-                if (client) {
-                    client.ws.send(JSON.stringify(data));
-                }
+                const session = this.sessions.get(id);
+                session?.ws?.send(JSON.stringify(data));
             },
             finish: () => {
-                const client = this.clients.get(id);
-                if (client) {
-                    client.ws.close();
-                    this.clients.delete(id);
-                }
+                const session = this.sessions.get(id);
+                session?.ws?.close();
+                this.sessions.delete(id);
             },
         };
     }
 
     public incoming(id: string, ws: WebSocket): void {
-        this.clients.set(id, { ws });
+        const session = this.sessions.get(id);
+        if (!session) {
+            ws.close();
+            return;
+        }
+
+        session.ws = ws;
+        ws.on("message", (data) => {
+            let parsed: unknown;
+            try {
+                parsed = JSON.parse(data.toString());
+            } catch (error) {
+                console.error("Failed to parse WebSocket message:", error);
+                return;
+            }
+
+            const validation = session.schema.safeParse(parsed);
+            if (!validation.success) {
+                console.error("WebSocket message validation failed:", validation.error);
+                return;
+            }
+
+            session.callback(validation.data);
+        });
         ws.on("close", () => {
-            this.clients.delete(id);
+            session.ws = undefined;
         });
     }
 }

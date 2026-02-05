@@ -184,7 +184,10 @@ export async function startDownloadPlaylistFromUrl(
 ): Promise<DownloadYoutubePlaylistResponse> {
     console.log(`YouTube playlist download requested: ${url}`);
 
-    const progressUpdate = wsPool.spawn();
+    const progressUpdate = wsPool.spawn(
+        (recv) => console.log("RECEIVED FROM CLIENT", recv),
+        z.string()
+    );
     const songs = await fetchPlaylistMetadata(url);
     (async () => {
         console.log(`Download audio in background: ${url}`);

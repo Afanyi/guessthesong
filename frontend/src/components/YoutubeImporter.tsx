@@ -102,6 +102,7 @@ export function YoutubeImporter() {
         const ws = new WebSocket(wsUrl);
 
         ws.addEventListener("message", (event) => {
+            ws.send("received your message ^^");
             try {
                 setDownloadProgress(DownloadProgress.parse(JSON.parse(event.data)));
             } catch (error) {
