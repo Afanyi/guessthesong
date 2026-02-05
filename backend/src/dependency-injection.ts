@@ -12,8 +12,6 @@ import { UserController } from "./controller/user.controller";
 
 // repositories
 import { Database, db } from "./database";
-import { RoomRepository } from "./database/repository/room.repository";
-import { RoundRepository } from "./database/repository/round.repository";
 import { UserRepository } from "./database/repository/user.repository";
 
 // services
@@ -38,8 +36,6 @@ export const DI = {} as {
     roomFlowManager: RoomFlowManager;
 
     repositories: {
-        room: RoomRepository;
-        round: RoundRepository;
         user: UserRepository;
     };
 
@@ -67,8 +63,6 @@ export async function initializeDependencyInjection() {
 
     // Initialize Repositories
     DI.repositories = {
-        room: new RoomRepository(DI.db),
-        round: new RoundRepository(DI.db),
         user: new UserRepository(DI.db),
     };
 
@@ -100,7 +94,7 @@ export async function initializeDependencyInjection() {
     // Initialize Controllers
     DI.controllers = {
         auth: new AuthController(DI.repositories.user, DI.utils.passwordHasher, DI.utils.jwt),
-        room: new RoomController(DI.repositories.room),
+        room: new RoomController(DI.db),
         user: new UserController(DI.repositories.user, DI.utils.jwt),
     };
 

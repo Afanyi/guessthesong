@@ -3,14 +3,9 @@ import { useEffect, useMemo, useState } from "react";
 import { z } from "zod";
 
 import type { DbUser, Room } from "@guessthesong/dto";
-import {
-    selectAchievementSchema,
-    selectUserAchievementSchema,
-    userWrappedSchema,
-} from "@guessthesong/dto";
+import { selectAchievementSchema, selectUserAchievementSchema } from "@guessthesong/dto";
 
 import { dicebearUrl } from "@/lib/avatar";
-import { getAccessToken } from "@/api/joinRoom";
 import { routes } from "@/utils/routes";
 import { useAuth } from "@/providers/AuthProvider";
 import { useApiRequest } from "@/hooks/useApiRequest";
