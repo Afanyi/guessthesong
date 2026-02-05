@@ -12,7 +12,6 @@ import {
 } from "@guessthesong/dto";
 import { RoomController } from "../controller/room.controller";
 import { UserRepository } from "../database/repository/user.repository";
-import { UserAchievementController } from "../controller/user_achievement.controller";
 import { UserController } from "../controller/user.controller";
 import { joinRoom, JoinRoomError } from "./join-room";
 import { startDownloadPlaylistFromUrl } from "./download-youtube-playlist";
@@ -23,12 +22,12 @@ import { WsPool } from "../services/ws-pool";
 import { createRoom } from "./create-room";
 import { Router as WsRouter } from "express-ws";
 import { acceptConnection } from "./join-room-ws";
+import { userAchievement } from "../database/schema/user_achievement.schema";
 
 export class Routes {
     constructor(
         private readonly authController: AuthController,
         private readonly roomController: RoomController,
-        private readonly userAchievementController: UserAchievementController,
         private readonly userController: UserController,
         private readonly userRepository: UserRepository,
         private readonly db: Database,
@@ -184,24 +183,40 @@ export class Routes {
         });
 
         // UserAchievement Routes
-        router.get(
-            "/users/:userId/achievements",
-            this.userAchievementController.getAchievementsForUser.bind(
-                this.userAchievementController
-            )
-        );
-        router.post(
-            "/user-achievements",
-            this.userAchievementController.createUserAchievement.bind(
-                this.userAchievementController
-            )
-        );
-        router.delete(
-            "/users/:userId/achievements/:achievementId",
-            this.userAchievementController.deleteUserAchievement.bind(
-                this.userAchievementController
-            )
-        );
+        router.get("/users/:userId/achievements", async (req, res) => {
+            const userId = z.string().uuid().parse(req.params.userId);
+
+            // Sync achievements for this user based on their stats
+            const user = await this.db.query.user.findFirst({
+                where: (u, { eq }) => eq(u.id, userId),
+                columns: { id: true, gamesWon: true, gamesPlayed: true, totalScore: true },
+            });
+
+            if (user) {
+                const achievements = await this.db.query.achievement.findMany({
+                    columns: { id: true, code: true },
+                });
+                const byCode = Object.fromEntries(achievements.map((a) => [a.code, a.id]));
+                const toUnlock: string[] = [];
+
+                if (user.gamesWon >= 1 && byCode["FIRST_WIN"]) toUnlock.push(byCode["FIRST_WIN"]);
+                if (user.gamesPlayed >= 10 && byCode["VETERAN"]) toUnlock.push(byCode["VETERAN"]);
+                if (user.totalScore >= 200 && byCode["HIGH_SCORE"])
+                    toUnlock.push(byCode["HIGH_SCORE"]);
+
+                if (toUnlock.length > 0) {
+                    await this.db
+                        .insert(userAchievement)
+                        .values(toUnlock.map((achievementId) => ({ userId, achievementId })))
+                        .onConflictDoNothing();
+                }
+            }
+
+            const userAchievements = await this.db.query.userAchievement.findMany({
+                where: (ua, { eq }) => eq(ua.userId, userId),
+            });
+            res.status(200).send({ userAchievements });
+        });
 
         router.get("/playlists", async (req, res) => {
             res.status(200).send({

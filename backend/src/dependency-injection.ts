@@ -8,14 +8,12 @@ import { Server } from "./server";
 // controllers
 import { AuthController } from "./controller/auth.controller";
 import { RoomController } from "./controller/room.controller";
-import { UserAchievementController } from "./controller/user_achievement.controller";
 import { UserController } from "./controller/user.controller";
 
 // repositories
 import { Database, db } from "./database";
 import { RoomRepository } from "./database/repository/room.repository";
 import { RoundRepository } from "./database/repository/round.repository";
-import { UserAchievementRepository } from "./database/repository/user_achievement.repository";
 import { UserRepository } from "./database/repository/user.repository";
 
 // services
@@ -43,7 +41,6 @@ export const DI = {} as {
         room: RoomRepository;
         round: RoundRepository;
         user: UserRepository;
-        userAchievement: UserAchievementRepository;
     };
 
     services: {
@@ -61,7 +58,6 @@ export const DI = {} as {
         auth: AuthController;
         room: RoomController;
         user: UserController;
-        userAchievement: UserAchievementController;
     };
 };
 
@@ -74,7 +70,6 @@ export async function initializeDependencyInjection() {
         room: new RoomRepository(DI.db),
         round: new RoundRepository(DI.db),
         user: new UserRepository(DI.db),
-        userAchievement: new UserAchievementRepository(DI.db),
     };
 
     // Initialize Services (uses repositories)
@@ -107,14 +102,12 @@ export async function initializeDependencyInjection() {
         auth: new AuthController(DI.repositories.user, DI.utils.passwordHasher, DI.utils.jwt),
         room: new RoomController(DI.repositories.room),
         user: new UserController(DI.repositories.user, DI.utils.jwt),
-        userAchievement: new UserAchievementController(DI.repositories.userAchievement),
     };
 
     // Initialize Routes
     DI.routes = new Routes(
         DI.controllers.auth,
         DI.controllers.room,
-        DI.controllers.userAchievement,
         DI.controllers.user,
         DI.repositories.user,
         db,
