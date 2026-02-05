@@ -1,31 +1,9 @@
 import { Room, RoomSpec, ServerToClientMessage } from "@guessthesong/dto";
 import { eq, sql } from "drizzle-orm";
-import { generateHints } from "./hints";
+import { generateHints } from "../utils/hints";
 import { DI } from "src/dependency-injection";
 import { Database } from "src/database";
 import { user } from "src/database/schema/user.schema";
-
-export class RoomFlowManager {
-    public roomFlows: Record<string, RoomFlow> = {};
-
-    constructor(deps: { db: Database }) {
-        (async () => {
-            for (const room of await DI.db.query.room.findMany({
-                with: { playlist: { with: { songs: true } } },
-            })) {
-                this.roomFlows[room.id] = new RoomFlow({
-                    db: deps.db,
-                    room,
-                    songs: room.playlist.songs.map((song) => ({
-                        title: song.title,
-                        url: "http://127.0.0.1:3000/songs/" + song.filename, // TODO
-                    })),
-                });
-            }
-            console.log("Populated RoomFlowManager with rooms:", Object.keys(this.roomFlows));
-        })();
-    }
-}
 
 export class RoomFlow {
     private room: Room;
@@ -407,5 +385,46 @@ export class RoomFlow {
             return;
         }
         this.state.gameplay.currentRound.guessPhaseAbortController?.abort();
+    }
+}
+
+export class RoomFlowManager {
+    private roomFlows: Record<string, RoomFlow> = {};
+
+    constructor(deps: { db: Database }) {
+        (async () => {
+            for (const room of await DI.db.query.room.findMany({
+                with: { playlist: { with: { songs: true } } },
+            })) {
+                this.roomFlows[room.id] = new RoomFlow({
+                    db: deps.db,
+                    room,
+                    songs: room.playlist.songs.map((song) => ({
+                        title: song.title,
+                        url: "http://127.0.0.1:3000/songs/" + song.filename, // TODO
+                    })),
+                });
+            }
+            console.log("Populated RoomFlowManager with rooms:", Object.keys(this.roomFlows));
+        })();
+    }
+
+    public async startRoomFlow(
+        db: Database,
+        room: Room & { playlist: { songs: Array<{ title: string; filename: string }> } }
+    ): Promise<void> {
+        this.roomFlows[room.id] = new RoomFlow({
+            db,
+            room,
+            songs: room.playlist.songs.map((song) => ({
+                title: song.title,
+                url: "http://127.0.0.1:3000/songs/" + song.filename, // TODO
+            })),
+        });
+        console.log("Started room flow for room:", room.id);
+    }
+
+    public getRoomFlow(roomId: string): RoomFlow {
+        return this.roomFlows[roomId];
     }
 }

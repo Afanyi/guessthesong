@@ -1,8 +1,8 @@
 import { z } from "zod";
 
-import { AuthService } from "../services/auth.service";
-import { RoomService } from "../services/room.service";
-import { UserService } from "../services/user.service";
+import { AuthService } from "./services/auth.service";
+import { RoomService } from "./services/room.service";
+import { UserService } from "./services/user.service";
 import {
     CreateUserRequest,
     LoginRequest,
@@ -15,15 +15,13 @@ import {
     LeaderboardResponse,
     Achievement,
 } from "@guessthesong/dto";
-import { joinRoom } from "./join-room";
-import { startDownloadPlaylistFromUrl } from "./download-youtube-playlist";
-import { verifyAccess } from "../middleware/auth.middleware";
-import { Database } from "../database";
-import { SsePool } from "../services/sse-pool";
-import { WsPool } from "../services/ws-pool";
+import { startDownloadPlaylistFromUrl } from "./services/playlist-downloader";
+import { verifyAccess } from "./middleware/auth.middleware";
+import { Database } from "./database";
+import { SsePool } from "./services/sse-pool";
+import { WsPool } from "./services/ws-pool";
 import { Router as WsRouter } from "express-ws";
-import { acceptConnection } from "./join-room-ws";
-import { userAchievement } from "../database/schema/user_achievement.schema";
+import { userAchievement } from "./database/schema/user_achievement.schema";
 import { desc, sql } from "drizzle-orm";
 import { user as userDb } from "src/database/schema";
 
@@ -138,7 +136,7 @@ export class Routes {
                 return;
             }
 
-            const out = await joinRoom(joinReq, roomId); // returns { wsToken }
+            const out = await this.roomService.joinRoom(joinReq, roomId); // returns { wsToken }
             res.status(200).json(out);
         });
 
@@ -245,7 +243,7 @@ export class Routes {
         router.ws("/rooms/:roomId/ws", (ws, req) => {
             const roomId = z.string().parse(req.params.roomId);
 
-            acceptConnection(ws, roomId, req.query.token).catch((err) => {
+            this.roomService.acceptConnection(ws, roomId, req.query.token).catch((err) => {
                 console.error("[WS] acceptConnection failed:", err);
                 try {
                     ws.close(1008, "WS auth failed");

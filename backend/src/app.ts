@@ -6,7 +6,7 @@ import expressWs, { Application as WsApplication, Router as WsRouter } from "exp
 import path from "path";
 import { fileURLToPath } from "url";
 
-import type { Routes } from "./routes/routes";
+import type { Routes } from "./controller";
 import { prepareAuthentication } from "./middleware/auth.middleware";
 
 export class App {

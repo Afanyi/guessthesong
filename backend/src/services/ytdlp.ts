@@ -4,15 +4,6 @@ import { fileURLToPath } from "url";
 import { spawn } from "child_process";
 import { z } from "zod";
 
-import { Database } from "src/database";
-import {
-    DownloadYoutubePlaylistClientToServerMessage,
-    DownloadYoutubePlaylistResponse,
-    DownloadYoutubePlaylistServerToClientMessage,
-} from "@guessthesong/dto";
-import { playlist as playlistDb, song as songsDb } from "src/database/schema";
-import { WsPool } from "src/services/ws-pool";
-
 // TODO: check files on disk after download
 
 // Example payload: `{"_type": "url", "ie_key": "Youtube", "id": "QdQr2u-Kb9g", "url": "https://www.youtube.com/watch?v=QdQr2u-Kb9g", "title": "Frontliner & Geck-o - Up There", "description": null, "duration": 262, "channel_id": "UCR4AAANS4F_77AcFkpMDFkA", "channel": "Geck-o", "channel_url": "https://www.youtube.com/channel/UCR4AAANS4F_77AcFkpMDFkA", "uploader": "Geck-o", "uploader_id": "@Geck-o-", "uploader_url": "https://www.youtube.com/@Geck-o-", "thumbnails": [{"url": "https://i.ytimg.com/vi/QdQr2u-Kb9g/hqdefault.jpg?sqp=-oaymwE1CKgBEF5IVfKriqkDKAgBFQAAiEIYAXABwAEG8AEB-AH-CYAC0AWKAgwIABABGGUgYihRMA8=&rs=AOn4CLCwAV6lJPDzcAhHOKtw5RZy_kYb_A", "height": 94, "width": 168}, {"url": "https://i.ytimg.com/vi/QdQr2u-Kb9g/hqdefault.jpg?sqp=-oaymwE1CMQBEG5IVfKriqkDKAgBFQAAiEIYAXABwAEG8AEB-AH-CYAC0AWKAgwIABABGGUgYihRMA8=&rs=AOn4CLACcmlt0YjKaEtNifLQjV8hVspLRg", "height": 110, "width": 196}, {"url": "https://i.ytimg.com/vi/QdQr2u-Kb9g/hqdefault.jpg?sqp=-oaymwE2CPYBEIoBSFXyq4qpAygIARUAAIhCGAFwAcABBvABAfgB_gmAAtAFigIMCAAQARhlIGIoUTAP&rs=AOn4CLDacgIv33DnEg2nseSlRKKpnx3Lqw", "height": 138, "width": 246}, {"url": "https://i.ytimg.com/vi/QdQr2u-Kb9g/hqdefault.jpg?sqp=-oaymwE2CNACELwBSFXyq4qpAygIARUAAIhCGAFwAcABBvABAfgB_gmAAtAFigIMCAAQARhlIGIoUTAP&rs=AOn4CLC8cv_LydlcCPjwsFwaozf_v4Ssiw", "height": 188, "width": 336}], "timestamp": null, "release_timestamp": null, "availability": null, "view_count": 15000, "live_status": null, "channel_is_verified": null, "__x_forwarded_for_ip": null, "webpage_url": "https://www.youtube.com/watch?v=QdQr2u-Kb9g", "original_url": "https://www.youtube.com/watch?v=QdQr2u-Kb9g", "webpage_url_basename": "watch", "webpage_url_domain": "youtube.com", "extractor": "youtube", "extractor_key": "Youtube", "playlist_count": 2, "playlist": "fwe \"\" test", "playlist_id": "PL9f79vaU9-Iwhei2UTh3JQiWJbbEGBF88", "playlist_title": "fwe \"\" test", "playlist_uploader": "kangalio 2", "playlist_uploader_id": "@kangalio2", "playlist_channel": "kangalio 2", "playlist_channel_id": "UCR8LkIhjLe-EonfXL7m6jCA", "playlist_webpage_url": "https://www.youtube.com/playlist?list=PL9f79vaU9-Iwhei2UTh3JQiWJbbEGBF88", "n_entries": 2, "playlist_index": 2, "__last_playlist_index": 2, "playlist_autonumber": 2, "epoch": 1769771663, "duration_string": "4:22", "release_year": null, "_version": {"version": "2025.12.08", "current_git_head": null, "release_git_head": "7a52ff29d86efc8f3adeba977b2009ce40b8e52e", "repository": "yt-dlp/yt-dlp"}}`
@@ -84,7 +75,7 @@ function ytdlpArgs({ url, onlyMetadata }: { url: string; onlyMetadata: boolean }
     ].flat();
 }
 
-class Ytdlp {
+export class Ytdlp {
     public async fetchMetadata(url: string): Promise<{
         name: string;
         songs: { id: string; name: string; lengthSeconds: number; channel: string }[];
@@ -125,89 +116,4 @@ class Ytdlp {
             }
         });
     }
-}
-
-export class YoutubePlaylistDownloader {
-    constructor(
-        private ytdlp: Ytdlp,
-        private wsPool: WsPool,
-        private db: Database
-    ) {}
-
-    private async writePlaylistToDatabase(
-        playlistName: string,
-        songs: { id: string; name: string }[]
-    ) {
-        const [{ id: playlistId }] = await this.db
-            .insert(playlistDb)
-            .values({ name: playlistName })
-            .returning({ id: playlistDb.id });
-
-        await this.db.insert(songsDb).values(
-            songs.map((song) => ({
-                filename: `${song.id}.mp3`,
-                title: song.name,
-                playlistId,
-            }))
-        );
-    }
-
-    public async startDownloadPlaylistFromUrl(
-        url: string
-    ): Promise<DownloadYoutubePlaylistResponse> {
-        // First download metadata
-        const metadata = await this.ytdlp.fetchMetadata(url);
-        let downloadFinished = false;
-
-        // Download playlist in background and notify client
-        const downloadInBackground = async (
-            wsSend: (_: DownloadYoutubePlaylistServerToClientMessage) => void
-        ) => {
-            await this.ytdlp.download(url, ({ id }) => {
-                wsSend({ type: "videoDownloaded", id });
-            });
-            downloadFinished = true;
-            wsSend({ type: "submitReady" });
-        };
-
-        // Once client submits, write to database
-        const handleClientMessage = async (msg: DownloadYoutubePlaylistClientToServerMessage) => {
-            if (msg.type === "submit") {
-                if (!downloadFinished) return;
-                await this.writePlaylistToDatabase(
-                    metadata.name,
-                    // Be careful to avoid filename injections here
-                    metadata.songs.flatMap((song) => {
-                        const clientSong = msg.songs.find((s) => s.id === song.id);
-                        if (!clientSong) return [];
-                        song.name = clientSong.newTitle;
-                        return [song];
-                    })
-                );
-                wsSend({ type: "submitSuccessful" });
-            } else if (msg.type === "dummy") {
-                // TS exhaustiveness check only works with ≥ 2 cases
-            } else {
-                msg satisfies never;
-            }
-        };
-
-        const { url: wsUrl, send: wsSend } = this.wsPool.spawn(
-            DownloadYoutubePlaylistServerToClientMessage,
-            DownloadYoutubePlaylistClientToServerMessage,
-            handleClientMessage
-        );
-        downloadInBackground(wsSend);
-        return { metadata, wsUrl };
-    }
-}
-
-export function startDownloadPlaylistFromUrl(
-    url: string,
-    wsPool: WsPool,
-    db: Database
-): Promise<DownloadYoutubePlaylistResponse> {
-    const ytdlp = new Ytdlp();
-    const downloader = new YoutubePlaylistDownloader(ytdlp, wsPool, db);
-    return downloader.startDownloadPlaylistFromUrl(url);
 }

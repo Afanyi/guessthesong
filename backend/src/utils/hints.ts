@@ -35,34 +35,3 @@ export function generateHints(
     // return { allBlankedOut, hints };
     return [allBlankedOut, ...hints];
 }
-
-/* export class Hints {
-  currentHint: string;
-  hintsAt: Map<number, string>;
-
-  constructor(songTitle: string, roundTime: number) {
-    const hintsAtKeys: number[] = [];
-    for (let i = 10; i < Math.min(roundTime, 70); i += 10) {
-      hintsAtKeys.push(i);
-    }
-    hintsAtKeys.reverse();
-
-    const generated = generateHints(songTitle, hintsAtKeys.length);
-    const currentHint = generated[0];
-    const hints = generated[1];
-
-    const hintsAt = new Map<number, string>();
-    hintsAtKeys.forEach((k, i) => hintsAt.set(k, hints[i]));
-
-    this.currentHint = currentHint;
-    this.hintsAt = hintsAt;
-  }
-
-  hintAt(timer: number): string {
-    if (this.hintsAt.has(timer)) {
-      this.currentHint = this.hintsAt.get(timer)!;
-      this.hintsAt.delete(timer);
-    }
-    return this.currentHint;
-  }
-} */

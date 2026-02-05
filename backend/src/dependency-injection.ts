@@ -2,7 +2,7 @@ import { App } from "./app";
 import { ENV } from "./config/env.config";
 import { Jwt } from "./utils/jwt";
 import { PasswordHasher } from "./utils/password-hasher";
-import { Routes } from "./routes/routes";
+import { Routes } from "./controller";
 import { Server } from "./server";
 
 // repositories
@@ -24,7 +24,7 @@ import {
     seedRooms,
     seedSongs,
 } from "./database/seed";
-import { RoomFlowManager } from "./gameplay/room-flow";
+import { RoomFlowManager } from "./services/room-flow";
 
 export const DI = {} as {
     app: App;
