@@ -41,6 +41,8 @@ export const DownloadYoutubePlaylistResponse = z.object({
             z.object({
                 id: z.string(),
                 name: z.string(),
+                lengthSeconds: z.number(),
+                channel: z.string(),
             })
         ),
     }),

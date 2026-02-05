@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import {
     type DownloadYoutubePlaylistRequest,
@@ -47,16 +47,17 @@ import { useApiRequest } from "@/hooks/useApiRequest";
 //     ],
 // };
 
-export function YoutubeImporter() {
+function EditableTable({
+    initialResponse,
+    submitClose,
+}: {
+    initialResponse: DownloadYoutubePlaylistResponse;
+    submitClose: () => void;
+}) {
     const { apiRequest } = useApiRequest();
-
-    const [playlistUrl, setPlaylistUrl] = useState<string>("");
-    const [loading, setLoading] = useState(false);
-    const [wsUrl, setWsUrl] = useState<string | null>(null);
-    const [submitReady, setSubmitReady] = useState(false);
     const wsRef = useRef<WebSocket | null>(null);
     const [playlist, setPlaylist] = useState<{
-        title: string;
+        name: string;
         songs: {
             id: string;
             originalTitle: string;
@@ -66,7 +67,170 @@ export function YoutubeImporter() {
             markedForDeletion: boolean;
             downloadProgress: "pending" | "completed";
         }[];
-    } | null>(null);
+    }>({
+        ...initialResponse.metadata,
+        songs: initialResponse.metadata.songs.map((song) => ({
+            ...song,
+            originalTitle: song.name,
+            newTitle: song.name,
+            markedForDeletion: false,
+            downloadProgress: "pending",
+        })),
+    });
+    const [submitReady, setSubmitReady] = useState(false);
+
+    useEffect(() => {
+        const handleMessage = (event: Event) => {
+            try {
+                const msg = DownloadYoutubePlaylistServerToClientMessage.parse(
+                    JSON.parse((event as MessageEvent).data)
+                );
+                if (msg.type === "videoDownloaded") {
+                    setPlaylist((prev) => ({
+                        ...prev,
+                        songs: prev.songs.map((song) =>
+                            song.id === msg.id ? { ...song, downloadProgress: "completed" } : song
+                        ),
+                    }));
+                } else if (msg.type === "submitReady") {
+                    setSubmitReady(true);
+                } else if (msg.type === "submitSuccessful") {
+                    submitClose();
+                } else {
+                    msg satisfies never;
+                }
+            } catch (error) {
+                console.error("Failed to parse WS message:", (event as MessageEvent).data, error);
+            }
+        };
+
+        wsRef.current = new WebSocket(initialResponse.wsUrl);
+        wsRef.current.addEventListener("message", handleMessage);
+        return () => wsRef.current?.removeEventListener("message", handleMessage);
+    }, [initialResponse.wsUrl, submitClose]);
+
+    const handleNewTitleChange = (index: number, newTitle: string) => {
+        const newPlaylist = { ...playlist };
+        newPlaylist.songs[index].newTitle = newTitle;
+        setPlaylist(newPlaylist);
+    };
+
+    const handleMarkForDeletion = (index: number, marked: boolean) => {
+        const newPlaylist = { ...playlist };
+        newPlaylist.songs[index].markedForDeletion = marked;
+        setPlaylist(newPlaylist);
+    };
+
+    const handleNormalize = async () => {
+        const titles = playlist.songs.map((song) => song.originalTitle);
+        const response = await apiRequest<NormalizeSongTitleRequest, NormalizeSongTitleResponse>(
+            "/normalize-song-title",
+            "POST",
+            {
+                payload: { titles },
+            }
+        );
+        const newPlaylist = { ...playlist };
+        newPlaylist.songs.forEach((song, index) => {
+            song.newTitle = response.normalizedTitles[index];
+        });
+        setPlaylist(newPlaylist);
+    };
+
+    const whyCantSubmit = [!submitReady && "Waiting for download to finish"].filter(Boolean);
+
+    return (
+        <div className="mt-6">
+            <div className="flex items-center justify-between mb-4">
+                <h3 className="text-lg font-semibold">{playlist.name}</h3>
+                <Button type="button" variant="outline" onClick={handleNormalize}>
+                    Normalize titles with AI
+                </Button>
+            </div>
+            <div className="overflow-x-auto border rounded-lg">
+                <table className="w-full">
+                    <thead className="bg-gray-100 border-b">
+                        <tr>
+                            <th className="px-4 py-2 text-left font-semibold">Original title</th>
+                            <th className="px-4 py-2 text-left font-semibold">Channel</th>
+                            <th className="px-4 py-2 text-left font-semibold">Length</th>
+                            <th className="px-4 py-2 text-left font-semibold">Title</th>
+                            <th className="px-4 py-2 text-center font-semibold">Progress</th>
+                            <th className="px-4 py-2 text-center font-semibold">Delete</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {playlist.songs.map((song, index) => (
+                            <tr key={index} className="border-b hover:bg-gray-50">
+                                <td className="px-4 py-2 text-sm">{song.originalTitle}</td>
+                                <td className="px-4 py-2 text-sm">{song.channel}</td>
+                                <td className="px-4 py-2 text-sm">
+                                    {Math.floor(song.lengthSeconds / 60)}:
+                                    {String(song.lengthSeconds % 60).padStart(2, "0")}
+                                </td>
+                                <td className="px-4 py-2">
+                                    <Input
+                                        type="text"
+                                        value={song.newTitle}
+                                        onChange={(e) =>
+                                            handleNewTitleChange(index, e.target.value)
+                                        }
+                                        className="w-full"
+                                    />
+                                </td>
+                                <td className="px-4 py-2 text-center text-sm">
+                                    {song.downloadProgress === "pending" && "⏳"}
+                                    {song.downloadProgress === "completed" && "✅"}
+                                </td>
+                                <td className="px-4 py-2 text-center">
+                                    <input
+                                        type="checkbox"
+                                        checked={song.markedForDeletion}
+                                        onChange={(e) =>
+                                            handleMarkForDeletion(index, e.target.checked)
+                                        }
+                                        className="w-4 h-4 cursor-pointer"
+                                    />
+                                </td>
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+            </div>
+            <div className="mt-4">
+                <Tooltipped text={whyCantSubmit.join("\n")}>
+                    <Button
+                        type="button"
+                        onClick={() => {
+                            const songs = playlist.songs
+                                .filter((song) => !song.markedForDeletion)
+                                .map((song) => ({
+                                    id: song.id,
+                                    newTitle: song.newTitle,
+                                }));
+                            wsRef.current?.send(
+                                JSON.stringify({
+                                    type: "submit",
+                                    songs,
+                                } satisfies DownloadYoutubePlaylistClientToServerMessage)
+                            );
+                        }}
+                        disabled={whyCantSubmit.length > 0}
+                    >
+                        Submit
+                    </Button>
+                </Tooltipped>
+            </div>
+        </div>
+    );
+}
+
+export function YoutubeImporter() {
+    const { apiRequest } = useApiRequest();
+
+    const [playlistUrl, setPlaylistUrl] = useState<string>("");
+    const [loading, setLoading] = useState(false);
+    const [metadata, setMetadata] = useState<DownloadYoutubePlaylistResponse | null>(null);
 
     const urlIsMissing = !playlistUrl.trim();
 
@@ -85,111 +249,8 @@ export function YoutubeImporter() {
         });
         setPlaylistUrl("");
 
-        setPlaylist({
-            title: response.metadata.name,
-            songs: response.metadata.songs.map((song) => ({
-                id: song.id,
-                originalTitle: song.name,
-                lengthSeconds: 0,
-                channel: "",
-                newTitle: song.name,
-                markedForDeletion: false,
-                downloadProgress: "pending",
-            })),
-        });
-
-        setWsUrl(response.wsUrl);
-        setSubmitReady(false);
+        setMetadata(response);
     };
-
-    useEffect(() => {
-        if (!wsUrl) return;
-
-        const ws = new WebSocket(wsUrl);
-        wsRef.current = ws;
-
-        ws.addEventListener("message", (event) => {
-            try {
-                const msg = DownloadYoutubePlaylistServerToClientMessage.parse(
-                    JSON.parse(event.data)
-                );
-                if (msg.type === "videoDownloaded") {
-                    setPlaylist((prev) => {
-                        if (!prev) return prev;
-                        return {
-                            ...prev,
-                            songs: prev.songs.map((song) =>
-                                song.id === msg.id
-                                    ? { ...song, downloadProgress: "completed" }
-                                    : song
-                            ),
-                        };
-                    });
-                } else if (msg.type === "submitReady") {
-                    setSubmitReady(true);
-                } else if (msg.type === "submitSuccessful") {
-                    setPlaylist(null);
-                } else {
-                    msg satisfies never;
-                }
-            } catch (error) {
-                console.error("Failed to parse WS message:", event.data, error);
-            }
-        });
-
-        return () => ws.close();
-    }, [wsUrl]);
-
-    const handleNewTitleChange = (index: number, newTitle: string) => {
-        if (!playlist) return;
-        const newPlaylist = { ...playlist };
-        newPlaylist.songs[index].newTitle = newTitle;
-        setPlaylist(newPlaylist);
-    };
-
-    const handleMarkForDeletion = (index: number, marked: boolean) => {
-        if (!playlist) return;
-        const newPlaylist = { ...playlist };
-        newPlaylist.songs[index].markedForDeletion = marked;
-        setPlaylist(newPlaylist);
-    };
-
-    const handleNormalize = async () => {
-        if (!playlist) return;
-        const titles = playlist.songs.map((song) => song.originalTitle);
-        const response = await apiRequest<NormalizeSongTitleRequest, NormalizeSongTitleResponse>(
-            "/normalize-song-title",
-            "POST",
-            {
-                payload: { titles },
-            }
-        );
-        const newPlaylist = { ...playlist };
-        newPlaylist.songs.forEach((song, index) => {
-            song.newTitle = response.normalizedTitles[index];
-        });
-        setPlaylist(newPlaylist);
-    };
-
-    const handleSubmit = () => {
-        if (!playlist || !wsRef.current) return;
-
-        const songs = playlist.songs
-            .filter((song) => !song.markedForDeletion)
-            .map((song) => ({
-                id: song.id,
-                newTitle: song.newTitle,
-            }));
-
-        wsRef.current.send(
-            JSON.stringify({
-                type: "submit",
-                songs,
-            } satisfies DownloadYoutubePlaylistClientToServerMessage)
-        );
-    };
-
-    const whyCantSubmit = [!submitReady && "Waiting for download to finish"].filter(Boolean);
 
     return (
         <Card>
@@ -230,91 +291,11 @@ export function YoutubeImporter() {
                     </div>
                 </div>
 
-                {playlist && (
-                    <div className="mt-6">
-                        <div className="flex items-center justify-between mb-4">
-                            <h3 className="text-lg font-semibold">{playlist.title}</h3>
-                            <Button type="button" variant="outline" onClick={handleNormalize}>
-                                Normalize titles with AI
-                            </Button>
-                        </div>
-                        <div className="overflow-x-auto border rounded-lg">
-                            <table className="w-full">
-                                <thead className="bg-gray-100 border-b">
-                                    <tr>
-                                        <th className="px-4 py-2 text-left font-semibold">
-                                            Original title
-                                        </th>
-                                        <th className="px-4 py-2 text-left font-semibold">
-                                            Channel
-                                        </th>
-                                        <th className="px-4 py-2 text-left font-semibold">
-                                            Length
-                                        </th>
-                                        <th className="px-4 py-2 text-left font-semibold">Title</th>
-                                        <th className="px-4 py-2 text-center font-semibold">
-                                            Progress
-                                        </th>
-                                        <th className="px-4 py-2 text-center font-semibold">
-                                            Delete
-                                        </th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {playlist.songs.map((song, index) => (
-                                        <tr key={index} className="border-b hover:bg-gray-50">
-                                            <td className="px-4 py-2 text-sm">
-                                                {song.originalTitle}
-                                            </td>
-                                            <td className="px-4 py-2 text-sm">{song.channel}</td>
-                                            <td className="px-4 py-2 text-sm">
-                                                {Math.floor(song.lengthSeconds / 60)}:
-                                                {String(song.lengthSeconds % 60).padStart(2, "0")}
-                                            </td>
-                                            <td className="px-4 py-2">
-                                                <Input
-                                                    type="text"
-                                                    value={song.newTitle}
-                                                    onChange={(e) =>
-                                                        handleNewTitleChange(index, e.target.value)
-                                                    }
-                                                    className="w-full"
-                                                />
-                                            </td>
-                                            <td className="px-4 py-2 text-center text-sm">
-                                                {song.downloadProgress === "pending" && "⏳"}
-                                                {song.downloadProgress === "completed" && "✅"}
-                                            </td>
-                                            <td className="px-4 py-2 text-center">
-                                                <input
-                                                    type="checkbox"
-                                                    checked={song.markedForDeletion}
-                                                    onChange={(e) =>
-                                                        handleMarkForDeletion(
-                                                            index,
-                                                            e.target.checked
-                                                        )
-                                                    }
-                                                    className="w-4 h-4 cursor-pointer"
-                                                />
-                                            </td>
-                                        </tr>
-                                    ))}
-                                </tbody>
-                            </table>
-                        </div>
-                        <div className="mt-4">
-                            <Tooltipped text={whyCantSubmit.join("\n")}>
-                                <Button
-                                    type="button"
-                                    onClick={handleSubmit}
-                                    disabled={whyCantSubmit.length > 0}
-                                >
-                                    Submit
-                                </Button>
-                            </Tooltipped>
-                        </div>
-                    </div>
+                {metadata && (
+                    <EditableTable
+                        initialResponse={metadata}
+                        submitClose={() => setMetadata(null)}
+                    />
                 )}
             </CardContent>
         </Card>

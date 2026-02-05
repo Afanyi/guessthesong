@@ -87,7 +87,10 @@ function ytdlpArgs({ url, onlyMetadata }: { url: string; onlyMetadata: boolean }
 class Ytdlp {
     public async fetchMetadata(
         url: string
-    ): Promise<{ name: string; songs: { id: string; name: string }[] }> {
+    ): Promise<{
+        name: string;
+        songs: { id: string; name: string; lengthSeconds: number; channel: string }[];
+    }> {
         const videos: YtDlpVideo[] = [];
 
         await spawnAndParseLines("yt-dlp", ytdlpArgs({ url, onlyMetadata: true }), (line) => {
@@ -100,7 +103,12 @@ class Ytdlp {
 
         return {
             name: videos[0]?.playlist_title ?? "Unknown Playlist",
-            songs: videos.map((video) => ({ id: video.id, name: video.title })),
+            songs: videos.map((video) => ({
+                id: video.id,
+                name: video.title,
+                lengthSeconds: video.duration,
+                channel: video.channel,
+            })),
         };
     }
 
@@ -130,7 +138,7 @@ export class YoutubePlaylistDownloader {
 
     private async writePlaylistToDatabase(playlist: {
         name: string;
-        songs: { id: string; name: string }[];
+        songs: { id: string; name: string; lengthSeconds: number; channel: string }[];
     }) {
         const [{ id: playlistId }] = await this.db
             .insert(playlistDb)
