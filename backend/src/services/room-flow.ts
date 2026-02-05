@@ -196,7 +196,7 @@ export class RoomFlow {
         if ("gameplay" in this.state) {
             const url =
                 this.state.gameplay.songSelection[this.state.gameplay.currentRound.index].url;
-            await send({ type: "startTimerAndMusic", musicUrl: url } as any);
+            await send({ type: "startTimerAndMusic" as const, musicUrl: url });
         }
     }
 

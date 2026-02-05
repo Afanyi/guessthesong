@@ -10,6 +10,7 @@ export default [
     // Not enabling strict type-checked rules yet - too many errors right now
     // ...ts.configs.strictTypeChecked,
     {
+        files: ["src/**/*.ts"],
         languageOptions: {
             parserOptions: {
                 tsconfigRootDir: import.meta.dirname,

@@ -145,7 +145,7 @@ export class RoomService {
         }
 
         // 3) Ensure participant exists in DB
-        const userId = (request as any).userId as string | undefined;
+        const userId = (request as Record<string, unknown>).userId as string | undefined;
         if (!userId) {
             throw new JoinRoomError("Missing userId in join request", 400);
         }
