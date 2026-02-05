@@ -1,6 +1,5 @@
 import { z } from "zod";
-import { Playlist, RoomSpec } from "./shared-types";
-import { DownloadProgress } from "./requests-and-responses";
+import { RoomSpec } from "./shared-types";
 
 // ServerRoomState is server-internal and defined there
 export const ClientRoomState = z

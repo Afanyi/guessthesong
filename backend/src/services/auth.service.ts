@@ -1,11 +1,7 @@
 import { Jwt } from "../utils/jwt";
 import { PasswordHasher } from "../utils/password-hasher";
 import { UserRepository } from "../database/repository/user.repository";
-import { createUserSchema, loginSchema } from "@guessthesong/dto";
-import type { z } from "zod";
-
-export type CreateUserRequest = z.infer<typeof createUserSchema>;
-export type LoginRequest = z.infer<typeof loginSchema>;
+import type { CreateUserRequest, LoginRequest } from "@guessthesong/dto";
 
 export interface RegisterResponse {
     user: {

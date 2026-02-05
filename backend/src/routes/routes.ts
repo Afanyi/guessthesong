@@ -3,15 +3,16 @@ import { z } from "zod";
 import { AuthService } from "../services/auth.service";
 import { RoomService } from "../services/room.service";
 import { UserService } from "../services/user.service";
-import { createUserSchema, loginSchema, updateUserSchema } from "@guessthesong/dto";
 import {
+    CreateUserRequest,
+    LoginRequest,
     JoinRoomRequest,
     DownloadYoutubePlaylistRequest,
     ListPlaylistsResponse,
     ListRoomsResponse,
     CreateRoomRequest,
-    leaderboardQuerySchema,
-    leaderboardResponseSchema,
+    LeaderboardQuery,
+    LeaderboardResponse,
 } from "@guessthesong/dto";
 import { UserRepository } from "../database/repository/user.repository";
 import { joinRoom, JoinRoomError } from "./join-room";
@@ -58,7 +59,7 @@ export class Routes {
         });
         router.post("/auth/register", async (req, res) => {
             try {
-                const data = await createUserSchema.parseAsync(req.body);
+                const data = await CreateUserRequest.parseAsync(req.body);
                 const result = await this.authService.registerUser(data);
                 res.status(201).send(result);
             } catch (error: any) {
@@ -73,7 +74,7 @@ export class Routes {
         });
         router.post("/auth/login", async (req, res) => {
             try {
-                const data = loginSchema.parse(req.body);
+                const data = LoginRequest.parse(req.body);
                 const result = await this.authService.loginUser(data);
                 res.status(200).send(result);
             } catch (error: any) {
@@ -309,9 +310,9 @@ export class Routes {
         // Leaderboard Route
         router.get("/leaderboard", async (req, res) => {
             try {
-                const { limit, offset } = leaderboardQuerySchema.parse(req.query);
+                const { limit, offset } = LeaderboardQuery.parse(req.query);
                 const data = await this.userRepository.getLeaderboard(limit, offset);
-                const parsed = leaderboardResponseSchema.parse(data);
+                const parsed = LeaderboardResponse.parse(data);
                 return res.json(parsed);
             } catch (error) {
                 console.error(error);

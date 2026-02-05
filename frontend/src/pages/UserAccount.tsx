@@ -1,9 +1,7 @@
 import { toast } from "sonner";
 import { useEffect, useMemo, useState } from "react";
-import { z } from "zod";
 
-import type { DbUser, Room } from "@guessthesong/dto";
-import { selectAchievementSchema, selectUserAchievementSchema } from "@guessthesong/dto";
+import type { DbUser, Room, Achievement, UserAchievement } from "@guessthesong/dto";
 
 import { dicebearUrl } from "@/lib/avatar";
 import { routes } from "@/utils/routes";
@@ -23,9 +21,6 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { YoutubeImporter } from "@/components/YoutubeImporter";
-
-type Achievement = z.infer<typeof selectAchievementSchema>;
-type UserAchievement = z.infer<typeof selectUserAchievementSchema>;
 
 export function UserAccount() {
     const {

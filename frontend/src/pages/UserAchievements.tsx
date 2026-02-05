@@ -1,14 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { z } from "zod";
-import {
-    selectAchievementSchema,
-    selectUserAchievementSchema,
-    type LeaderboardEntry,
-} from "@guessthesong/dto";
+import { type LeaderboardEntry, type Achievement, type UserAchievement } from "@guessthesong/dto";
 import { useApiRequest } from "@/hooks/useApiRequest";
-
-type Achievement = z.infer<typeof selectAchievementSchema>;
-type UserAchievement = z.infer<typeof selectUserAchievementSchema>;
 
 export function UserAchievementsModal({
     user,

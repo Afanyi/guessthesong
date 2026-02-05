@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
-import type { DbRoom, JoinRoomRequest, JoinRoomResponse } from "@guessthesong/dto";
+import type { Room, JoinRoomRequest, JoinRoomResponse } from "@guessthesong/dto";
 import {
     Dialog,
     DialogContent,
@@ -24,7 +24,7 @@ export function JoinRoomDialog({
     requestClose,
 }: {
     isOpen: boolean;
-    room: DbRoom | null;
+    room: Room | null;
     requestClose: () => void;
 }) {
     const navigate = useNavigate();

@@ -1,12 +1,10 @@
 import { Jwt } from "../utils/jwt";
 import { UserRepository } from "../database/repository/user.repository";
 import {
-    createUserSchema,
-    updateUserSchema,
+    CreateUserRequest,
+    UpdateUserRequest,
     userIdSchema,
     usernameSchema,
-    type CreateUserRequest,
-    type UpdateUserRequest,
     type GetUsersResponse,
     type GetUserResponse,
     type GetUserIdResponse,
@@ -48,7 +46,7 @@ export class UserService {
     }
 
     async createUser(data: CreateUserRequest): Promise<CreateUserResponse> {
-        const validateUser = createUserSchema.parse(data);
+        const validateUser = CreateUserRequest.parse(data);
 
         const existingUser = await this.userRepository.getUserByEmail(validateUser.email);
         if (existingUser) {
@@ -69,7 +67,7 @@ export class UserService {
 
     async updateUser(userId: string, data: UpdateUserRequest): Promise<UpdateUserResponse> {
         const parsedUserId = userIdSchema.parse(userId);
-        const validateUser = updateUserSchema.parse(data);
+        const validateUser = UpdateUserRequest.parse(data);
 
         const updatedUser = await this.userRepository.updateUser(parsedUserId, validateUser);
 
