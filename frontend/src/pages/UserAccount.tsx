@@ -13,7 +13,7 @@ import type {
 
 import { dicebearUrl } from "@/lib/avatar";
 import { routes } from "@/utils/routes";
-import { useAuth } from "@/providers/AuthProvider";
+import { useAuth } from "@/providers/useAuth";
 import { useApiRequest } from "@/hooks/useApiRequest";
 
 import { JoinRoomDialog } from "@/components/JoinRoomDialog";

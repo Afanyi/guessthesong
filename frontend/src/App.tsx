@@ -1,7 +1,8 @@
 import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { Toaster } from "sonner";
 
-import { AuthProvider, useAuth } from "./providers/AuthProvider";
+import { AuthProvider } from "./providers/AuthProvider";
+import { useAuth } from "./providers/useAuth";
 import { Gameplay } from "./pages/Gameplay";
 import { Home } from "./pages/Home";
 import { Leaderboard } from "./pages/Leaderboard";

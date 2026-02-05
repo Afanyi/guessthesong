@@ -8,7 +8,7 @@ import { Button } from "./ui/button";
 import { Card, CardContent } from "./ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "./ui/table";
 import { routes } from "@/utils/routes";
-import { useAuth } from "@/providers/AuthProvider";
+import { useAuth } from "@/providers/useAuth";
 import { useApiRequest } from "@/hooks/useApiRequest";
 import type { GetRoomsResponse, Room } from "@guessthesong/dto";
 

@@ -20,7 +20,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tooltipped } from "./Tooltipped";
 import { routes } from "@/utils/routes";
-import { useAuth } from "@/providers/AuthProvider";
+import { useAuth } from "@/providers/useAuth";
 import { useApiRequest } from "@/hooks/useApiRequest";
 
 function randomRoomCode() {

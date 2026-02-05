@@ -1,6 +1,6 @@
 import type { Path, UseFormSetError } from "react-hook-form";
 
-import { ValidationError } from "@/providers/AuthProvider";
+import { ValidationError } from "@/providers/auth.types";
 
 export const handleFormError = <T extends object>(
     error: unknown,
