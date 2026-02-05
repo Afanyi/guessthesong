@@ -17,35 +17,32 @@ import { Tooltipped } from "@/components/Tooltipped";
 import { routes } from "@/utils/routes";
 import { useApiRequest } from "@/hooks/useApiRequest";
 
-// const exampleInitialPlaylist = {
-//     title: "my playlist",
-//     songs: [
-//         {
-//             id: "1",
-//             originalTitle: "Nightcore - Be Alive (Extended Mix)",
-//             lengthSeconds: 180,
-//             channel: "channel 1",
-//             newTitle: "song 1",
-//             markedForDeletion: false,
-//         },
-//         {
-//             id: "2",
-//             originalTitle: "Tilt - Invisible (Lost Tribe Vocal Mix) [1999]",
-//             lengthSeconds: 200,
-//             channel: "channel 2",
-//             newTitle: "song 2",
-//             markedForDeletion: false,
-//         },
-//         {
-//             id: "3",
-//             originalTitle: "Mesmerizing Midnight",
-//             lengthSeconds: 240,
-//             channel: "channel 3",
-//             newTitle: "song 3",
-//             markedForDeletion: false,
-//         },
-//     ],
-// };
+const responseForTesting: DownloadYoutubePlaylistResponse = {
+    wsUrl: "",
+    metadata: {
+        name: "my playlist",
+        songs: [
+            {
+                id: "1",
+                name: "Nightcore - Be Alive (Extended Mix)",
+                lengthSeconds: 180,
+                channel: "channel 1",
+            },
+            {
+                id: "2",
+                name: "Tilt - Invisible (Lost Tribe Vocal Mix) [1999]",
+                lengthSeconds: 200,
+                channel: "channel 2",
+            },
+            {
+                id: "3",
+                name: "Mesmerizing Midnight",
+                lengthSeconds: 240,
+                channel: "channel 3",
+            },
+        ],
+    },
+};
 
 function EditableTable({
     initialResponse,
@@ -230,7 +227,9 @@ export function YoutubeImporter() {
 
     const [playlistUrl, setPlaylistUrl] = useState<string>("");
     const [loading, setLoading] = useState(false);
-    const [metadata, setMetadata] = useState<DownloadYoutubePlaylistResponse | null>(null);
+    const [metadata, setMetadata] = useState<DownloadYoutubePlaylistResponse | null>(
+        responseForTesting
+    );
 
     const urlIsMissing = !playlistUrl.trim();
 
