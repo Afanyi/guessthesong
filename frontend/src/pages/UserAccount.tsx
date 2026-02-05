@@ -103,9 +103,9 @@ export function UserAccount() {
 
     function getCurrentValue(metric: Achievement["metric"]) {
         if (!user) return 0;
-        if (metric === "wins") return (user as any).gamesWon ?? 0;
-        if (metric === "played") return (user as any).gamesPlayed ?? 0;
-        return (user as any).totalScore ?? 0;
+        if (metric === "wins") return user.gamesWon ?? 0;
+        if (metric === "played") return user.gamesPlayed ?? 0;
+        return user.totalScore ?? 0;
     }
 
     function formatProgress(a: Achievement) {
@@ -255,8 +255,8 @@ function Stat({ label, value }: { label: string; value: number }) {
  * AccountHeader displays the user's avatar, username, and email.
  */
 function AccountHeader({ user }: { user: User }) {
-    const avatarStyle = (user as any).avatarStyle ?? "adventurer";
-    const avatarSeed = (user as any).avatarSeed ?? user.username;
+    const avatarStyle = user.avatarStyle ?? "adventurer";
+    const avatarSeed = user.avatarSeed ?? user.username;
 
     return (
         <div className="flex items-center gap-4">
@@ -357,9 +357,9 @@ function AchievementsCard(props: {
             </CardHeader>
             <CardContent className="space-y-4">
                 <div className="flex gap-3 flex-wrap">
-                    <Stat label="Won" value={(user as any).gamesWon ?? 0} />
-                    <Stat label="Played" value={(user as any).gamesPlayed ?? 0} />
-                    <Stat label="Score" value={(user as any).totalScore ?? 0} />
+                    <Stat label="Won" value={user.gamesWon ?? 0} />
+                    <Stat label="Played" value={user.gamesPlayed ?? 0} />
+                    <Stat label="Score" value={user.totalScore ?? 0} />
                     <Stat label="Achievement Points" value={achievementPoints} />
                 </div>
 

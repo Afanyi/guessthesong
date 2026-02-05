@@ -1,5 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
-import { type LeaderboardEntry, type Achievement, type UserAchievement } from "@guessthesong/dto";
+import {
+    type LeaderboardEntry,
+    type Achievement,
+    type UserAchievement,
+    GetAchievementsResponse,
+    GetUserAchievementsResponse,
+} from "@guessthesong/dto";
 import { useApiRequest } from "@/hooks/useApiRequest";
 
 export function UserAchievementsModal({
@@ -11,25 +17,22 @@ export function UserAchievementsModal({
 }) {
     const { apiRequest } = useApiRequest();
     const [all, setAll] = useState<Achievement[]>([]);
+    const [allLoading, setAllLoading] = useState(true);
     const [unlocked, setUnlocked] = useState<UserAchievement[]>([]);
-    const [loading, setLoading] = useState(true);
+    const [unlockedLoading, setUnlockedLoading] = useState(true);
 
     useEffect(() => {
-        setLoading(true);
-
         Promise.all([
-            apiRequest<never, { achievements: Achievement[] }>("/achievements", "GET"),
-            apiRequest<never, { userAchievements: UserAchievement[] }>(
+            apiRequest<never, GetAchievementsResponse>("/achievements", "GET", {
+                setInProgress: setAllLoading,
+            }).then(setAll),
+            apiRequest<never, GetUserAchievementsResponse>(
                 `/users/${user.id}/achievements`,
-                "GET"
-            ),
-        ])
-            .then(([{ achievements }, { userAchievements }]) => {
-                setAll(achievements);
-                setUnlocked(userAchievements);
-            })
-            .finally(() => setLoading(false));
-    }, [user.id]);
+                "GET",
+                { setInProgress: setUnlockedLoading }
+            ).then(setUnlocked),
+        ]);
+    }, [apiRequest, user.id]);
 
     const unlockedSet = useMemo(() => new Set(unlocked.map((x) => x.achievementId)), [unlocked]);
 
@@ -122,9 +125,9 @@ export function UserAchievementsModal({
                     </button>
                 </div>
 
-                {loading && <div style={{ marginTop: 10 }}>Loading...</div>}
-
-                {!loading && (
+                {allLoading || unlockedLoading ? (
+                    <div style={{ marginTop: 10 }}>Loading...</div>
+                ) : (
                     <>
                         <div style={{ display: "flex", gap: 12, marginTop: 12, flexWrap: "wrap" }}>
                             <Stat label="Won" value={user.gamesWon} />

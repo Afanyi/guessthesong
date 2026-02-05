@@ -1,3 +1,3 @@
-export function Visualizer({}: {}) {
+export function Visualizer() {
     return <div>Visualizer</div>;
 }

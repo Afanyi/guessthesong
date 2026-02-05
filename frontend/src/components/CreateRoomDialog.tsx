@@ -46,7 +46,7 @@ export function CreateRoomDialog({
     const [numberOfRounds, setNumberOfRounds] = useState(10);
     const [pin, setPin] = useState<string>("");
 
-    const roomCode = useMemo(() => randomRoomCode(), [isOpen]);
+    const roomCode = useMemo(() => randomRoomCode(), []);
 
     const [name, setName] = useState("");
     const [inProgress, setInProgress] = useState(false);
@@ -146,7 +146,7 @@ export function CreateRoomDialog({
                         <Label htmlFor="playlist">Playlist</Label>
                         <select
                             id="playlist"
-                            value={playlistId}
+                            value={playlistId ?? undefined}
                             onChange={(e) => setPlaylistId(e.target.value)}
                             disabled={inProgress || loadingPlaylists || playlists.length === 0}
                             className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"

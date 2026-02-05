@@ -1,5 +1,5 @@
 import { useNavigate } from "react-router-dom";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 
 import { CreateRoomDialog } from "./CreateRoomDialog";
 import { JoinRoomDialog } from "./JoinRoomDialog";
@@ -10,7 +10,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from ".
 import { routes } from "@/utils/routes";
 import { useAuth } from "@/providers/AuthProvider";
 import { useApiRequest } from "@/hooks/useApiRequest";
-import type { ListRoomsResponse, Room } from "@guessthesong/dto";
+import type { GetRoomsResponse, Room } from "@guessthesong/dto";
 
 const statusColors = {
     open: "text-green-600 bg-green-50 border-green-200",
@@ -29,16 +29,16 @@ export function RoomList() {
     const [selectedRoom, setSelectedRoom] = useState<Room | null>(null);
     const [isCreateOpen, setIsCreateOpen] = useState(false);
 
-    async function fetchRooms() {
-        const rooms = await apiRequest<never, ListRoomsResponse>("/rooms", "GET", {
+    const fetchRooms = useCallback(async () => {
+        const rooms = await apiRequest<never, GetRoomsResponse>("/rooms", "GET", {
             setInProgress: setLoading,
         });
         setRooms(rooms);
-    }
+    }, [apiRequest]);
 
     useEffect(() => {
         (async () => await fetchRooms())();
-    }, []);
+    }, [fetchRooms]);
 
     const createRoomButton = (
         <Button

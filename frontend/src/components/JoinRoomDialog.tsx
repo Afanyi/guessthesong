@@ -35,22 +35,16 @@ export function JoinRoomDialog({
 
     const [password, setPassword] = useState("");
     const [inProgress, setInProgress] = useState(false);
-    const [error, setError] = useState<string | null>(null);
+
+    const requiresPin = room?.pin != null;
 
     useEffect(() => {
         if (!isOpen) return;
-        setPassword("");
-        setError(null);
-        setInProgress(false);
-
-        // NOTE: current implementation hard locks for unauthenticated users: dialog should not be usable when logged out
         if (!isLoggedIn) {
             requestClose();
             navigate(routes.login);
         }
-    }, [isOpen, room?.id, isLoggedIn, navigate, requestClose]);
-
-    const requiresPin = (room as any)?.pin != null;
+    }, [isOpen, isLoggedIn, navigate, requestClose]);
 
     const whyCantSubmit = useMemo(() => {
         const issues: string[] = [];
@@ -95,12 +89,6 @@ export function JoinRoomDialog({
                 </DialogHeader>
 
                 <div className="space-y-4">
-                    {error && (
-                        <div className="rounded border border-red-300 bg-red-50 p-2 text-sm text-red-700">
-                            {error}
-                        </div>
-                    )}
-
                     <div>
                         <Label htmlFor="username">Username</Label>
 
