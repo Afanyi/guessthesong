@@ -1,43 +1,15 @@
-import { z } from "zod";
 import { eq, and } from "drizzle-orm";
 
 import type { Database } from "../database";
 import { room } from "../database/schema/rooms.schema";
-import type { EditRoomRequest } from "@guessthesong/dto";
-
-export interface RoomData {
-    id: string;
-    hostUserId: string;
-    name: string;
-    roomCode: string;
-    pin?: string;
-    roomStatus: string;
-    numberOfRounds: number;
-    category: string;
-    roundDurationSeconds: number;
-    createdAt: Date;
-    updatedAt: Date;
-}
-
-export interface GetRoomsResponse {
-    rooms: RoomData[];
-}
-
-export interface GetRoomResponse {
-    room: RoomData;
-}
-
-export interface UpdateRoomResponse {
-    room: RoomData;
-}
-
-export interface GetUserRoomsResponse {
-    rooms: RoomData[];
-}
-
-const idSchema = z.string().uuid({
-    message: "Invalid room id format. Please provide a valid UUID.",
-});
+import {
+    roomIdSchema,
+    type EditRoomRequest,
+    type GetRoomsResponse,
+    type GetRoomResponse,
+    type UpdateRoomResponse,
+    type GetUserRoomsResponse,
+} from "@guessthesong/dto";
 
 export class RoomService {
     constructor(private readonly db: Database) {}
@@ -45,7 +17,7 @@ export class RoomService {
     async getRooms(): Promise<GetRoomsResponse> {
         const rooms = await this.db.query.room.findMany();
         return {
-            rooms: rooms.map((r: any) => ({
+            rooms: rooms.map((r) => ({
                 ...r,
                 pin: r.pin ?? undefined,
             })),
@@ -53,7 +25,7 @@ export class RoomService {
     }
 
     async getRoomById(roomId: string): Promise<GetRoomResponse> {
-        const parsedId = idSchema.parse(roomId);
+        const parsedId = roomIdSchema.parse(roomId);
         const room_data = await this.db.query.room.findFirst({
             where: (room, { eq }) => eq(room.id, parsedId),
         });
@@ -75,7 +47,7 @@ export class RoomService {
         userId: string,
         dto: EditRoomRequest
     ): Promise<UpdateRoomResponse> {
-        const parsedId = idSchema.parse(roomId);
+        const parsedId = roomIdSchema.parse(roomId);
         const existingRoom = await this.db.query.room.findFirst({
             where: (room, { eq }) => eq(room.id, parsedId),
         });
@@ -103,7 +75,7 @@ export class RoomService {
     }
 
     async deleteRoom(roomId: string, userId: string): Promise<void> {
-        const parsedId = idSchema.parse(roomId);
+        const parsedId = roomIdSchema.parse(roomId);
         const existingRoom = await this.db.query.room.findFirst({
             where: (room, { eq }) => eq(room.id, parsedId),
         });
@@ -128,7 +100,7 @@ export class RoomService {
         });
 
         return {
-            rooms: rooms.map((room: any) => ({
+            rooms: rooms.map((room) => ({
                 ...room,
                 pin: room.pin ?? undefined,
             })),

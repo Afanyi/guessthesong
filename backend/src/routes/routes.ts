@@ -197,7 +197,7 @@ export class Routes {
         });
         router.get("/rooms/:id", async (req, res) => {
             try {
-                const result = await this.roomService.getRoomById(req.params.id);
+                const result = await this.roomService.getRoomById(String(req.params.id));
                 res.status(200).send(result);
             } catch (error: any) {
                 if (error.message === "Room not found") {
@@ -225,7 +225,7 @@ export class Routes {
                         .json({ errors: ["No or invalid authorization provided"] });
                 }
                 const result = await this.roomService.updateRoom(
-                    req.params.id,
+                    String(req.params.id),
                     req.user.id,
                     req.body
                 );
@@ -247,7 +247,7 @@ export class Routes {
                         .status(401)
                         .json({ errors: ["No or invalid authorization provided"] });
                 }
-                await this.roomService.deleteRoom(req.params.id, req.user.id);
+                await this.roomService.deleteRoom(String(req.params.id), req.user.id);
                 res.sendStatus(204);
             } catch (error: any) {
                 if (error.message === "Room not found") {

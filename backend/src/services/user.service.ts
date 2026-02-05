@@ -1,52 +1,18 @@
-import { z } from "zod";
-
 import { Jwt } from "../utils/jwt";
 import { UserRepository } from "../database/repository/user.repository";
 import {
     createUserSchema,
     updateUserSchema,
+    userIdSchema,
+    usernameSchema,
     type CreateUserRequest,
     type UpdateUserRequest,
+    type GetUsersResponse,
+    type GetUserResponse,
+    type GetUserIdResponse,
+    type CreateUserResponse,
+    type UpdateUserResponse,
 } from "@guessthesong/dto";
-
-export interface UserData {
-    id: string;
-    username: string;
-    email: string;
-    avatarStyle: string;
-    avatarSeed: string;
-    createdAt: Date;
-    updatedAt: Date;
-}
-
-export interface GetUsersResponse {
-    users: UserData[];
-}
-
-export interface GetUserResponse {
-    user: UserData;
-}
-
-export interface GetUserIdResponse {
-    userId: string;
-}
-
-export interface CreateUserResponse {
-    user: UserData;
-}
-
-export interface UpdateUserResponse {
-    user: UserData;
-    accessToken: string;
-}
-
-const idSchema = z.string().uuid({
-    message: "Invalid user id format. Please provide a valid UUID.",
-});
-
-const usernameSchema = z.string().min(1, {
-    message: "Invalid username format. Please provide a valid username.",
-});
 
 export class UserService {
     constructor(
@@ -60,7 +26,7 @@ export class UserService {
     }
 
     async getUserById(id: string): Promise<GetUserResponse> {
-        const parsedId = idSchema.parse(id);
+        const parsedId = userIdSchema.parse(id);
         const user = await this.userRepository.getUserById(parsedId);
 
         if (!user) {
@@ -102,7 +68,7 @@ export class UserService {
     }
 
     async updateUser(userId: string, data: UpdateUserRequest): Promise<UpdateUserResponse> {
-        const parsedUserId = idSchema.parse(userId);
+        const parsedUserId = userIdSchema.parse(userId);
         const validateUser = updateUserSchema.parse(data);
 
         const updatedUser = await this.userRepository.updateUser(parsedUserId, validateUser);
@@ -117,7 +83,7 @@ export class UserService {
     }
 
     async deleteUser(userId: string): Promise<void> {
-        const parsedUserId = idSchema.parse(userId);
+        const parsedUserId = userIdSchema.parse(userId);
         const existingUser = await this.userRepository.getUserById(parsedUserId);
 
         if (!existingUser) {
