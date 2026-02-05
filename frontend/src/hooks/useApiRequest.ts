@@ -1,4 +1,3 @@
-import { getAccessToken } from "@/api/joinRoom";
 import { useCallback } from "react";
 import { toast } from "sonner";
 
@@ -21,7 +20,7 @@ export function useApiRequest() {
                 method,
                 headers: {
                     "Content-Type": "application/json",
-                    Authorization: `Bearer ${getAccessToken()}`,
+                    Authorization: `Bearer ${localStorage.getItem("accessToken")}`,
                 },
             };
 
