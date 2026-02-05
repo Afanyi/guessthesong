@@ -1,7 +1,8 @@
 import { Jwt } from "../utils/jwt";
 import { PasswordHasher } from "../utils/password-hasher";
-import { UserRepository } from "../database/repository/user.repository";
+import { user } from "../database/schema/user.schema";
 import type { CreateUserRequest, LoginRequest } from "@guessthesong/dto";
+import { Database } from "src/database";
 
 export interface RegisterResponse {
     user: {
@@ -17,27 +18,31 @@ export interface LoginResponse {
 
 export class AuthService {
     constructor(
-        private readonly userRepository: UserRepository,
+        private readonly db: Database,
         private readonly passwordHasher: PasswordHasher,
         private readonly jwt: Jwt
     ) {}
 
     async registerUser(data: CreateUserRequest): Promise<void> {
-        const existingUser = await this.userRepository.getUserByEmail(data.email);
+        const existingUser = await this.db.query.user.findFirst({
+            where: (user, { eq }) => eq(user.email, data.email),
+        });
         if (existingUser) {
             throw new Error("User already exists");
         }
 
         const hashedPassword = await this.passwordHasher.hashPassword(data.password);
 
-        await this.userRepository.createUser({
+        await this.db.insert(user).values({
             ...data,
             password: hashedPassword,
         });
     }
 
     async loginUser(data: LoginRequest): Promise<LoginResponse> {
-        const user = await this.userRepository.getUserByEmail(data.email);
+        const user = await this.db.query.user.findFirst({
+            where: (user, { eq }) => eq(user.email, data.email),
+        });
         if (!user) {
             throw new Error("Invalid credentials");
         }

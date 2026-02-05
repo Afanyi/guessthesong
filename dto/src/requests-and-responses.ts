@@ -1,7 +1,7 @@
 import { z } from "zod";
 import {
     Room,
-    PlaylistItem,
+    PlaylistItem as PlaylistItem,
     UserStats,
     UserAchievementItem,
     LeaderboardEntry,

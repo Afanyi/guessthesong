@@ -15,24 +15,23 @@ import {
     LeaderboardResponse,
     Achievement,
 } from "@guessthesong/dto";
-import { UserRepository } from "../database/repository/user.repository";
 import { joinRoom } from "./join-room";
 import { startDownloadPlaylistFromUrl } from "./download-youtube-playlist";
 import { verifyAccess } from "../middleware/auth.middleware";
 import { Database } from "../database";
 import { SsePool } from "../services/sse-pool";
 import { WsPool } from "../services/ws-pool";
-import { createRoom } from "./create-room";
 import { Router as WsRouter } from "express-ws";
 import { acceptConnection } from "./join-room-ws";
 import { userAchievement } from "../database/schema/user_achievement.schema";
+import { desc, sql } from "drizzle-orm";
+import { user as userDb } from "src/database/schema";
 
 export class Routes {
     constructor(
         private readonly authService: AuthService,
         private readonly roomService: RoomService,
         private readonly userService: UserService,
-        private readonly userRepository: UserRepository,
         private readonly db: Database,
         private readonly ssePool: SsePool,
         private readonly wsPool: WsPool
@@ -113,7 +112,7 @@ export class Routes {
                     .json({ error: "Invalid request body", details: validation.error });
             }
 
-            res.status(201).json(createRoom(validation.data));
+            res.status(201).json(this.roomService.createRoom(validation.data));
         });
         router.delete("/rooms/:id", verifyAccess, async (req, res) => {
             if (!req.user) {
@@ -146,9 +145,29 @@ export class Routes {
         // Leaderboard Route
         router.get("/leaderboard", async (req, res) => {
             const { limit, offset } = LeaderboardQuery.parse(req.query);
-            const data = await this.userRepository.getLeaderboard(limit, offset);
-            const parsed = LeaderboardResponse.parse(data);
-            return res.json(parsed);
+            const data = await this.db
+                .select({
+                    position: sql<number>`
+          CAST(
+            dense_rank() over (order by ${userDb.totalScore} desc)
+            AS INTEGER
+          )
+        `.as("position"),
+
+                    id: userDb.id,
+                    username: userDb.username,
+                    gamesWon: userDb.gamesWon,
+                    gamesPlayed: userDb.gamesPlayed,
+                    totalScore: userDb.totalScore,
+
+                    avatarStyle: userDb.avatarStyle,
+                    avatarSeed: userDb.avatarSeed,
+                })
+                .from(userDb)
+                .orderBy(desc(userDb.totalScore))
+                .limit(limit)
+                .offset(offset);
+            return res.json(data satisfies LeaderboardResponse);
         });
 
         // Achievement Routes

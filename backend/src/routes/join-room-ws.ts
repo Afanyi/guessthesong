@@ -26,18 +26,6 @@ function parseToken(tokenRaw: unknown): WsTokenPayload {
     return payload;
 }
 
-async function ensureParticipant(roomId: string, userId: string) {
-    const existing = await DI.repositories.participant.getParticipant(roomId, userId);
-    if (existing) return existing;
-
-    // your schema seems to require score - default to 0
-    return await DI.repositories.participant.createParticipant({
-        roomId,
-        userId,
-        score: 0,
-    } as any);
-}
-
 export async function acceptConnection(
     ws: WebSocket.WebSocket,
     roomIdFromPath: string,
@@ -55,13 +43,12 @@ export async function acceptConnection(
     const userId = token.userId;
 
     // 2) fetch user (source of truth for username + avatar)
-    const user = await DI.repositories.user.getUserById(userId);
+    const user = await DI.db.query.user.findFirst({
+        where: (user, { eq }) => eq(user.id, userId),
+    });
     if (!user) throw new Error("user not found");
 
     const playerName = user.username;
-
-    // 3) ensure participant exists in DB
-    await ensureParticipant(roomIdFromPath, userId);
 
     // 4) attach socket so broadcastState works
     const flow = DI.roomFlowManager.roomFlows[roomIdFromPath];

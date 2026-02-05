@@ -11,7 +11,6 @@ import {
 } from "@/components/ui/dialog";
 import type {
     CreateRoomRequest,
-    Room,
     PlaylistItem,
     ListPlaylistsResponse,
     CreateRoomResponse,

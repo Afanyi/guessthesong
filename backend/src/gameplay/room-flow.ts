@@ -1,16 +1,20 @@
-import { DbSongs, Room, RoomSpec, ServerToClientMessage } from "@guessthesong/dto";
+import { Room, RoomSpec, ServerToClientMessage } from "@guessthesong/dto";
+import { eq, sql } from "drizzle-orm";
 import { generateHints } from "./hints";
 import { DI } from "src/dependency-injection";
+import { Database } from "src/database";
+import { user } from "src/database/schema/user.schema";
 
 export class RoomFlowManager {
     public roomFlows: Record<string, RoomFlow> = {};
 
-    constructor() {
+    constructor(deps: { db: Database }) {
         (async () => {
             for (const room of await DI.db.query.room.findMany({
                 with: { playlist: { with: { songs: true } } },
             })) {
                 this.roomFlows[room.id] = new RoomFlow({
+                    db: deps.db,
                     room,
                     songs: room.playlist.songs.map((song) => ({
                         title: song.title,
@@ -22,17 +26,6 @@ export class RoomFlowManager {
         })();
     }
 }
-
-/* eslint-disable @typescript-eslint/no-explicit-any */
-
-export type GameFinishedPayload = {
-    roomId: string;
-    results: { username: string; points: number }[];
-};
-
-export type CreateRoundResult =
-    | { ok: true; round: unknown; song: DbSongs }
-    | { ok: false; reason: "NO_UNUSED_SONGS_LEFT" };
 
 export class RoomFlow {
     private room: Room;
@@ -76,9 +69,10 @@ export class RoomFlow {
               };
           };
 
-    private onGameFinished?: (payload: GameFinishedPayload) => Promise<void>;
+    private db: Database;
 
-    constructor(options: { room: Room; songs: { title: string; url: string }[] }) {
+    constructor(options: { db: Database; room: Room; songs: { title: string; url: string }[] }) {
+        this.db = options.db;
         this.room = options.room;
         this.songs = options.songs;
         this.state = { lobby: { players: [], chat: [] } };
@@ -373,14 +367,18 @@ export class RoomFlow {
 
         this.stopMusicAndTimer();
 
-        // Final cleanup and persist results
-        try {
-            await this.onGameFinished?.({
-                roomId: this.room.id,
-                results: gameplay.players.map((p) => ({ username: p.name, points: p.points })),
-            });
-        } catch (err) {
-            console.error("Persist game result failed", err);
+        // Update totalScore, gamesPlayed, gamesWon for each player
+        const maxPoints = Math.max(...gameplay.players.map((p) => p.points));
+        for (const player of gameplay.players) {
+            const won = player.points === maxPoints;
+            await this.db
+                .update(user)
+                .set({
+                    totalScore: sql`${user.totalScore} + ${player.points}`,
+                    gamesPlayed: sql`${user.gamesPlayed} + 1`,
+                    ...(won && { gamesWon: sql`${user.gamesWon} + 1` }),
+                })
+                .where(eq(user.id, player.id));
         }
 
         this.state = {

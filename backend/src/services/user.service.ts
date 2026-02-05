@@ -1,15 +1,21 @@
+import { eq } from "drizzle-orm";
 import { Jwt } from "../utils/jwt";
-import { UserRepository } from "../database/repository/user.repository";
+import { user } from "../database/schema/user.schema";
 import { UpdateUserRequest, type UpdateUserResponse } from "@guessthesong/dto";
+import { Database } from "src/database";
 
 export class UserService {
     constructor(
-        private readonly userRepository: UserRepository,
+        private readonly db: Database,
         private readonly jwt: Jwt
     ) {}
 
     async updateUser(userId: string, data: UpdateUserRequest): Promise<UpdateUserResponse> {
-        const updatedUser = await this.userRepository.updateUser(userId, data);
+        const [updatedUser] = await this.db
+            .update(user)
+            .set(data)
+            .where(eq(user.id, userId))
+            .returning();
 
         const accessToken = this.jwt.generateToken({
             email: updatedUser.email,
@@ -21,12 +27,14 @@ export class UserService {
     }
 
     async deleteUser(userId: string): Promise<void> {
-        const existingUser = await this.userRepository.getUserById(userId);
+        const existingUser = await this.db.query.user.findFirst({
+            where: (user, { eq }) => eq(user.id, userId),
+        });
 
         if (!existingUser) {
             throw new Error("User not found");
         }
 
-        await this.userRepository.deleteUser(userId);
+        await this.db.delete(user).where(eq(user.id, userId)).returning();
     }
 }
