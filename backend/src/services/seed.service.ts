@@ -287,6 +287,6 @@ export class SeedService {
             );
         }
 
-        console.log(`✅ Songs seeded (${playlists.length} playlists)`);
+        console.log(`✅ Songs seeded (${playlists.length.toString()} playlists)`);
     }
 }

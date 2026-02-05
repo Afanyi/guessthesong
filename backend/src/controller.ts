@@ -18,6 +18,8 @@ import {
     GetUserAchievementsResponse,
     NormalizeSongTitleRequest,
     NormalizeSongTitleResponse,
+    UpdateUserRequest,
+    CreateRoomResponse,
 } from "@guessthesong/dto";
 import { startDownloadPlaylistFromUrl } from "./services/playlist-downloader";
 import { GeminiService } from "./services/gemini.service";
@@ -63,8 +65,8 @@ export class Routes {
         });
         router.post("/auth/register", async (req, res) => {
             const data = await CreateUserRequest.parseAsync(req.body);
-            const result = await this.authService.registerUser(data);
-            res.status(201).send(result);
+            await this.authService.registerUser(data);
+            res.status(201).send();
         });
         router.post("/auth/login", async (req, res) => {
             const data = LoginRequest.parse(req.body);
@@ -81,7 +83,13 @@ export class Routes {
             if (!req.user) {
                 return res.status(401).json({ errors: ["No or invalid authorization provided"] });
             }
-            const result = await this.userService.updateUser(req.user.id, req.body);
+            const parsed = UpdateUserRequest.safeParse(req.body);
+            if (!parsed.success) {
+                return res
+                    .status(400)
+                    .json({ message: "Invalid request body", details: parsed.error });
+            }
+            const result = await this.userService.updateUser(req.user.id, parsed.data);
             res.status(200).send(result);
         });
         router.delete("/users", this.authMiddleware.verifyAccess, async (req, res) => {
@@ -116,7 +124,9 @@ export class Routes {
                     .json({ error: "Invalid request body", details: validation.error });
             }
 
-            res.status(201).json(this.roomService.createRoom(validation.data));
+            res.status(201).json(
+                (await this.roomService.createRoom(validation.data)) satisfies CreateRoomResponse
+            );
         });
         router.delete("/rooms/:id", this.authMiddleware.verifyAccess, async (req, res) => {
             if (!req.user) {
@@ -128,13 +138,9 @@ export class Routes {
 
         // Participant Routes
         router.post("/rooms/:roomId/join", this.authMiddleware.verifyAccess, async (req, res) => {
-            console.log("[POST /rooms/:roomId/join] Joining room with id:", req.params.roomId);
             const roomId = z.string().parse(req.params.roomId);
 
-            const joinReq = JoinRoomRequest.parse({
-                ...(req.body ?? {}),
-                userId: req.user!.id,
-            });
+            const joinReq = JoinRoomRequest.parse(req.body);
 
             // NOTE: If authenticated, userId must match the auth identity (prevents spoofing).
             if (req.user && joinReq.userId !== req.user.id) {
@@ -182,11 +188,7 @@ export class Routes {
 
         // UserAchievement Routes
         router.get("/users/:userId/achievements", async (req, res) => {
-            console.log(
-                "[GET /users/:userId/achievements] Fetching achievements for user:",
-                req.params.userId
-            );
-            const userId = z.string().uuid().parse(req.params.userId);
+            const userId = z.uuid().parse(req.params.userId);
 
             // Sync achievements for this user based on their stats
             const user = await this.db.query.user.findFirst({
@@ -264,14 +266,7 @@ export class Routes {
         router.ws("/rooms/:roomId/ws", (ws, req) => {
             const roomId = z.string().parse(req.params.roomId);
 
-            this.roomService.acceptConnection(ws, roomId, req.query.token).catch((err) => {
-                console.error("[WS] acceptConnection failed:", err);
-                try {
-                    ws.close(1008, "WS auth failed");
-                } catch {
-                    //
-                }
-            });
+            void this.roomService.acceptConnection(ws, roomId, req.query.token);
         });
 
         router.ws("/ws/:id", (ws, req) => {

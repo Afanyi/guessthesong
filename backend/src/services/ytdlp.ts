@@ -36,6 +36,7 @@ async function spawnAndParseLines(
     });
 
     process.stderr.on("data", (data) => {
+        // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-call -- `data` is any-typed so we can't do any better
         console.error("[yt-dlp]", data.toString());
     });
 
@@ -50,8 +51,10 @@ async function spawnAndParseLines(
 
         process.on("close", (code) => {
             readline.close();
-            if (code !== 0) {
-                console.warn(`[yt-dlp] exited with code ${code} (some videos may have failed)`);
+            if (code && code !== 0) {
+                console.warn(
+                    `[yt-dlp] exited with code ${code.toString()} (some videos may have failed)`
+                );
             }
             resolve();
         });

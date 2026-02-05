@@ -61,6 +61,7 @@ export class WsPool {
         ws.on("message", (data) => {
             let parsed: unknown;
             try {
+                // eslint-disable-next-line @typescript-eslint/no-base-to-string -- doing this "properly" is a rabbit hole
                 parsed = JSON.parse(data.toString());
             } catch (error) {
                 console.error("Failed to parse WebSocket message:", error);

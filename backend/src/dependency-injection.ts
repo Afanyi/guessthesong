@@ -15,9 +15,7 @@ import { GeminiService } from "./services/gemini.service";
 import { SeedService } from "./services/seed.service";
 import { RoomFlowManager } from "./services/room-flow";
 
-let DIInstance: { server: Server } | null = null;
-
-export async function initializeDependencyInjection() {
+export async function run() {
     // Initialize Services (uses repositories)
     const ssePool = new SsePool(process.env.BACKEND_BASE_URL || "http://localhost:3000");
     const wsPool = new WsPool(process.env.BACKEND_BASE_URL || "http://localhost:3000");
@@ -60,16 +58,5 @@ export async function initializeDependencyInjection() {
 
     // Initialize app + server
     const app = new App(routes, authMiddleware);
-    const server = new Server(app, ENV);
-
-    DIInstance = { server };
+    new Server(app, ENV).start();
 }
-
-export const DI = {
-    get server() {
-        if (!DIInstance) {
-            throw new Error("DI not initialized. Call initializeDependencyInjection first");
-        }
-        return DIInstance.server;
-    },
-};

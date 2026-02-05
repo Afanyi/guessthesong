@@ -85,7 +85,7 @@ export class RoomService {
         }
 
         console.log("Stored room flow", roomWithPlaylist.id);
-        await this.roomFlowManager.startRoomFlow(this.db, roomWithPlaylist);
+        this.roomFlowManager.startRoomFlow(this.db, roomWithPlaylist);
 
         return roomWithPlaylist;
     }
@@ -163,7 +163,7 @@ export class RoomService {
         });
 
         const flow = this.roomFlowManager.getRoomFlow(roomId);
-        await flow.ensurePlayerInLobby(userId, request.playerName, "TODO", "TODO");
+        flow.ensurePlayerInLobby(userId, request.playerName, "TODO", "TODO");
 
         return { wsToken };
     }
@@ -199,7 +199,9 @@ export class RoomService {
 
             await new Promise<void>((resolve) => {
                 try {
-                    ws.send(JSON.stringify(msg), () => resolve());
+                    ws.send(JSON.stringify(msg), () => {
+                        resolve();
+                    });
                 } catch {
                     resolve();
                 }
@@ -207,10 +209,11 @@ export class RoomService {
         });
 
         // 6) handle messages
-        ws.onmessage = (data) => {
+        ws.onmessage = (rawMsg) => {
+            if (typeof rawMsg.data !== "string") return;
             let msg: ClientToServerMessage;
             try {
-                msg = ClientToServerMessage.parse(JSON.parse(data.data.toString()));
+                msg = ClientToServerMessage.parse(JSON.parse(rawMsg.data));
             } catch (error) {
                 console.error(`Invalid WS message for room ${roomIdFromPath}:`, error);
                 return;
@@ -218,8 +221,9 @@ export class RoomService {
 
             if (msg.type === "chat") flow.processChatMessage(user.id, playerName, msg.text);
             else if (msg.type === "reaction") flow.processReactionClicked(user.id, msg.emoji);
-            else if (msg.type === "start") flow.processStartClicked();
+            else if (msg.type === "start") void flow.processStartClicked();
             else if (msg.type === "stop") flow.processStopClicked();
+            // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
             else if (msg.type === "skip") flow.processSkipClicked();
             else msg satisfies never;
         };

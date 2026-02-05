@@ -14,9 +14,7 @@ export const userAchievement = pgTable(
             .references(() => achievement.id, { onDelete: "cascade" }),
         unlockedAt: timestamp("unlocked_at", { withTimezone: true }).notNull().defaultNow(),
     },
-    (t) => ({
-        oneUnlockPerUser: uniqueIndex("user_achievements_unique").on(t.userId, t.achievementId),
-    })
+    (t) => [uniqueIndex("user_achievements_unique").on(t.userId, t.achievementId)]
 );
 
 export const userAchievementRelations = relations(userAchievement, ({ one }) => ({

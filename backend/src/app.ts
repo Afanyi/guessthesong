@@ -16,12 +16,13 @@ export class App {
         private readonly routes: Routes,
         private readonly authMiddleware: AuthMiddleware
     ) {
-        const { app, applyTo } = expressWs(express());
-        const router = Router() as WsRouter;
-        applyTo(router);
-        this.express = app;
+        const instance = expressWs(express());
+        this.express = instance.app;
 
         this.initializeMiddleware();
+
+        const router = Router();
+        instance.applyTo(router);
         this.initializeRoutes(router);
     }
 

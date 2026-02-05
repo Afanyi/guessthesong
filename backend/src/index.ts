@@ -1,11 +1,6 @@
-import { initializeDependencyInjection, DI } from "./dependency-injection";
+import { run } from "./dependency-injection";
 
-async function main() {
-    await initializeDependencyInjection();
-    await DI.server.start();
-}
-
-main().catch((err) => {
+run().catch((err: unknown) => {
     console.error("Startup failed", err);
     process.exit(1);
 });

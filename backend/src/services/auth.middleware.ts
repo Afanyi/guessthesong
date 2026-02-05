@@ -18,6 +18,8 @@ export class AuthMiddleware {
      * @param next - The next middleware function in the stack.
      * @returns A Promise that resolves when the middleware processing is complete.
      */
+    // `return next()` is idiomatic Express
+    /* eslint-disable @typescript-eslint/no-confusing-void-expression */
     public prepareAuthentication = async (req: Request, _res: Response, next: NextFunction) => {
         const authHeader = req.get("Authorization");
         if (!authHeader) return next();

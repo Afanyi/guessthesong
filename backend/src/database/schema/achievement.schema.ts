@@ -22,9 +22,7 @@ export const achievement = pgTable(
         metric: varchar("metric", { length: 32 }).notNull(), // "wins" | "played" | "score"
         threshold: integer("threshold").notNull(),
     },
-    (t) => ({
-        codeUnique: uniqueIndex("achievements_code_unique").on(t.code),
-    })
+    (t) => [uniqueIndex("achievements_code_unique").on(t.code)]
 );
 
 export const achievementRelations = relations(achievement, ({ many }) => ({

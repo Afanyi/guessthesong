@@ -3,12 +3,11 @@ import ts from "typescript-eslint";
 
 export default [
     {
-        ignores: ["node_modules/**", "dist/**"],
+        ignores: ["node_modules/**", "dist/**", "eslint.config.js"],
     },
     js.configs.recommended,
     ...ts.configs.recommended,
-    // Not enabling strict type-checked rules yet - too many errors right now
-    // ...ts.configs.strictTypeChecked,
+    ...ts.configs.strictTypeChecked,
     {
         files: ["src/**/*.ts"],
         languageOptions: {

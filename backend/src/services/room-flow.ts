@@ -70,39 +70,40 @@ export class RoomFlow {
         const players =
             "lobby" in this.state ? this.state.lobby.players : this.state.gameplay.players;
 
-        players.forEach((p) =>
-            p.send?.({
-                type: "roomState",
-                roomState:
-                    "lobby" in this.state
-                        ? {
-                              state: "lobby",
-                              options: this.toClientRoomOptions(this.room),
-                              chat: this.state.lobby.chat,
-                              players: this.state.lobby.players.map((pl) => ({
-                                  name: pl.name,
-                                  avatarStyle: pl.avatarStyle,
-                                  avatarSeed: pl.avatarSeed,
-                              })),
-                          }
-                        : {
-                              state: "gameplay",
-                              options: this.toClientRoomOptions(this.room),
-                              chat: this.state.gameplay.chat,
-                              players: this.state.gameplay.players.map((pl) => ({
-                                  name: pl.name,
-                                  done: pl.done,
-                                  reaction: pl.currentReaction?.emoji,
-                                  avatarStyle: pl.avatarStyle,
-                                  avatarSeed: pl.avatarSeed,
-                                  points: pl.points,
-                                  typing: false,
-                              })),
-                              round: this.state.gameplay.currentRound.index + 1,
-                              titleHint: this.state.gameplay.currentRound.currentTitleHint,
-                              leaderboardOpen: this.state.gameplay.leaderboardOpen,
-                          },
-            })
+        players.forEach(
+            (p) =>
+                void p.send?.({
+                    type: "roomState",
+                    roomState:
+                        "lobby" in this.state
+                            ? {
+                                  state: "lobby",
+                                  options: this.toClientRoomOptions(this.room),
+                                  chat: this.state.lobby.chat,
+                                  players: this.state.lobby.players.map((pl) => ({
+                                      name: pl.name,
+                                      avatarStyle: pl.avatarStyle,
+                                      avatarSeed: pl.avatarSeed,
+                                  })),
+                              }
+                            : {
+                                  state: "gameplay",
+                                  options: this.toClientRoomOptions(this.room),
+                                  chat: this.state.gameplay.chat,
+                                  players: this.state.gameplay.players.map((pl) => ({
+                                      name: pl.name,
+                                      done: pl.done,
+                                      reaction: pl.currentReaction?.emoji,
+                                      avatarStyle: pl.avatarStyle,
+                                      avatarSeed: pl.avatarSeed,
+                                      points: pl.points,
+                                      typing: false,
+                                  })),
+                                  round: this.state.gameplay.currentRound.index + 1,
+                                  titleHint: this.state.gameplay.currentRound.currentTitleHint,
+                                  leaderboardOpen: this.state.gameplay.leaderboardOpen,
+                              },
+                })
         );
     }
 
@@ -111,21 +112,23 @@ export class RoomFlow {
 
         const url = this.state.gameplay.songSelection[this.state.gameplay.currentRound.index].url;
 
-        this.state.gameplay.players.forEach((p) =>
-            p.send?.({
-                type: "startTimerAndMusic",
-                musicUrl: url,
-            })
+        this.state.gameplay.players.forEach(
+            (p) =>
+                void p.send?.({
+                    type: "startTimerAndMusic",
+                    musicUrl: url,
+                })
         );
     }
 
     private stopMusicAndTimer() {
         if (!("gameplay" in this.state)) return;
 
-        this.state.gameplay.players.forEach((p) =>
-            p.send?.({
-                type: "stopTimerAndMusic",
-            })
+        this.state.gameplay.players.forEach(
+            (p) =>
+                void p.send?.({
+                    type: "stopTimerAndMusic",
+                })
         );
     }
 
@@ -200,7 +203,7 @@ export class RoomFlow {
         }
     }
 
-    public async detachPlayerWebsocket(playerId: string) {
+    public detachPlayerWebsocket(playerId: string) {
         const players =
             "lobby" in this.state ? this.state.lobby.players : this.state.gameplay.players;
 
@@ -211,7 +214,7 @@ export class RoomFlow {
         this.broadcastState();
     }
 
-    public async processChatMessage(authorId: string, author: string, text: string) {
+    public processChatMessage(authorId: string, author: string, text: string) {
         if ("lobby" in this.state) {
             this.state.lobby.chat.push({ author, text });
             this.broadcastState();
@@ -241,7 +244,7 @@ export class RoomFlow {
         this.state satisfies never;
     }
 
-    public async processReactionClicked(playerId: string, emoji: string) {
+    public processReactionClicked(playerId: string, emoji: string) {
         if (!("gameplay" in this.state)) return;
 
         const player = this.state.gameplay.players.find((x) => x.id === playerId);
@@ -374,12 +377,12 @@ export class RoomFlow {
         this.broadcastState();
     }
 
-    public async processStopClicked() {
+    public processStopClicked() {
         if (!("gameplay" in this.state)) return;
         this.state.gameplay.gameAborted = true;
         this.state.gameplay.currentRound.guessPhaseAbortController?.abort();
     }
-    public async processSkipClicked() {
+    public processSkipClicked() {
         if (!("gameplay" in this.state)) {
             return;
         }
@@ -391,7 +394,7 @@ export class RoomFlowManager {
     private roomFlows: Record<string, RoomFlow> = {};
 
     constructor(private db: Database) {
-        (async () => {
+        void (async () => {
             for (const room of await this.db.query.room.findMany({
                 with: { playlist: { with: { songs: true } } },
             })) {
@@ -408,10 +411,10 @@ export class RoomFlowManager {
         })();
     }
 
-    public async startRoomFlow(
+    public startRoomFlow(
         db: Database,
         room: Room & { playlist: { songs: Array<{ title: string; filename: string }> } }
-    ): Promise<void> {
+    ) {
         this.roomFlows[room.id] = new RoomFlow({
             db,
             room,

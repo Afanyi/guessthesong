@@ -52,21 +52,25 @@ export class YoutubePlaylistDownloader {
         };
 
         // Once client submits, write to database
-        const handleClientMessage = async (msg: DownloadYoutubePlaylistClientToServerMessage) => {
+        const handleClientMessage = (msg: DownloadYoutubePlaylistClientToServerMessage) => {
             if (msg.type === "submit") {
                 if (!downloadFinished) return;
-                await this.writePlaylistToDatabase(
-                    metadata.name,
-                    // Be careful to avoid filename injections here
-                    metadata.songs.flatMap((song) => {
-                        const clientSong = msg.songs.find((s) => s.id === song.id);
-                        if (!clientSong) return [];
-                        song.name = clientSong.newTitle;
-                        return [song];
-                    })
-                );
-                wsSend({ type: "submitSuccessful" });
-            } else if (msg.type === "dummy") {
+                void (async () => {
+                    await this.writePlaylistToDatabase(
+                        metadata.name,
+                        // Be careful to avoid filename injections here
+                        metadata.songs.flatMap((song) => {
+                            const clientSong = msg.songs.find((s) => s.id === song.id);
+                            if (!clientSong) return [];
+                            song.name = clientSong.newTitle;
+                            return [song];
+                        })
+                    );
+                    wsSend({ type: "submitSuccessful" });
+                })();
+            } else if (
+                msg.type === "dummy" // eslint-disable-line @typescript-eslint/no-unnecessary-condition
+            ) {
                 // TS exhaustiveness check only works with ≥ 2 cases
             } else {
                 msg satisfies never;
@@ -78,7 +82,7 @@ export class YoutubePlaylistDownloader {
             DownloadYoutubePlaylistClientToServerMessage,
             handleClientMessage
         );
-        downloadInBackground(wsSend);
+        void downloadInBackground(wsSend);
         return { metadata, wsUrl };
     }
 }

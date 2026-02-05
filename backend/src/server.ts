@@ -9,9 +9,9 @@ export class Server {
         private readonly _config: EnvType
     ) {}
 
-    start = async () => {
+    start = () => {
         const server = this._app.listen(this._config.PORT, () => {
-            console.info(`Listening to port ${this._config.PORT}`);
+            console.info(`Listening to port ${this._config.PORT.toString()}`);
         });
 
         this._handleUnexpectedErrors(server);
@@ -19,14 +19,10 @@ export class Server {
     };
 
     private _handleExit = (server: http.Server) => {
-        if (server) {
-            server.close(() => {
-                console.info("Server closed");
-                process.exit(1);
-            });
-        } else {
+        server.close(() => {
+            console.info("Server closed");
             process.exit(1);
-        }
+        });
     };
 
     private _handleUnexpectedErrors = (server: http.Server) => {
@@ -45,9 +41,7 @@ export class Server {
     private _handleSigterm = (server: http.Server) => {
         process.on("SIGTERM", () => {
             console.info("SIGTERM received");
-            if (server) {
-                server.close();
-            }
+            server.close();
         });
     };
 }
