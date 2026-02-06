@@ -7,7 +7,7 @@ import path from "path";
 import { fileURLToPath } from "url";
 
 import type { Routes } from "./controller";
-import { AuthMiddleware } from "./services/auth.middleware";
+import { AuthMiddleware } from "./services/AuthMiddleware";
 import { ENV } from "./config/env.config";
 
 export class App {

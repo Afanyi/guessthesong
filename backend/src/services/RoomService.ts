@@ -12,7 +12,7 @@ import {
     JoinRoomResponse,
     ClientToServerMessage,
 } from "@guessthesong/dto";
-import { RoomFlowManager } from "src/services/room-flow";
+import { RoomFlowManager } from "src/services/RoomFlowManager";
 import { ENV } from "src/config/env.config";
 import { DEFAULT_AVATAR_STYLE } from "src/utils/avatar";
 

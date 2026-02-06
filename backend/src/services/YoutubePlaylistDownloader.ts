@@ -5,8 +5,8 @@ import {
     DownloadYoutubePlaylistServerToClientMessage,
 } from "@guessthesong/dto";
 import { playlist as playlistDb, song as songsDb } from "src/database/schema";
-import { WsPool } from "src/services/ws-pool";
-import { Ytdlp } from "./ytdlp";
+import { WsPool } from "src/services/WsPool";
+import { Ytdlp } from "./Ytdlp";
 
 export class YoutubePlaylistDownloader {
     constructor(

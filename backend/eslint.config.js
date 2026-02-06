@@ -3,7 +3,7 @@ import ts from "typescript-eslint";
 
 export default [
     {
-        ignores: ["node_modules/**", "dist/**", "eslint.config.js"],
+        ignores: ["node_modules/**", "dist/**", "eslint.config.js", "**/*.test.ts"],
     },
     js.configs.recommended,
     ...ts.configs.recommended,

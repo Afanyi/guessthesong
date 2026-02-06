@@ -4,9 +4,9 @@ import { achievement } from "src/database/schema/achievement.schema";
 import { userAchievement } from "src/database/schema/user_achievement.schema";
 import { playlist, song } from "src/database/schema/songs.schema";
 import { PasswordHasher } from "src/utils/password-hasher";
-import { RoomService } from "./room.service";
+import { RoomService } from "./RoomService";
 
-export class SeedService {
+export class Seeder {
     constructor(
         private readonly db: Database,
         private readonly roomService: RoomService,

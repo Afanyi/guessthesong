@@ -1,9 +1,9 @@
 import { z } from "zod";
 
-import { AuthService } from "./services/auth.service";
-import { AuthMiddleware } from "./services/auth.middleware";
-import { RoomService } from "./services/room.service";
-import { UserService } from "./services/user.service";
+import { AuthService } from "./services/AuthService";
+import { AuthMiddleware } from "./services/AuthMiddleware";
+import { RoomService } from "./services/RoomService";
+import { UserService } from "./services/UserService";
 import {
     CreateUserRequest,
     LoginRequest,
@@ -21,11 +21,11 @@ import {
     UpdateUserRequest,
     CreateRoomResponse,
 } from "@guessthesong/dto";
-import { startDownloadPlaylistFromUrl } from "./services/playlist-downloader";
-import { GeminiService } from "./services/gemini.service";
+import { startDownloadPlaylistFromUrl } from "./services/YoutubePlaylistDownloader";
+import { GeminiService } from "./services/GeminiService";
 import { Database } from "./database";
-import { SsePool } from "./services/sse-pool";
-import { WsPool } from "./services/ws-pool";
+import { SsePool } from "./services/SsePool";
+import { WsPool } from "./services/WsPool";
 import { Router as WsRouter } from "express-ws";
 import { userAchievement } from "./database/schema/user_achievement.schema";
 import { desc, sql } from "drizzle-orm";

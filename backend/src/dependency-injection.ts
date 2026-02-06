@@ -5,15 +5,15 @@ import { PasswordHasher } from "./utils/password-hasher";
 import { Routes } from "./controller";
 import { Server } from "./server";
 import { db } from "./database";
-import { AuthService } from "./services/auth.service";
-import { AuthMiddleware } from "./services/auth.middleware";
-import { RoomService } from "./services/room.service";
-import { UserService } from "./services/user.service";
-import { SsePool } from "./services/sse-pool";
-import { WsPool } from "./services/ws-pool";
-import { GeminiService } from "./services/gemini.service";
-import { SeedService } from "./services/seed.service";
-import { RoomFlowManager } from "./services/room-flow";
+import { AuthService } from "./services/AuthService";
+import { AuthMiddleware } from "./services/AuthMiddleware";
+import { RoomService } from "./services/RoomService";
+import { UserService } from "./services/UserService";
+import { SsePool } from "./services/SsePool";
+import { WsPool } from "./services/WsPool";
+import { GeminiService } from "./services/GeminiService";
+import { Seeder } from "./services/Seeder";
+import { RoomFlowManager } from "./services/RoomFlowManager";
 
 export async function run() {
     // Initialize Services (uses repositories)
@@ -37,7 +37,7 @@ export async function run() {
     const userService = new UserService(db, jwt);
 
     // Initialize seeding
-    const seedService = new SeedService(db, roomService, passwordHasher);
+    const seedService = new Seeder(db, roomService, passwordHasher);
     await seedService.seedUsers();
     await seedService.seedAchievements();
     await seedService.seedUserAchievements();
