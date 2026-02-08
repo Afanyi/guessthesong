@@ -2,6 +2,9 @@ FROM node:20-alpine
 
 WORKDIR /app
 
+# Install yt-dlp and ffmpeg for YouTube playlist downloading
+RUN apk add --no-cache yt-dlp ffmpeg
+
 # Enable Yarn (classic) via corepack instead of npm -g yarn
 RUN corepack enable && corepack prepare yarn@1.22.22 --activate
 

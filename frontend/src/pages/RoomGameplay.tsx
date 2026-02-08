@@ -151,7 +151,7 @@ export const RoomGameplay = forwardRef<
 
                     {/* Main content area */}
                     <div className="flex-1 flex items-center justify-center">
-                        <Visualizer />
+                        <Visualizer soundRef={soundRef} />
                     </div>
 
                     {/* Progress bar */}
