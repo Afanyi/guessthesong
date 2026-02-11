@@ -276,7 +276,11 @@ export class RoomFlow {
 
         if (!("lobby" in this.state)) return;
 
-        const songSelection = shuffle(this.songs).slice(0, this.room.numberOfRounds);
+        let songSelection = shuffle(this.songs);
+        while (songSelection.length < this.room.numberOfRounds) {
+            songSelection = [...songSelection, ...shuffle(this.songs)];
+        }
+        songSelection = songSelection.slice(0, this.room.numberOfRounds);
 
         this.state = {
             gameplay: {
