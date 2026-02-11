@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { toast } from "sonner";
 
 import {
     type DownloadYoutubePlaylistRequest,
@@ -92,6 +93,7 @@ function EditableTable({
                 } else if (msg.type === "submitReady") {
                     setSubmitReady(true);
                 } else if (msg.type === "submitSuccessful") {
+                    toast.success("Playlist saved!");
                     submitClose();
                 } else {
                     msg satisfies never;
