@@ -15,6 +15,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "./ui/label";
 import { Tooltipped } from "@/components/Tooltipped";
 import { useApiRequest } from "@/hooks/useApiRequest";
+import { normalize } from "@/utils/songTitleNormalizer";
 
 const responseForTesting: DownloadYoutubePlaylistResponse = {
     wsUrl: "",
@@ -117,6 +118,7 @@ function EditableTable({
         setPlaylist(newPlaylist);
     };
 
+    const [normalizationLoading, setNormalizationLoading] = useState(false);
     const handleNormalize = async () => {
         const titles = playlist.songs.map((song) => song.originalTitle);
         const response = await apiRequest<NormalizeSongTitleRequest, NormalizeSongTitleResponse>(
@@ -124,6 +126,7 @@ function EditableTable({
             "POST",
             {
                 payload: { titles },
+                setInProgress: setNormalizationLoading,
             }
         );
         const newPlaylist = { ...playlist };
@@ -132,6 +135,23 @@ function EditableTable({
         });
         setPlaylist(newPlaylist);
     };
+    const handleNormalizeLocal = async () => {
+        try {
+            setNormalizationLoading(true);
+            await Promise.all(
+                playlist.songs.map(async (song) => {
+                    const newTitle = await normalize(song.originalTitle);
+                    console.log("Normalized", song.originalTitle, "to", newTitle);
+                    setPlaylist((p) => ({
+                        ...p,
+                        songs: p.songs.map((s) => (s == song ? { ...song, newTitle } : s)),
+                    }));
+                })
+            );
+        } finally {
+            setNormalizationLoading(false);
+        }
+    };
 
     const whyCantSubmit = [!submitReady && "Waiting for download to finish"].filter(Boolean);
 
@@ -139,7 +159,13 @@ function EditableTable({
         <div className="mt-6">
             <div className="flex items-center justify-between mb-4">
                 <h3 className="text-lg font-semibold">{playlist.name}</h3>
-                <Button type="button" variant="outline" onClick={handleNormalize}>
+                <Button
+                    type="button"
+                    variant="outline"
+                    disabled={normalizationLoading}
+                    // onClick={handleNormalize}
+                    onClick={handleNormalizeLocal}
+                >
                     Normalize titles with AI
                 </Button>
             </div>
@@ -228,9 +254,7 @@ export function YoutubeImporter() {
 
     const [playlistUrl, setPlaylistUrl] = useState<string>("");
     const [loading, setLoading] = useState(false);
-    const [metadata, setMetadata] = useState<DownloadYoutubePlaylistResponse | null>(
-        responseForTesting
-    );
+    const [metadata, setMetadata] = useState<DownloadYoutubePlaylistResponse | null>(null);
 
     const urlIsMissing = !playlistUrl.trim();
 

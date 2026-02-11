@@ -5,16 +5,14 @@ interface LanguageModel {
     prompt(prompt: string): Promise<string>;
     clone(): Promise<LanguageModel>;
 }
-interface ChromeAI {
-    languageModel: {
-        create(options?: {
-            initialPrompts?: Array<{ role: string; content: string }>;
-        }): Promise<LanguageModel>;
-    };
-}
+
 declare global {
     interface Window {
-        ai?: ChromeAI;
+        LanguageModel?: {
+            create(options?: {
+                initialPrompts?: Array<{ role: string; content: string }>;
+            }): Promise<LanguageModel>;
+        };
     }
 }
 
@@ -24,10 +22,10 @@ let sessionPromise: Promise<LanguageModel> | null = null;
 export async function normalize(title: string): Promise<string> {
     if (!session) {
         if (!sessionPromise) {
-            if (!window.ai) {
+            if (!window.LanguageModel) {
                 throw new Error("Chrome Prompt API not available");
             }
-            sessionPromise = window.ai.languageModel.create({
+            sessionPromise = window.LanguageModel.create({
                 initialPrompts: [
                     {
                         role: "system",
