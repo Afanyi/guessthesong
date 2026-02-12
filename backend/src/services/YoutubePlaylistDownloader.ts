@@ -90,9 +90,9 @@ export class YoutubePlaylistDownloader {
 export function startDownloadPlaylistFromUrl(
     url: string,
     wsPool: WsPool,
-    db: Database
+    db: Database,
+    ytdlp: Ytdlp
 ): Promise<DownloadYoutubePlaylistResponse> {
-    const ytdlp = new Ytdlp();
     const downloader = new YoutubePlaylistDownloader(ytdlp, wsPool, db);
     return downloader.startDownloadPlaylistFromUrl(url);
 }

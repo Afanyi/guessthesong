@@ -30,6 +30,7 @@ import { Router as WsRouter } from "express-ws";
 import { userAchievement } from "./database/schema/user_achievement.schema";
 import { desc, sql } from "drizzle-orm";
 import { user as userDb } from "src/database/schema";
+import { Ytdlp } from "./services/Ytdlp";
 
 export class Routes {
     constructor(
@@ -258,7 +259,8 @@ export class Routes {
             const result = await startDownloadPlaylistFromUrl(
                 validation.data.url,
                 this.wsPool,
-                this.db
+                this.db,
+                new Ytdlp()
             );
             return res.status(200).json(result);
         });
