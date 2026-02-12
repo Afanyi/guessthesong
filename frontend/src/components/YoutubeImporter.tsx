@@ -165,8 +165,8 @@ function EditableTable({
                     type="button"
                     variant="outline"
                     disabled={normalizationLoading}
-                    // onClick={handleNormalize}
-                    onClick={handleNormalizeLocal}
+                    onClick={handleNormalize}
+                    // onClick={handleNormalizeLocal}
                 >
                     Normalize titles with AI
                 </Button>
