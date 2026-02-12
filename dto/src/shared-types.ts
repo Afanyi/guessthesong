@@ -10,7 +10,7 @@ export type PlaylistItem = z.infer<typeof PlaylistItem>;
 export const User = z.object({
     id: z.string(),
     username: z.string().min(3).max(256),
-    email: z.string().email(),
+    email: z.email(),
     gamesWon: z.number().int(),
     gamesPlayed: z.number().int(),
     totalScore: z.number().int(),

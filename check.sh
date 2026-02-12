@@ -1,7 +1,8 @@
 #!/bin/bash
 set -euo pipefail
 
-./backend/check.sh
-./frontend/check.sh
+(cd dto && ./check.sh)
+(cd backend && ./check.sh)
+(cd frontend && ./check.sh)
 
 echo "✅ All checks passed!"

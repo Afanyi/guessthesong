@@ -11,7 +11,7 @@ import {
 // User request/response types
 export const CreateUserRequest = z.object({
     username: z.string().min(3).max(256),
-    email: z.string().email(),
+    email: z.email(),
     password: z.string().min(8),
     avatarStyle: z.string().min(1).max(64).optional(),
     avatarSeed: z.string().min(1).max(128).optional(),
@@ -19,14 +19,14 @@ export const CreateUserRequest = z.object({
 export type CreateUserRequest = z.infer<typeof CreateUserRequest>;
 
 export const LoginRequest = z.object({
-    email: z.string().email(),
+    email: z.email(),
     password: z.string().min(8),
 });
 export type LoginRequest = z.infer<typeof LoginRequest>;
 
 export const UpdateUserRequest = z.object({
     username: z.string().min(3).max(256).optional(),
-    email: z.string().email().optional(),
+    email: z.email().optional(),
     avatarStyle: z.string().min(1).max(64).optional(),
     avatarSeed: z.string().min(1).max(128).optional(),
 });
