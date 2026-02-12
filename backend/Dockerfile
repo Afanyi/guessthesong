@@ -24,4 +24,4 @@ RUN yarn workspace @guessthesong/dto build
 
 EXPOSE 3000
 
-CMD ["yarn", "workspace", "game-backend", "dev"]
+CMD ["yarn", "workspace", "@guessthesong/backend", "dev"]

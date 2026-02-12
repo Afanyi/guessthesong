@@ -2,8 +2,8 @@
 
 ## Prerequisites
 
--   Node.js and Yarn (classic)
--   Docker and Docker Compose
+- Node.js and Yarn (classic)
+- Docker and Docker Compose
 
 ---
 
@@ -11,10 +11,10 @@
 
 Env templates:
 
--   `backend/.env.example`
--   `frontend/.env.example`
--   `dto/.env.example`
--   `.env.docker.example` (root)
+- `backend/.env.example`
+- `frontend/.env.example`
+- `dto/.env.example`
+- `.env.docker.example` (root)
 
 From the repo root:
 
@@ -24,10 +24,10 @@ yarn dev:setup:env
 
 This will generate:
 
--   `backend/.env`
--   `frontend/.env`
--   `dto/.env`
--   `.env.docker`
+- `backend/.env`
+- `frontend/.env`
+- `dto/.env`
+- `.env.docker`
 
 After that, open the generated files and adjust values if needed (e.g. database URL, ports, secrets).
 
@@ -55,12 +55,12 @@ Postgres will be available at `localhost:5432`.
 ### 2.3 Run database migrations
 
 ```bash
-yarn workspace game-backend db:migrate
+yarn workspace @guessthesong/backend db:migrate
 ```
 
 ### 2.4 Start the app with on command in the root directory
 
--   Start the app with hot reload for all workspaces:
+- Start the app with hot reload for all workspaces:
 
 ```bash
 yarn dev
@@ -75,13 +75,13 @@ yarn workspace @guessthesong/dto build
 #### 2.4.2 Run database migrations (if needed)
 
 ```bash
-yarn workspace game-backend db:migrate
+yarn workspace @guessthesong/backend db:migrate
 ```
 
 #### 2.4.3 Start backend
 
 ```bash
-yarn workspace game-backend dev
+yarn workspace @guessthesong/backend dev
 # backend: http://localhost:3000
 ```
 
@@ -90,7 +90,7 @@ yarn workspace game-backend dev
 In another terminal:
 
 ```bash
-yarn workspace game dev
+yarn workspace @guessthesong/frontend dev
 # frontend: http://localhost:5173
 ```
 
@@ -107,9 +107,9 @@ This runs DB, backend, and frontend in containers.
 docker compose up --build
 ```
 
--   Frontend: [http://localhost:5173](http://localhost:5173)
--   Backend: [http://localhost:3000](http://localhost:3000)
--   Postgres: localhost:5432(from host, if needed)
+- Frontend: [http://localhost:5173](http://localhost:5173)
+- Backend: [http://localhost:3000](http://localhost:3000)
+- Postgres: localhost:5432(from host, if needed)
 
 ### 3.2 Stop containers
 
@@ -132,13 +132,13 @@ yarn install
 yarn workspace @guessthesong/dto build
 
 # Run migrations (local DB)
-yarn workspace game-backend db:migrate
+yarn workspace @guessthesong/backend db:migrate
 
 # Start backend (local)
-yarn workspace game-backend dev
+yarn workspace @guessthesong/backend dev
 
 # Start frontend (local)
-yarn workspace game dev
+yarn workspace @guessthesong/frontend dev
 
 # Start only DB (Docker)
 docker compose up -d db

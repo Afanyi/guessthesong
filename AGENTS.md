@@ -71,7 +71,7 @@ Do NOT use `setError` or similar.
 
 # Rebuild database after changing schema
 
-`docker compose down -v db && docker compose up -d db && sleep 3 && yarn workspace game-backend db:push`
+`docker compose down -v db && docker compose up -d db && sleep 3 && yarn workspace @guessthesong/backend db:push`
 
 Use push over generate/migrate because we don't yet have a production database and migrations are overkill
 

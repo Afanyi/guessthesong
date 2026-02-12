@@ -23,4 +23,4 @@ RUN yarn workspace @guessthesong/dto build
 EXPOSE 5173
 
 # Run the frontend workspace in dev mode
-CMD ["yarn", "workspace", "game", "dev", "--host", "0.0.0.0", "--port", "5173"]
+CMD ["yarn", "workspace", "@guessthesong/frontend", "dev", "--host", "0.0.0.0", "--port", "5173"]

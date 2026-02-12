@@ -27,8 +27,8 @@ services:
             db:
                 condition: service_healthy
         command: >
-            sh -c "yarn workspace game-backend db:migrate &&
-                   yarn workspace game-backend dev"
+            sh -c "yarn workspace @guessthesong/backend db:migrate &&
+                   yarn workspace @guessthesong/backend dev"
         restart: on-failure
 
     frontend:

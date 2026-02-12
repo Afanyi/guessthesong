@@ -1,5 +1,5 @@
 {
-    "name": "game-backend",
+    "name": "@guessthesong/backend",
     "version": "1.0.0",
     "description": "Game backend API",
     "type": "module",

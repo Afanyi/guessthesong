@@ -5,20 +5,20 @@ echo "--- Formatting ---"
 yarn prettier --check backend dto frontend
 
 echo "--- Linting (frontend) ---"
-yarn workspace game lint
+yarn workspace @guessthesong/frontend lint
 echo "--- Linting (backend) ---"
-yarn workspace game-backend lint
+yarn workspace @guessthesong/backend lint
 
 echo "--- Testing (frontend) ---"
-yarn workspace game test
+yarn workspace @guessthesong/frontend test
 echo "--- Testing (backend) ---"
-yarn workspace game-backend test
+yarn workspace @guessthesong/backend test
 
 echo "--- Type checking (frontend) ---"
-yarn workspace game build
+yarn workspace @guessthesong/frontend build
 echo "--- Type checking (dto) ---"
 yarn workspace @guessthesong/dto build
 echo "--- Type checking (backend) ---"
-yarn workspace game-backend build
+yarn workspace @guessthesong/backend build
 
 echo "✅ All checks passed!"
