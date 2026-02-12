@@ -1,16 +1,11 @@
 import { useEffect, useRef } from "react";
 import { Howler } from "howler";
 
-type Props = {
-    soundRef?: React.RefObject<any>; // Howl reference
-};
-
-export function Visualizer({ soundRef }: Props) {
+export function Visualizer({ howl }: { howl: Howl | null }) {
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const animationIdRef = useRef<number | null>(null);
     const analyserRef = useRef<AnalyserNode | null>(null);
     const dataArrayRef = useRef<Uint8Array<ArrayBuffer> | null>(null);
-    const audioContextRef = useRef<AudioContext | null>(null);
 
     useEffect(() => {
         const canvas = canvasRef.current;
@@ -34,44 +29,25 @@ export function Visualizer({ soundRef }: Props) {
     }, []);
 
     useEffect(() => {
-        if (!soundRef?.current) return;
+        if (!howl) return;
 
-        const initAudioContext = () => {
-            if (audioContextRef.current) return;
+        const analyser = new AnalyserNode(Howler.ctx, {
+            fftSize: 256,
+            smoothingTimeConstant: 0.8,
+        });
+        Howler.masterGain.connect(analyser);
 
-            const audioContext = Howler.ctx as AudioContext | undefined;
-            if (!audioContext) return;
+        const dataArray = new Uint8Array(analyser.frequencyBinCount);
 
-            const analyser = audioContext.createAnalyser();
-            analyser.fftSize = 256;
-            analyser.smoothingTimeConstant = 0.8;
+        analyserRef.current = analyser;
+        dataArrayRef.current = dataArray;
 
-            const bufferLength = analyser.frequencyBinCount;
-            const dataArray = new Uint8Array(bufferLength) as Uint8Array<ArrayBuffer>;
-
-            Howler.masterGain.connect(analyser);
-            analyser.connect(audioContext.destination);
-
-            audioContextRef.current = audioContext;
-            analyserRef.current = analyser;
-            dataArrayRef.current = dataArray;
-        };
-
-        const handlePlayback = () => {
-            if (Howler.ctx && Howler.ctx.state === "suspended") {
-                void Howler.ctx.resume();
+        return () => {
+            if (analyserRef.current) {
+                Howler.masterGain.disconnect(analyserRef.current);
             }
-            initAudioContext();
         };
-
-        initAudioContext();
-
-        const audio = document.querySelector("audio") as HTMLAudioElement | null;
-        if (audio) {
-            audio.addEventListener("play", handlePlayback);
-            return () => audio.removeEventListener("play", handlePlayback);
-        }
-    }, [soundRef]);
+    }, [howl]);
 
     useEffect(() => {
         const canvas = canvasRef.current;
