@@ -13,7 +13,9 @@
         "build": "tsc -b",
         "dev": "tsc -b --watch",
         "clean": "trash dist || true",
+        "format:check": "prettier --check .",
         "lint": "eslint src",
+        "typecheck": "tsc -b",
         "test": "vitest --run --passWithNoTests"
     },
     "devDependencies": {

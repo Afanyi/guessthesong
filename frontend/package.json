@@ -6,7 +6,9 @@
     "scripts": {
         "dev": "vite",
         "build": "tsc -b && vite build",
+        "format:check": "prettier --check .",
         "lint": "eslint .",
+        "typecheck": "tsc -b",
         "test": "vitest --run",
         "preview": "vite preview"
     },

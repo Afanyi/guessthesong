@@ -2,8 +2,10 @@
 set -euo pipefail
 
 echo "--- Formatting (frontend) ---"
-yarn prettier --check .
+yarn run format:check
 echo "--- Linting (frontend) ---"
-yarn lint
+yarn run lint
+echo "--- Typing (frontend) ---"
+yarn run typecheck
 echo "--- Testing (frontend) ---"
-yarn test
+yarn run test
