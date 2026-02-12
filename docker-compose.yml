@@ -1,7 +1,7 @@
 services:
     db:
         image: postgres:16
-        container_name: gts-db
+        container_name: guessthesong-db
         env_file:
             - .env.docker
         ports:
@@ -15,10 +15,11 @@ services:
             retries: 20
 
     backend:
+        image: ${DOCKER_USERNAME}/guessthesong-backend:latest
         build:
             context: .
             dockerfile: backend/Dockerfile
-        container_name: gts-backend
+        container_name: guessthesong-backend
         env_file:
             - .env.docker
         ports:
@@ -32,10 +33,11 @@ services:
         restart: on-failure
 
     frontend:
+        image: ${DOCKER_USERNAME}/guessthesong-frontend:latest
         build:
             context: .
             dockerfile: frontend/Dockerfile
-        container_name: gts-frontend
+        container_name: guessthesong-frontend
         env_file:
             - .env.docker
         ports:
