@@ -13,17 +13,17 @@ services:
             interval: 0.1s
             timeout: 20s
             retries: 20
+        networks:
+            - backend-network
 
     backend:
-        image: ${DOCKER_USERNAME}/guessthesong-backend:latest
+        image: guessthesong-backend:latest
         build:
             context: .
             dockerfile: backend/Dockerfile
         container_name: guessthesong-backend
         env_file:
             - .env.docker
-        ports:
-            - "3000:3000"
         depends_on:
             db:
                 condition: service_healthy
@@ -31,20 +31,47 @@ services:
             sh -c "yarn workspace @guessthesong/backend db:push &&
                    yarn workspace @guessthesong/backend dev"
         restart: on-failure
+        networks:
+            - backend-network
 
     frontend:
-        image: ${DOCKER_USERNAME}/guessthesong-frontend:latest
+        image: guessthesong-frontend:latest
         build:
             context: .
             dockerfile: frontend/Dockerfile
         container_name: guessthesong-frontend
         env_file:
             - .env.docker
-        ports:
-            - "5173:5173"
+        volumes:
+            - guessthesong-frontend:/frontend
         depends_on:
             backend:
                 condition: service_started
+        networks:
+            - backend-network
+
+    caddy:
+        image: caddy:alpine
+        build:
+            context: .
+            dockerfile: caddy/Dockerfile
+        container_name: guessthesong-caddy
+        ports:
+            - "80:80"
+            - "443:443"
+        volumes:
+            - ./Caddyfile:/etc/caddy/Caddyfile
+            - guessthesong-frontend:/frontend
+        depends_on:
+            - backend
+            - frontend
+        networks:
+            - backend-network
 
 volumes:
     postgres-data:
+    guessthesong-frontend:
+
+networks:
+    backend-network:
+        driver: bridge
