@@ -1,0 +1,149 @@
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { renderHook, act } from "@testing-library/react";
+import { useApiRequest } from "./useApiRequest";
+
+global.fetch = vi.fn();
+
+describe("useApiRequest", () => {
+    beforeEach(() => {
+        vi.clearAllMocks();
+        (global.fetch as any).mockClear();
+    });
+
+    it("initializes without errors", () => {
+        const { result } = renderHook(() => useApiRequest());
+        expect(result.current.apiRequest).toBeDefined();
+    });
+
+    it("makes successful API request", async () => {
+        const mockResponse = { data: "test" };
+        (global.fetch as any).mockResolvedValueOnce({
+            ok: true,
+            json: async () => mockResponse,
+        });
+
+        const { result } = renderHook(() => useApiRequest());
+        let response;
+
+        await act(async () => {
+            response = await result.current.apiRequest("/test-endpoint", "GET", {});
+        });
+
+        expect(response).toEqual(mockResponse);
+        expect(global.fetch).toHaveBeenCalled();
+    });
+
+    it("handles POST requests with payload", async () => {
+        const mockResponse = { success: true };
+        const payload = { name: "test" };
+
+        (global.fetch as any).mockResolvedValueOnce({
+            ok: true,
+            json: async () => mockResponse,
+        });
+
+        const { result } = renderHook(() => useApiRequest());
+        let response;
+
+        await act(async () => {
+            response = await result.current.apiRequest("/test-endpoint", "POST", {
+                payload,
+            });
+        });
+
+        expect(response).toEqual(mockResponse);
+    });
+
+    it("handles API errors", async () => {
+        (global.fetch as any).mockResolvedValueOnce({
+            ok: false,
+            status: 400,
+            json: async () => ({ message: "Bad request" }),
+        });
+
+        const { result } = renderHook(() => useApiRequest());
+
+        await expect(
+            act(async () => {
+                await result.current.apiRequest("/test-endpoint", "GET", {});
+            })
+        ).rejects.toThrow();
+    });
+
+    it("calls setInProgress callback with true during request", async () => {
+        const mockSetInProgress = vi.fn();
+        const mockResponse = { data: "test" };
+
+        (global.fetch as any).mockResolvedValueOnce({
+            ok: true,
+            json: async () => mockResponse,
+        });
+
+        const { result } = renderHook(() => useApiRequest());
+
+        await act(async () => {
+            await result.current.apiRequest("/test-endpoint", "GET", {
+                setInProgress: mockSetInProgress,
+            });
+        });
+
+        expect(mockSetInProgress).toHaveBeenCalledWith(true);
+        expect(mockSetInProgress).toHaveBeenCalledWith(false);
+    });
+
+    it("calls setInProgress with false on error", async () => {
+        const mockSetInProgress = vi.fn();
+
+        (global.fetch as any).mockResolvedValueOnce({
+            ok: false,
+            status: 500,
+            json: async () => ({ message: "Server error" }),
+        });
+
+        const { result } = renderHook(() => useApiRequest());
+
+        try {
+            await act(async () => {
+                await result.current.apiRequest("/test-endpoint", "GET", {
+                    setInProgress: mockSetInProgress,
+                });
+            });
+        } catch (e) {
+            // Expected to throw
+        }
+
+        expect(mockSetInProgress).toHaveBeenCalledWith(false);
+    });
+
+    it("handles different HTTP methods", async () => {
+        const mockResponse = { data: "test" };
+        const methods = ["GET", "POST", "PUT", "DELETE", "PATCH"];
+
+        for (const method of methods) {
+            (global.fetch as any).mockResolvedValueOnce({
+                ok: true,
+                json: async () => mockResponse,
+            });
+
+            const { result } = renderHook(() => useApiRequest());
+
+            await act(async () => {
+                await result.current.apiRequest("/test-endpoint", method as any, {});
+            });
+
+            expect(global.fetch).toHaveBeenCalled();
+        }
+    });
+
+    it("handles network errors", async () => {
+        (global.fetch as any).mockRejectedValueOnce(new Error("Network error"));
+
+        const { result } = renderHook(() => useApiRequest());
+
+        await expect(
+            act(async () => {
+                await result.current.apiRequest("/test-endpoint", "GET", {});
+            })
+        ).rejects.toThrow("Network error");
+    });
+});

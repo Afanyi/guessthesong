@@ -13,6 +13,8 @@ describe("avatar", () => {
         const style = "style with spaces";
         const seed = "seed/with/slashes";
         const url = dicebearUrl(style, seed);
-        expect(url).toBe("https://api.dicebear.com/9.x/style%20with%20spaces/svg?seed=seed%2Fwith%2Fslashes");
+        expect(url).toBe(
+            "https://api.dicebear.com/9.x/style%20with%20spaces/svg?seed=seed%2Fwith%2Fslashes"
+        );
     });
 });

@@ -15,14 +15,14 @@ describe("generateHints", () => {
 
     it("should reveal characters progressively", () => {
         const hints = generateHints("Progressive", 5, 1);
-        
+
         // Count underscores in each step
-        const underscoreCounts = hints.map(h => (h.match(/_/g) || []).length);
-        
+        const underscoreCounts = hints.map((h) => (h.match(/_/g) || []).length);
+
         for (let i = 0; i < underscoreCounts.length - 1; i++) {
             expect(underscoreCounts[i]).toBeGreaterThanOrEqual(underscoreCounts[i + 1]);
         }
-        
+
         // At the end, it should be fully revealed if proportionRevealedAtEnd is 1
         expect(underscoreCounts[underscoreCounts.length - 1]).toBe(0);
     });
@@ -32,10 +32,10 @@ describe("generateHints", () => {
         const numSteps = 1;
         const proportion = 0.5;
         const hints = generateHints(title, numSteps, proportion);
-        
+
         const lastHint = hints[hints.length - 1];
         const revealedCount = (lastHint.match(/[A-Z]/g) || []).length;
-        
+
         // 10 * 0.5 = 5 revealed
         expect(revealedCount).toBe(5);
     });
