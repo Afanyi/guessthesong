@@ -37,7 +37,8 @@ describe("useColorMode", () => {
 
     it("returns color mode hook within provider", () => {
         const { result } = renderHook(() => useColorMode(), {
-            wrapper: ({ children }: any) => React.createElement(ColorModeProvider, null, children),
+            wrapper: ({ children }: { children: React.ReactNode }) =>
+                React.createElement(ColorModeProvider, null, children),
         });
 
         expect(result.current).toBeDefined();

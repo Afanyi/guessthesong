@@ -23,7 +23,7 @@ describe("useAuth", () => {
 
     it("returns auth context within provider", () => {
         const { result } = renderHook(() => useAuth(), {
-            wrapper: ({ children }: any) =>
+            wrapper: ({ children }: { children: React.ReactNode }) =>
                 React.createElement(
                     BrowserRouter,
                     null,
@@ -39,7 +39,7 @@ describe("useAuth", () => {
 
     it("initializes with logged out state", () => {
         const { result } = renderHook(() => useAuth(), {
-            wrapper: ({ children }: any) =>
+            wrapper: ({ children }: { children: React.ReactNode }) =>
                 React.createElement(
                     BrowserRouter,
                     null,
@@ -54,7 +54,7 @@ describe("useAuth", () => {
 
     it("has onLogin, onLogout, and onRegister actions", () => {
         const { result } = renderHook(() => useAuth(), {
-            wrapper: ({ children }: any) =>
+            wrapper: ({ children }: { children: React.ReactNode }) =>
                 React.createElement(
                     BrowserRouter,
                     null,

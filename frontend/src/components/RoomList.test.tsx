@@ -21,17 +21,27 @@ vi.mock("@/hooks/useApiRequest", () => ({
 }));
 
 vi.mock("./CreateRoomDialog", () => ({
-    CreateRoomDialog: ({ isOpen, requestClose }: any) =>
+    CreateRoomDialog: ({ isOpen }: { isOpen: boolean }) =>
         isOpen ? <div data-testid="create-room-dialog">Create Room Dialog</div> : null,
 }));
 
 vi.mock("./JoinRoomDialog", () => ({
-    JoinRoomDialog: ({ isOpen, requestClose }: any) =>
+    JoinRoomDialog: ({ isOpen }: { isOpen: boolean }) =>
         isOpen ? <div data-testid="join-room-dialog">Join Room Dialog</div> : null,
 }));
 
 vi.mock("./PageShell", () => ({
-    PageShell: ({ title, description, actions, children }: any) => (
+    PageShell: ({
+        title,
+        description,
+        actions,
+        children,
+    }: {
+        title: string;
+        description: string;
+        actions: unknown;
+        children: unknown;
+    }) => (
         <div>
             <h1>{title}</h1>
             <p>{description}</p>
@@ -54,7 +64,7 @@ describe("RoomList", () => {
         const { useApiRequest } = await import("@/hooks/useApiRequest");
         vi.mocked(useApiRequest).mockReturnValue({
             apiRequest: vi.fn(async () => []),
-        } as any);
+        } as unknown as ReturnType<typeof useApiRequest>);
 
         renderWithRouter(<RoomList />);
         expect(screen.getByText("Game Rooms")).toBeInTheDocument();
@@ -64,7 +74,7 @@ describe("RoomList", () => {
         const { useApiRequest } = await import("@/hooks/useApiRequest");
         vi.mocked(useApiRequest).mockReturnValue({
             apiRequest: vi.fn(async () => []),
-        } as any);
+        } as unknown as ReturnType<typeof useApiRequest>);
 
         renderWithRouter(<RoomList />);
         expect(screen.getByText("Create Room")).toBeInTheDocument();
@@ -74,7 +84,7 @@ describe("RoomList", () => {
         const { useApiRequest } = await import("@/hooks/useApiRequest");
         vi.mocked(useApiRequest).mockReturnValue({
             apiRequest: vi.fn(async () => []),
-        } as any);
+        } as unknown as ReturnType<typeof useApiRequest>);
 
         const { container } = renderWithRouter(<RoomList />);
         expect(container.querySelector("table")).toBeDefined();
@@ -84,7 +94,7 @@ describe("RoomList", () => {
         const { useApiRequest } = await import("@/hooks/useApiRequest");
         vi.mocked(useApiRequest).mockReturnValue({
             apiRequest: vi.fn(async () => []),
-        } as any);
+        } as unknown as ReturnType<typeof useApiRequest>);
 
         const { container } = renderWithRouter(<RoomList />);
         expect(container).toBeDefined();
@@ -95,7 +105,7 @@ describe("RoomList", () => {
         const mockRequest = vi.fn(async () => []);
         vi.mocked(useApiRequest).mockReturnValue({
             apiRequest: mockRequest,
-        } as any);
+        } as unknown as ReturnType<typeof useApiRequest>);
 
         renderWithRouter(<RoomList />);
         expect(mockRequest).toHaveBeenCalled();

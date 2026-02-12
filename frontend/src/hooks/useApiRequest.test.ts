@@ -7,7 +7,7 @@ global.fetch = vi.fn();
 describe("useApiRequest", () => {
     beforeEach(() => {
         vi.clearAllMocks();
-        (global.fetch as any).mockClear();
+        (global.fetch as unknown as { mockClear: () => void }).mockClear();
     });
 
     it("initializes without errors", () => {
@@ -17,7 +17,9 @@ describe("useApiRequest", () => {
 
     it("makes successful API request", async () => {
         const mockResponse = { data: "test" };
-        (global.fetch as any).mockResolvedValueOnce({
+        (
+            global.fetch as unknown as { mockResolvedValueOnce: (val: unknown) => void }
+        ).mockResolvedValueOnce({
             ok: true,
             json: async () => mockResponse,
         });
@@ -37,7 +39,9 @@ describe("useApiRequest", () => {
         const mockResponse = { success: true };
         const payload = { name: "test" };
 
-        (global.fetch as any).mockResolvedValueOnce({
+        (
+            global.fetch as unknown as { mockResolvedValueOnce: (val: unknown) => void }
+        ).mockResolvedValueOnce({
             ok: true,
             json: async () => mockResponse,
         });
@@ -55,7 +59,9 @@ describe("useApiRequest", () => {
     });
 
     it("handles API errors", async () => {
-        (global.fetch as any).mockResolvedValueOnce({
+        (
+            global.fetch as unknown as { mockResolvedValueOnce: (val: unknown) => void }
+        ).mockResolvedValueOnce({
             ok: false,
             status: 400,
             json: async () => ({ message: "Bad request" }),
@@ -74,7 +80,9 @@ describe("useApiRequest", () => {
         const mockSetInProgress = vi.fn();
         const mockResponse = { data: "test" };
 
-        (global.fetch as any).mockResolvedValueOnce({
+        (
+            global.fetch as unknown as { mockResolvedValueOnce: (val: unknown) => void }
+        ).mockResolvedValueOnce({
             ok: true,
             json: async () => mockResponse,
         });
@@ -94,7 +102,9 @@ describe("useApiRequest", () => {
     it("calls setInProgress with false on error", async () => {
         const mockSetInProgress = vi.fn();
 
-        (global.fetch as any).mockResolvedValueOnce({
+        (
+            global.fetch as unknown as { mockResolvedValueOnce: (val: unknown) => void }
+        ).mockResolvedValueOnce({
             ok: false,
             status: 500,
             json: async () => ({ message: "Server error" }),
@@ -108,7 +118,7 @@ describe("useApiRequest", () => {
                     setInProgress: mockSetInProgress,
                 });
             });
-        } catch (e) {
+        } catch {
             // Expected to throw
         }
 
@@ -120,7 +130,9 @@ describe("useApiRequest", () => {
         const methods = ["GET", "POST", "PUT", "DELETE", "PATCH"];
 
         for (const method of methods) {
-            (global.fetch as any).mockResolvedValueOnce({
+            (
+                global.fetch as unknown as { mockResolvedValueOnce: (val: unknown) => void }
+            ).mockResolvedValueOnce({
                 ok: true,
                 json: async () => mockResponse,
             });
@@ -128,7 +140,7 @@ describe("useApiRequest", () => {
             const { result } = renderHook(() => useApiRequest());
 
             await act(async () => {
-                await result.current.apiRequest("/test-endpoint", method as any, {});
+                await result.current.apiRequest("/test-endpoint", method as unknown as "GET", {});
             });
 
             expect(global.fetch).toHaveBeenCalled();
@@ -136,7 +148,9 @@ describe("useApiRequest", () => {
     });
 
     it("handles network errors", async () => {
-        (global.fetch as any).mockRejectedValueOnce(new Error("Network error"));
+        (
+            global.fetch as unknown as { mockRejectedValueOnce: (val: unknown) => void }
+        ).mockRejectedValueOnce(new Error("Network error"));
 
         const { result } = renderHook(() => useApiRequest());
 
