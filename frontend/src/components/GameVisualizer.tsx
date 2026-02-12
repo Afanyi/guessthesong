@@ -21,12 +21,7 @@ function mulberry32(seed: number) {
     };
 }
 
-export function GameVisualizer({
-                                   status,
-                                   variant = "bar",
-                                   className,
-                                   density = 64,
-                               }: Props) {
+export function GameVisualizer({ status, variant = "bar", className, density = 64 }: Props) {
     const canvasRef = useRef<HTMLCanvasElement | null>(null);
     const rafRef = useRef<number | null>(null);
     const t0Ref = useRef<number>(0);
@@ -71,10 +66,7 @@ export function GameVisualizer({
 
         const draw = (now: number) => {
             if (!t0Ref.current) t0Ref.current = now;
-            const dt = Math.min(
-                0.05,
-                (now - (lastFrameRef.current || now)) / 1000,
-            );
+            const dt = Math.min(0.05, (now - (lastFrameRef.current || now)) / 1000);
             lastFrameRef.current = now;
 
             const w = canvas.width;
@@ -106,7 +98,7 @@ export function GameVisualizer({
                 10,
                 w * 0.5,
                 h * 0.5,
-                Math.max(w, h),
+                Math.max(w, h)
             );
             bg.addColorStop(0, "rgba(59,130,246,0.18)");
             bg.addColorStop(0.5, "rgba(168,85,247,0.10)");
@@ -162,7 +154,7 @@ function drawBar(
         base: number[];
         amp: number[];
     },
-    status: GameVisualizerStatus,
+    status: GameVisualizerStatus
 ) {
     const { n, phase, speed, base, amp } = params;
 
@@ -197,8 +189,7 @@ function drawBar(
     for (let i = 0; i < n; i++) {
         // "random-ish" by mixing two waves (still deterministic)
         const s1 = Math.sin(t * speed[i] + phase[i]) * 0.5 + 0.5;
-        const s2 =
-            Math.sin(t * (speed[i] * 1.13) + phase[i] + 1.7) * 0.5 + 0.5;
+        const s2 = Math.sin(t * (speed[i] * 1.13) + phase[i] + 1.7) * 0.5 + 0.5;
         const mix = 0.55 * s1 + 0.45 * s2;
 
         const v = clamp01(base[i] + mix * amp[i] * activity);
@@ -228,7 +219,7 @@ function drawCircle(
     h: number,
     t: number,
     params: { n: number; phase: number[]; speed: number[]; base: number[]; amp: number[] },
-    status: GameVisualizerStatus,
+    status: GameVisualizerStatus
 ) {
     const { n, phase, speed, base, amp } = params;
 
@@ -237,7 +228,7 @@ function drawCircle(
 
     const minDim = Math.min(w, h);
     const r = minDim * 0.22;
-    const maxLen = minDim * 0.20;
+    const maxLen = minDim * 0.2;
 
     const activity = status === "playing" ? 1 : status === "paused" ? 0.2 : 0.35;
 
@@ -315,7 +306,7 @@ function roundRect(
     y: number,
     w: number,
     h: number,
-    r: number,
+    r: number
 ) {
     const rr = Math.min(r, w / 2, h / 2);
     ctx.beginPath();

@@ -1,7 +1,10 @@
 import jwt, { JwtPayload, SignOptions } from "jsonwebtoken";
 
 export class Jwt {
-    constructor(private readonly secret: string, private readonly options: SignOptions) {}
+    constructor(
+        private readonly secret: string,
+        private readonly options: SignOptions
+    ) {}
 
     /**
      * Generates a JWT token with the given payload.
