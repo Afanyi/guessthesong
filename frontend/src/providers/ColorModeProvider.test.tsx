@@ -3,7 +3,7 @@ import { render } from "@testing-library/react";
 import { ColorModeProvider } from "./ColorModeProvider";
 
 vi.mock("@/hooks/useLocalStorage", () => ({
-    useLocalStorage: vi.fn((key, defaultValue) => [defaultValue, vi.fn()]),
+    useLocalStorage: vi.fn((_key, defaultValue) => [defaultValue, vi.fn()]),
 }));
 
 // Mock window.matchMedia

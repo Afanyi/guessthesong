@@ -40,7 +40,7 @@ describe("Seeder", () => {
     describe("seedUsers", () => {
         it("should not seed if users already exist", async () => {
             mockDb.query.user.findFirst.mockResolvedValue({ id: "user-1" });
-            const consoleLogSpy = vi.spyOn(console, "log").mockImplementation();
+            const consoleLogSpy = vi.spyOn(console, "log").mockImplementation(() => {});
 
             await seeder.seedUsers();
 
@@ -69,7 +69,7 @@ describe("Seeder", () => {
     describe("seedAchievements", () => {
         it("should not seed if achievements already exist", async () => {
             mockDb.query.achievement.findFirst.mockResolvedValue({ id: "achievement-1" });
-            const consoleLogSpy = vi.spyOn(console, "log").mockImplementation();
+            const consoleLogSpy = vi.spyOn(console, "log").mockImplementation(() => {});
 
             await seeder.seedAchievements();
 
@@ -134,7 +134,7 @@ describe("Seeder", () => {
     describe("seedRooms", () => {
         it("should not seed if rooms already exist", async () => {
             mockDb.query.room.findFirst.mockResolvedValue({ id: "room-1" });
-            const consoleLogSpy = vi.spyOn(console, "log").mockImplementation();
+            const consoleLogSpy = vi.spyOn(console, "log").mockImplementation(() => {});
 
             await seeder.seedRooms();
 
@@ -196,7 +196,7 @@ describe("Seeder", () => {
     describe("seedSongs", () => {
         it("should not seed if songs already exist", async () => {
             mockDb.query.song.findFirst.mockResolvedValue({ id: "song-1" });
-            const consoleLogSpy = vi.spyOn(console, "log").mockImplementation();
+            const consoleLogSpy = vi.spyOn(console, "log").mockImplementation(() => {});
 
             await seeder.seedSongs();
 

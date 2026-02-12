@@ -39,8 +39,8 @@ vi.mock("./PageShell", () => ({
     }: {
         title: string;
         description: string;
-        actions: unknown;
-        children: unknown;
+        actions: React.ReactNode;
+        children: React.ReactNode;
     }) => (
         <div>
             <h1>{title}</h1>

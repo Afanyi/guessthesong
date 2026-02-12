@@ -20,6 +20,9 @@ describe("RoomFlow", () => {
             hostUserId: "host-1",
             pin: null,
             playlistId: "playlist-1",
+            playlist: {
+                name: "Test Playlist",
+            },
         };
 
         const songs = [
@@ -206,6 +209,7 @@ describe("RoomFlowManager", () => {
                 pin: null,
                 playlistId: "playlist-1",
                 playlist: {
+                    name: "Test Playlist",
                     songs: [{ title: "Song 1", filename: "1.mp3" }],
                 },
             };
@@ -229,6 +233,7 @@ describe("RoomFlowManager", () => {
                 pin: null,
                 playlistId: "playlist-1",
                 playlist: {
+                    name: "Test Playlist",
                     songs: [{ title: "Song 1", filename: "1.mp3" }],
                 },
             };

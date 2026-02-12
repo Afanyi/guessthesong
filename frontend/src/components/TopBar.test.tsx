@@ -8,6 +8,9 @@ const mockUser: User = {
     id: "1",
     username: "testuser",
     email: "test@example.com",
+    iat: 0,
+    exp: 0,
+    iss: "test",
 };
 
 vi.mock("@/providers/useAuth", () => ({

@@ -10,7 +10,7 @@ vi.mock("@/hooks/useApiRequest", () => ({
 }));
 
 vi.mock("@/hooks/useLocalStorage", () => ({
-    useLocalStorage: vi.fn((key, defaultValue) => [defaultValue, vi.fn()]),
+    useLocalStorage: vi.fn((_key, defaultValue) => [defaultValue, vi.fn()]),
 }));
 
 vi.mock("react-router-dom", async () => {

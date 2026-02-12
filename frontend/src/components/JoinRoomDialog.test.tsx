@@ -12,7 +12,10 @@ const mockRoom: Room = {
     numberOfRounds: 10,
     roundDurationSeconds: 30,
     playlistId: "playlist1",
-    createdAt: new Date().toISOString(),
+    roomStatus: "open",
+    playlist: {
+        name: "Test Playlist",
+    },
 };
 
 vi.mock("@/providers/useAuth", () => ({

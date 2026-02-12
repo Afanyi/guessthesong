@@ -6,7 +6,9 @@ describe("handleFormError function", () => {
     it("handles ValidationError with path", () => {
         const setError = vi.fn();
         const setErrorMessage = vi.fn();
-        const error = new ValidationError([{ path: ["email"], message: "Invalid email" }]);
+        const error = new ValidationError([
+            { path: ["email"], message: "Invalid email", code: "invalid_string", type: "string" },
+        ]);
 
         handleFormError(error, setError, setErrorMessage);
 
@@ -20,7 +22,9 @@ describe("handleFormError function", () => {
     it("handles ValidationError without path", () => {
         const setError = vi.fn();
         const setErrorMessage = vi.fn();
-        const error = new ValidationError([{ path: [], message: "Form error" }]);
+        const error = new ValidationError([
+            { path: [], message: "Form error", code: "form_error", type: "string" },
+        ]);
 
         handleFormError(error, setError, setErrorMessage);
 
@@ -52,8 +56,13 @@ describe("handleFormError function", () => {
         const setError = vi.fn();
         const setErrorMessage = vi.fn();
         const error = new ValidationError([
-            { path: ["email"], message: "Invalid email" },
-            { path: ["password"], message: "Password too short" },
+            { path: ["email"], message: "Invalid email", code: "invalid_string", type: "string" },
+            {
+                path: ["password"],
+                message: "Password too short",
+                code: "too_small",
+                type: "string",
+            },
         ]);
 
         handleFormError(error, setError, setErrorMessage);
@@ -64,7 +73,14 @@ describe("handleFormError function", () => {
     it("handles validation error with multiple path segments", () => {
         const setError = vi.fn();
         const setErrorMessage = vi.fn();
-        const error = new ValidationError([{ path: ["user", "email"], message: "Invalid email" }]);
+        const error = new ValidationError([
+            {
+                path: ["user", "email"],
+                message: "Invalid email",
+                code: "invalid_string",
+                type: "string",
+            },
+        ]);
 
         handleFormError(error, setError, setErrorMessage);
 

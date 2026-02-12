@@ -3,7 +3,7 @@ import { Jwt } from "./jwt";
 
 describe("Jwt", () => {
     const secret = "test-secret";
-    const options = { expiresIn: "1h" };
+    const options = { expiresIn: 3600 };
     const jwt = new Jwt(secret, options);
 
     const payload = {
@@ -29,7 +29,7 @@ describe("Jwt", () => {
     });
 
     it("should throw for an expired token", () => {
-        const expiredJwt = new Jwt(secret, { expiresIn: "0s" });
+        const expiredJwt = new Jwt(secret, { expiresIn: 0 });
         const token = expiredJwt.generateToken(payload);
         expect(() => jwt.verifyToken(token)).toThrow();
     });

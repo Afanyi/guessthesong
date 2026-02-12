@@ -1,8 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { z } from "zod";
 import { WsPool } from "./WsPool";
 
 describe("WsPool", () => {
     let wsPool: WsPool;
+    const dummySchema = z.object({}).passthrough();
 
     beforeEach(() => {
         wsPool = new WsPool("http://localhost:3000");
@@ -10,8 +12,8 @@ describe("WsPool", () => {
 
     describe("spawn", () => {
         it("should create a new session with unique ID", () => {
-            const outSchema = { safeParse: vi.fn() };
-            const inSchema = { safeParse: vi.fn() };
+            const outSchema = dummySchema;
+            const inSchema = dummySchema;
             const callback = vi.fn();
 
             const client1 = wsPool.spawn(outSchema, inSchema, callback);
@@ -24,21 +26,21 @@ describe("WsPool", () => {
 
         it("should convert http to ws protocol", () => {
             const wsPoolHttp = new WsPool("http://localhost:3000");
-            const client = wsPoolHttp.spawn({}, {}, vi.fn());
+            const client = wsPoolHttp.spawn(dummySchema, dummySchema, vi.fn());
 
             expect(client.url).toContain("ws://");
         });
 
         it("should convert https to wss protocol", () => {
             const wsPoolHttps = new WsPool("https://localhost:3000");
-            const client = wsPoolHttps.spawn({}, {}, vi.fn());
+            const client = wsPoolHttps.spawn(dummySchema, dummySchema, vi.fn());
 
             expect(client.url).toContain("wss://");
         });
 
         it("should return send function that sends to WebSocket", () => {
             const callback = vi.fn();
-            const client = wsPool.spawn({}, {}, callback);
+            const client = wsPool.spawn(dummySchema, dummySchema, callback);
 
             // Mock WebSocket with proper event handling
             const mockWs: any = {
@@ -60,7 +62,7 @@ describe("WsPool", () => {
 
         it("should return finish function that closes WebSocket", () => {
             const callback = vi.fn();
-            const client = wsPool.spawn({}, {}, callback);
+            const client = wsPool.spawn(dummySchema, dummySchema, callback);
 
             const mockWs: any = {
                 send: vi.fn(),
@@ -91,8 +93,8 @@ describe("WsPool", () => {
 
         it("should attach WebSocket to session and handle messages", () => {
             const callback = vi.fn();
-            const outSchema = { safeParse: vi.fn() };
-            const inSchema = { safeParse: vi.fn().mockReturnValue({ success: true, data: {} }) };
+            const outSchema = dummySchema;
+            const inSchema = dummySchema;
 
             const client = wsPool.spawn(outSchema, inSchema, callback);
 
@@ -115,9 +117,9 @@ describe("WsPool", () => {
 
         it("should handle invalid JSON in WebSocket message", () => {
             const callback = vi.fn();
-            const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation();
+            const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
 
-            const client = wsPool.spawn({}, {}, callback);
+            const client = wsPool.spawn(dummySchema, dummySchema, callback);
 
             const mockWs: any = {
                 on: vi.fn((event: string, handler: any) => {
@@ -147,7 +149,7 @@ describe("WsPool", () => {
                 }),
             };
 
-            const client = wsPool.spawn({}, inSchema, callback);
+            const client = wsPool.spawn(dummySchema, inSchema, callback);
 
             const mockWs: any = {
                 on: vi.fn((event: string, handler: any) => {
@@ -172,7 +174,7 @@ describe("WsPool", () => {
 
         it("should handle validation failure", () => {
             const callback = vi.fn();
-            const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation();
+            const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
             const inSchema: any = {
                 safeParse: vi.fn().mockReturnValue({
                     success: false,
@@ -180,7 +182,7 @@ describe("WsPool", () => {
                 }),
             };
 
-            const client = wsPool.spawn({}, inSchema, callback);
+            const client = wsPool.spawn(dummySchema, inSchema, callback);
 
             const mockWs: any = {
                 on: vi.fn((event: string, handler: any) => {
@@ -202,7 +204,7 @@ describe("WsPool", () => {
 
         it("should handle WebSocket close event", () => {
             const callback = vi.fn();
-            const client = wsPool.spawn({}, {}, callback);
+            const client = wsPool.spawn(dummySchema, dummySchema, callback);
 
             const mockWs: any = {
                 on: vi.fn((event: string, handler: any) => {
