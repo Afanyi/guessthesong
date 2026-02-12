@@ -21,7 +21,9 @@
         "docker:db:migrate": "docker compose -f docker-compose.yml run --rm backend yarn workspace game-backend db:migrate"
     },
     "devDependencies": {
-        "concurrently": "^9.2.1"
+        "concurrently": "^9.2.1",
+        "prettier": "^3.8.1",
+        "vitest": "^4.0.18"
     },
     "dependencies": {
         "@radix-ui/react-select": "^2.2.6"

@@ -6,6 +6,21 @@ import path from "path";
 // https://vite.dev/config/
 export default defineConfig({
     plugins: [react(), tailwindcss()] as PluginOption[],
+    test: {
+        environment: "jsdom",
+        globals: true,
+        setupFiles: "./src/test/setup.ts",
+        server: {
+            deps: {
+                inline: [/^(?!.*node_modules).*$/],
+            },
+        },
+        environmentOptions: {
+            jsdom: {
+                url: "http://localhost:5173",
+            },
+        },
+    },
     resolve: {
         alias: {
             "@": path.resolve(__dirname, "./src"),

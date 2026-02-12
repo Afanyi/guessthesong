@@ -1,8 +1,7 @@
 image: node:20
 
 stages:
-    - build
-    - test
+    - check
 
 cache:
     key: ${CI_COMMIT_REF_SLUG}
@@ -15,36 +14,12 @@ before_script:
     # Install dependencies for all workspaces
     - yarn install
 
-build_backend:
-    stage: build
+check:
+    stage: check
     script:
-        - echo "Build DTO for backend"
-        - yarn workspace @guessthesong/dto build
-        - echo "Build backend"
-        - yarn workspace game-backend build
+        - ./check.sh
     artifacts:
         paths:
             - backend/dist/
-
-build_frontend:
-    stage: build
-    script:
-        - echo "Build DTO for frontend"
-        - yarn workspace @guessthesong/dto build
-        - echo "Build frontend"
-        - yarn workspace game build
-    artifacts:
-        paths:
             - frontend/dist/
-
-test_backend:
-    stage: test
-    script:
-        - echo "Test backend"
-        - yarn workspace game-backend test || echo "No backend tests yet"
-
-test_frontend:
-    stage: test
-    script:
-        - echo "Test frontend"
-        - yarn workspace game test || echo "No frontend tests yet"
+            - dto/dist/
