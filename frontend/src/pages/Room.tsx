@@ -59,7 +59,7 @@ export function Room() {
     useEffect(() => {
         if (!roomId || !wsToken) return;
 
-        const baseUrl = import.meta.env.VITE_BACKEND_ORIGIN.replace(/^http/, "ws");
+        const baseUrl = `${window.location.protocol === "https:" ? "wss:" : "ws:"}//${window.location.host}`;
         openWebsocket(`${baseUrl}/api/rooms/${roomId}/ws?token=${wsToken}`, (msg) => {
             console.log("Server sent WS message ", msg);
             if (msg.type === "startTimerAndMusic") {
