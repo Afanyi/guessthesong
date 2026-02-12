@@ -222,6 +222,54 @@ describe("RoomService", () => {
         });
     });
 
+    describe("parseWsToken", () => {
+        it("should throw error when token is not a string", async () => {
+            const mockWs = { readyState: 1, on: vi.fn() };
+
+            await expect(
+                roomService.acceptConnection(mockWs as any, "room-1", { invalid: "object" })
+            ).rejects.toThrow("missing token");
+        });
+
+        it("should throw error when token signature is invalid", async () => {
+            const mockWs = { readyState: 1, on: vi.fn() };
+
+            // Create an invalid JWT with wrong secret
+            const jws = require("jws");
+            const token = jws.sign({
+                header: { alg: "HS256" },
+                payload: JSON.stringify({
+                    roomId: "room-1",
+                    userId: "user-1",
+                }),
+                secret: "wrong-secret",
+            });
+
+            await expect(
+                roomService.acceptConnection(mockWs as any, "room-1", token)
+            ).rejects.toThrow("invalid token signature");
+        });
+
+        it("should throw error when token payload is missing roomId or userId", async () => {
+            const mockWs = { readyState: 1, on: vi.fn() };
+
+            // Create a JWT with missing fields
+            const jws = require("jws");
+            const token = jws.sign({
+                header: { alg: "HS256" },
+                payload: JSON.stringify({
+                    roomId: "room-1",
+                    // userId is missing
+                }),
+                secret: process.env.JWT_SECRET || "secret",
+            });
+
+            await expect(
+                roomService.acceptConnection(mockWs as any, "room-1", token)
+            ).rejects.toThrow("token missing roomId/userId");
+        });
+    });
+
     describe("joinRoom", () => {
         it("should throw error when room not found", async () => {
             const selectChain = {
@@ -344,6 +392,14 @@ describe("RoomService", () => {
             ).rejects.toThrow("missing token");
         });
 
+        it("should throw error when token is empty string", async () => {
+            const mockWs = { readyState: 1, on: vi.fn() };
+
+            await expect(roomService.acceptConnection(mockWs as any, "room-1", "")).rejects.toThrow(
+                "missing token"
+            );
+        });
+
         it("should throw error when token roomId does not match", async () => {
             const mockWs = { readyState: 1, on: vi.fn() };
 
@@ -381,6 +437,355 @@ describe("RoomService", () => {
             await expect(
                 roomService.acceptConnection(mockWs as any, "room-1", token)
             ).rejects.toThrow("user not found");
+        });
+
+        it("should handle valid connection and attach message handler", async () => {
+            const mockWs = {
+                readyState: 1,
+                on: vi.fn(),
+                onmessage: null as any,
+                send: vi.fn((data, callback) => callback()),
+            };
+
+            const user = { id: "user-1", username: "TestUser" };
+            mockDb.query.user.findFirst.mockResolvedValue(user);
+
+            const mockFlow = {
+                setPlayerWebsocket: vi.fn().mockResolvedValue(undefined),
+                detachPlayerWebsocket: vi.fn(),
+                processChatMessage: vi.fn(),
+                processReactionClicked: vi.fn(),
+                processStartClicked: vi.fn(),
+                processStopClicked: vi.fn(),
+                processSkipClicked: vi.fn(),
+            };
+            mockRoomFlowManager.getRoomFlow.mockReturnValue(mockFlow);
+
+            // Create a valid JWT
+            const jws = require("jws");
+            const token = jws.sign({
+                header: { alg: "HS256" },
+                payload: JSON.stringify({
+                    roomId: "room-1",
+                    userId: "user-1",
+                }),
+                secret: process.env.JWT_SECRET || "secret",
+            });
+
+            await roomService.acceptConnection(mockWs as any, "room-1", token);
+
+            expect(mockFlow.setPlayerWebsocket).toHaveBeenCalledWith(
+                "user-1",
+                expect.any(Function)
+            );
+            expect(mockWs.on).toHaveBeenCalledWith("close", expect.any(Function));
+        });
+
+        it("should handle chat message from client", async () => {
+            const mockWs = {
+                readyState: 1,
+                on: vi.fn(),
+                onmessage: null as any,
+                send: vi.fn((data, callback) => callback()),
+            };
+
+            const user = { id: "user-1", username: "TestUser" };
+            mockDb.query.user.findFirst.mockResolvedValue(user);
+
+            const mockFlow = {
+                setPlayerWebsocket: vi.fn().mockResolvedValue(undefined),
+                detachPlayerWebsocket: vi.fn(),
+                processChatMessage: vi.fn(),
+            };
+            mockRoomFlowManager.getRoomFlow.mockReturnValue(mockFlow);
+
+            // Create a valid JWT
+            const jws = require("jws");
+            const token = jws.sign({
+                header: { alg: "HS256" },
+                payload: JSON.stringify({
+                    roomId: "room-1",
+                    userId: "user-1",
+                }),
+                secret: process.env.JWT_SECRET || "secret",
+            });
+
+            await roomService.acceptConnection(mockWs as any, "room-1", token);
+
+            // Trigger onmessage handler
+            mockWs.onmessage({ data: JSON.stringify({ type: "chat", text: "Hello" }) });
+
+            expect(mockFlow.processChatMessage).toHaveBeenCalledWith("user-1", "TestUser", "Hello");
+        });
+
+        it("should handle reaction message from client", async () => {
+            const mockWs = {
+                readyState: 1,
+                on: vi.fn(),
+                onmessage: null as any,
+                send: vi.fn((data, callback) => callback()),
+            };
+
+            const user = { id: "user-1", username: "TestUser" };
+            mockDb.query.user.findFirst.mockResolvedValue(user);
+
+            const mockFlow = {
+                setPlayerWebsocket: vi.fn().mockResolvedValue(undefined),
+                detachPlayerWebsocket: vi.fn(),
+                processReactionClicked: vi.fn(),
+            };
+            mockRoomFlowManager.getRoomFlow.mockReturnValue(mockFlow);
+
+            // Create a valid JWT
+            const jws = require("jws");
+            const token = jws.sign({
+                header: { alg: "HS256" },
+                payload: JSON.stringify({
+                    roomId: "room-1",
+                    userId: "user-1",
+                }),
+                secret: process.env.JWT_SECRET || "secret",
+            });
+
+            await roomService.acceptConnection(mockWs as any, "room-1", token);
+
+            // Trigger onmessage handler
+            mockWs.onmessage({ data: JSON.stringify({ type: "reaction", emoji: "👍" }) });
+
+            expect(mockFlow.processReactionClicked).toHaveBeenCalledWith("user-1", "👍");
+        });
+
+        it("should handle start message from client", async () => {
+            const mockWs = {
+                readyState: 1,
+                on: vi.fn(),
+                onmessage: null as any,
+                send: vi.fn((data, callback) => callback()),
+            };
+
+            const user = { id: "user-1", username: "TestUser" };
+            mockDb.query.user.findFirst.mockResolvedValue(user);
+
+            const mockFlow = {
+                setPlayerWebsocket: vi.fn().mockResolvedValue(undefined),
+                detachPlayerWebsocket: vi.fn(),
+                processStartClicked: vi.fn(),
+            };
+            mockRoomFlowManager.getRoomFlow.mockReturnValue(mockFlow);
+
+            // Create a valid JWT
+            const jws = require("jws");
+            const token = jws.sign({
+                header: { alg: "HS256" },
+                payload: JSON.stringify({
+                    roomId: "room-1",
+                    userId: "user-1",
+                }),
+                secret: process.env.JWT_SECRET || "secret",
+            });
+
+            await roomService.acceptConnection(mockWs as any, "room-1", token);
+
+            // Trigger onmessage handler
+            mockWs.onmessage({ data: JSON.stringify({ type: "start" }) });
+
+            expect(mockFlow.processStartClicked).toHaveBeenCalled();
+        });
+
+        it("should handle stop message from client", async () => {
+            const mockWs = {
+                readyState: 1,
+                on: vi.fn(),
+                onmessage: null as any,
+                send: vi.fn((data, callback) => callback()),
+            };
+
+            const user = { id: "user-1", username: "TestUser" };
+            mockDb.query.user.findFirst.mockResolvedValue(user);
+
+            const mockFlow = {
+                setPlayerWebsocket: vi.fn().mockResolvedValue(undefined),
+                detachPlayerWebsocket: vi.fn(),
+                processStopClicked: vi.fn(),
+            };
+            mockRoomFlowManager.getRoomFlow.mockReturnValue(mockFlow);
+
+            // Create a valid JWT
+            const jws = require("jws");
+            const token = jws.sign({
+                header: { alg: "HS256" },
+                payload: JSON.stringify({
+                    roomId: "room-1",
+                    userId: "user-1",
+                }),
+                secret: process.env.JWT_SECRET || "secret",
+            });
+
+            await roomService.acceptConnection(mockWs as any, "room-1", token);
+
+            // Trigger onmessage handler
+            mockWs.onmessage({ data: JSON.stringify({ type: "stop" }) });
+
+            expect(mockFlow.processStopClicked).toHaveBeenCalled();
+        });
+
+        it("should ignore invalid JSON messages", async () => {
+            const mockWs = {
+                readyState: 1,
+                on: vi.fn(),
+                onmessage: null as any,
+                send: vi.fn((data, callback) => callback()),
+            };
+
+            const user = { id: "user-1", username: "TestUser" };
+            mockDb.query.user.findFirst.mockResolvedValue(user);
+
+            const mockFlow = {
+                setPlayerWebsocket: vi.fn().mockResolvedValue(undefined),
+                detachPlayerWebsocket: vi.fn(),
+                processChatMessage: vi.fn(),
+            };
+            mockRoomFlowManager.getRoomFlow.mockReturnValue(mockFlow);
+
+            // Create a valid JWT
+            const jws = require("jws");
+            const token = jws.sign({
+                header: { alg: "HS256" },
+                payload: JSON.stringify({
+                    roomId: "room-1",
+                    userId: "user-1",
+                }),
+                secret: process.env.JWT_SECRET || "secret",
+            });
+
+            await roomService.acceptConnection(mockWs as any, "room-1", token);
+
+            // Trigger onmessage handler with invalid JSON
+            mockWs.onmessage({ data: "invalid json" });
+
+            expect(mockFlow.processChatMessage).not.toHaveBeenCalled();
+        });
+
+        it("should ignore non-string messages", async () => {
+            const mockWs = {
+                readyState: 1,
+                on: vi.fn(),
+                onmessage: null as any,
+                send: vi.fn((data, callback) => callback()),
+            };
+
+            const user = { id: "user-1", username: "TestUser" };
+            mockDb.query.user.findFirst.mockResolvedValue(user);
+
+            const mockFlow = {
+                setPlayerWebsocket: vi.fn().mockResolvedValue(undefined),
+                detachPlayerWebsocket: vi.fn(),
+                processChatMessage: vi.fn(),
+            };
+            mockRoomFlowManager.getRoomFlow.mockReturnValue(mockFlow);
+
+            // Create a valid JWT
+            const jws = require("jws");
+            const token = jws.sign({
+                header: { alg: "HS256" },
+                payload: JSON.stringify({
+                    roomId: "room-1",
+                    userId: "user-1",
+                }),
+                secret: process.env.JWT_SECRET || "secret",
+            });
+
+            await roomService.acceptConnection(mockWs as any, "room-1", token);
+
+            // Trigger onmessage handler with non-string data
+            mockWs.onmessage({ data: {} });
+
+            expect(mockFlow.processChatMessage).not.toHaveBeenCalled();
+        });
+
+        it("should handle websocket close event", async () => {
+            const mockWs = {
+                readyState: 1,
+                on: vi.fn(),
+                onmessage: null as any,
+                send: vi.fn((data, callback) => callback()),
+            };
+
+            let closeHandler: any = null;
+            mockWs.on.mockImplementation((event, handler) => {
+                if (event === "close") {
+                    closeHandler = handler;
+                }
+            });
+
+            const user = { id: "user-1", username: "TestUser" };
+            mockDb.query.user.findFirst.mockResolvedValue(user);
+
+            const mockFlow = {
+                setPlayerWebsocket: vi.fn().mockResolvedValue(undefined),
+                detachPlayerWebsocket: vi.fn(),
+            };
+            mockRoomFlowManager.getRoomFlow.mockReturnValue(mockFlow);
+
+            // Create a valid JWT
+            const jws = require("jws");
+            const token = jws.sign({
+                header: { alg: "HS256" },
+                payload: JSON.stringify({
+                    roomId: "room-1",
+                    userId: "user-1",
+                }),
+                secret: process.env.JWT_SECRET || "secret",
+            });
+
+            await roomService.acceptConnection(mockWs as any, "room-1", token);
+
+            // Trigger close handler
+            closeHandler();
+
+            expect(mockFlow.detachPlayerWebsocket).toHaveBeenCalledWith("TestUser");
+        });
+
+        it("should handle websocket when readyState is not OPEN", async () => {
+            const mockWs = {
+                readyState: 3, // CLOSED
+                on: vi.fn(),
+                onmessage: null as any,
+                send: vi.fn(),
+            };
+
+            const user = { id: "user-1", username: "TestUser" };
+            mockDb.query.user.findFirst.mockResolvedValue(user);
+
+            let broadcastCallback: any = null;
+            const mockFlow = {
+                setPlayerWebsocket: vi.fn().mockImplementation((userId, callback) => {
+                    broadcastCallback = callback;
+                    return Promise.resolve();
+                }),
+                detachPlayerWebsocket: vi.fn(),
+            };
+            mockRoomFlowManager.getRoomFlow.mockReturnValue(mockFlow);
+
+            // Create a valid JWT
+            const jws = require("jws");
+            const token = jws.sign({
+                header: { alg: "HS256" },
+                payload: JSON.stringify({
+                    roomId: "room-1",
+                    userId: "user-1",
+                }),
+                secret: process.env.JWT_SECRET || "secret",
+            });
+
+            await roomService.acceptConnection(mockWs as any, "room-1", token);
+
+            // Try to broadcast a message when websocket is closed
+            if (broadcastCallback) {
+                await broadcastCallback({ type: "test" });
+                // Should not call send when websocket is not open
+                expect(mockWs.send).not.toHaveBeenCalled();
+            }
         });
     });
 });

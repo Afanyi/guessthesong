@@ -140,6 +140,36 @@ describe("WsPool", () => {
             consoleErrorSpy.mockRestore();
         });
 
+        it("should handle binary data that cannot be converted to string", () => {
+            const callback = vi.fn();
+            const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+
+            const client = wsPool.spawn(dummySchema, dummySchema, callback);
+
+            const mockWs: any = {
+                on: vi.fn((event: string, handler: any) => {
+                    if (event === "message") {
+                        mockWs.messageHandler = handler;
+                    }
+                }),
+            };
+
+            wsPool.incoming(client.id, mockWs);
+
+            // Simulate binary data with toString that throws
+            const malformedData = {
+                toString: () => {
+                    throw new Error("Cannot convert to string");
+                },
+            };
+            mockWs.messageHandler({ data: malformedData });
+
+            expect(consoleErrorSpy).toHaveBeenCalled();
+            expect(callback).not.toHaveBeenCalled();
+
+            consoleErrorSpy.mockRestore();
+        });
+
         it("should validate parsed message against schema", () => {
             const callback = vi.fn();
             const inSchema: any = {

@@ -95,11 +95,14 @@ describe("YoutubePlaylistDownloader", () => {
             mockDb.insert.mockReturnValue(mockChain);
 
             let capturedCallback: any = null;
+            let capturedSend: any = null;
             mockWsPool.spawn.mockImplementation((outSchema: any, inSchema: any, callback: any) => {
                 capturedCallback = callback;
                 return {
                     url: "ws://localhost/api/ws/123",
-                    send: vi.fn(),
+                    send: vi.fn((msg) => {
+                        capturedSend = msg;
+                    }),
                 };
             });
 
@@ -109,6 +112,104 @@ describe("YoutubePlaylistDownloader", () => {
             expect(result).toBeDefined();
             expect(result.metadata).toEqual(metadata);
             expect(result.wsUrl).toContain("/api/ws/");
+        });
+
+        it("should write playlist to database on client submit", async () => {
+            const url = "https://www.youtube.com/playlist?list=PLAYLIST_ID";
+            const metadata = {
+                name: "Test Playlist",
+                songs: [
+                    { id: "song1", name: "Song 1", lengthSeconds: 180, channel: "Channel" },
+                    { id: "song2", name: "Song 2", lengthSeconds: 200, channel: "Channel" },
+                ],
+            };
+
+            mockYtdlp.fetchMetadata.mockResolvedValue(metadata);
+            mockYtdlp.download.mockResolvedValue(undefined);
+
+            const mockChain = {
+                values: vi.fn().mockReturnThis(),
+                returning: vi.fn().mockResolvedValue([{ id: "playlist1" }]),
+            };
+
+            mockDb.insert.mockReturnValue(mockChain);
+
+            let capturedCallback: any = null;
+            let capturedSend: any = null;
+            mockWsPool.spawn.mockImplementation((outSchema: any, inSchema: any, callback: any) => {
+                capturedCallback = callback;
+                return {
+                    url: "ws://localhost/api/ws/123",
+                    send: (msg: any) => {
+                        capturedSend = msg;
+                    },
+                };
+            });
+
+            await downloader.startDownloadPlaylistFromUrl(url);
+
+            // Simulate client submission after download completes
+            if (capturedCallback) {
+                // Wait a bit for background download to complete
+                await new Promise((resolve) => setTimeout(resolve, 50));
+
+                capturedCallback({
+                    type: "submit",
+                    songs: [
+                        { id: "song1", newTitle: "Updated Song 1" },
+                        { id: "song2", newTitle: "Updated Song 2" },
+                    ],
+                });
+
+                // Wait for async database write to complete
+                await new Promise((resolve) => setTimeout(resolve, 50));
+
+                expect(mockDb.insert).toHaveBeenCalled();
+            }
+        });
+
+        it("should ignore submit message before download is finished", async () => {
+            const url = "https://www.youtube.com/playlist?list=PLAYLIST_ID";
+            const metadata = {
+                name: "Test Playlist",
+                songs: [{ id: "song1", name: "Song 1", lengthSeconds: 180, channel: "Channel" }],
+            };
+
+            mockYtdlp.fetchMetadata.mockResolvedValue(metadata);
+            // Delay the download to simulate incomplete download
+            mockYtdlp.download.mockImplementation(
+                () => new Promise((resolve) => setTimeout(resolve, 200))
+            );
+
+            const mockChain = {
+                values: vi.fn().mockReturnThis(),
+                returning: vi.fn().mockResolvedValue([{ id: "playlist1" }]),
+            };
+
+            mockDb.insert.mockReturnValue(mockChain);
+
+            let capturedCallback: any = null;
+            mockWsPool.spawn.mockImplementation((outSchema: any, inSchema: any, callback: any) => {
+                capturedCallback = callback;
+                return {
+                    url: "ws://localhost/api/ws/123",
+                    send: vi.fn(),
+                };
+            });
+
+            await downloader.startDownloadPlaylistFromUrl(url);
+
+            // Immediately submit before download is finished
+            if (capturedCallback) {
+                capturedCallback({
+                    type: "submit",
+                    songs: [{ id: "song1", newTitle: "Updated Song 1" }],
+                });
+
+                // Wait a bit and verify database was not called yet
+                await new Promise((resolve) => setTimeout(resolve, 50));
+                expect(mockDb.insert).not.toHaveBeenCalled();
+            }
         });
     });
 });

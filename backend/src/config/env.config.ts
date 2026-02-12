@@ -11,13 +11,19 @@ const envSchema = z.object({
     CORS_ORIGIN: z.string().min(1),
 });
 
-const result = envSchema.safeParse(process.env);
-if (!result.success) {
-    console.error("❌ Invalid environment variables:");
-    const fieldErrors = z.treeifyError(result.error).properties ?? {};
-    Object.entries(fieldErrors).forEach(([field, { errors }]) => {
-        console.error(`- ${field}: ${errors.join(", ")}`);
-    });
-    process.exit(1);
+export type EnvConfig = z.infer<typeof envSchema>;
+
+export function validateEnv(envVars: Record<string, string | undefined>): EnvConfig {
+    const result = envSchema.safeParse(envVars);
+    if (!result.success) {
+        console.error("❌ Invalid environment variables:");
+        const fieldErrors = z.treeifyError(result.error).properties ?? {};
+        Object.entries(fieldErrors).forEach(([field, { errors }]) => {
+            console.error(`- ${field}: ${errors.join(", ")}`);
+        });
+        process.exit(1);
+    }
+    return result.data;
 }
-export const ENV = result.data;
+
+export const ENV = validateEnv(process.env);

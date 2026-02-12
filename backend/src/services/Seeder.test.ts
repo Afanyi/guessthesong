@@ -205,5 +205,25 @@ describe("Seeder", () => {
 
             consoleLogSpy.mockRestore();
         });
+
+        it("should seed songs when none exist", async () => {
+            mockDb.query.song.findFirst.mockResolvedValue(null);
+            const consoleLogSpy = vi.spyOn(console, "log").mockImplementation(() => {});
+
+            const mockChain = {
+                values: vi.fn().mockReturnThis(),
+                returning: vi.fn().mockResolvedValue([{ id: "playlist-1" }]),
+            };
+            mockDb.insert.mockReturnValue(mockChain);
+
+            await seeder.seedSongs();
+
+            expect(consoleLogSpy).toHaveBeenCalledWith("🌱 Seeding songs...");
+            expect(mockDb.insert).toHaveBeenCalled();
+            // Songs seeded is called with playlist count
+            expect(consoleLogSpy).toHaveBeenCalledWith(expect.stringMatching(/✅ Songs seeded/));
+
+            consoleLogSpy.mockRestore();
+        });
     });
 });
