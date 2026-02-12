@@ -49,6 +49,28 @@ export function Visualizer({ howl }: { howl: Howl | null }) {
         };
     }, [howl]);
 
+    const drawIdleVisualizer = (ctx: CanvasRenderingContext2D, canvas: HTMLCanvasElement) => {
+        ctx.fillStyle = "rgba(11, 18, 32, 0.1)";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        const time = Date.now() / 1000;
+        const centerY = canvas.height / 2;
+        const barCount = 32;
+        const barWidth = canvas.width / barCount;
+
+        for (let i = 0; i < barCount; i++) {
+            const phase = (i / barCount) * Math.PI * 2;
+            const wave = Math.sin(time * 2 + phase) * 0.5 + 0.5;
+            const barHeight = wave * canvas.height * 0.4;
+
+            const hue = (i / barCount) * 360;
+            ctx.fillStyle = `hsl(${hue}, 100%, 50%)`;
+
+            const x = i * barWidth;
+            ctx.fillRect(x, centerY - barHeight / 2, barWidth - 1, barHeight);
+        }
+    };
+
     useEffect(() => {
         const canvas = canvasRef.current;
         if (!canvas) return;
@@ -104,28 +126,6 @@ export function Visualizer({ howl }: { howl: Howl | null }) {
             }
         };
     }, []);
-
-    const drawIdleVisualizer = (ctx: CanvasRenderingContext2D, canvas: HTMLCanvasElement) => {
-        ctx.fillStyle = "rgba(11, 18, 32, 0.1)";
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-        const time = Date.now() / 1000;
-        const centerY = canvas.height / 2;
-        const barCount = 32;
-        const barWidth = canvas.width / barCount;
-
-        for (let i = 0; i < barCount; i++) {
-            const phase = (i / barCount) * Math.PI * 2;
-            const wave = Math.sin(time * 2 + phase) * 0.5 + 0.5;
-            const barHeight = wave * canvas.height * 0.4;
-
-            const hue = (i / barCount) * 360;
-            ctx.fillStyle = `hsl(${hue}, 100%, 50%)`;
-
-            const x = i * barWidth;
-            ctx.fillRect(x, centerY - barHeight / 2, barWidth - 1, barHeight);
-        }
-    };
 
     return (
         <canvas
