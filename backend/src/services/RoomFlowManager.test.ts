@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { RoomFlowManager, RoomFlow } from "./RoomFlowManager";
 import type { Database } from "../database";
+import type { TimerFunctions } from "./RoomFlowManager";
 
 describe("RoomFlow", () => {
     let mockDb: any;
@@ -8,7 +9,11 @@ describe("RoomFlow", () => {
 
     beforeEach(() => {
         mockDb = {
-            update: vi.fn(),
+            update: vi.fn().mockReturnValue({
+                set: vi.fn().mockReturnValue({
+                    where: vi.fn().mockResolvedValue(undefined),
+                }),
+            }),
         };
 
         const room = {
@@ -103,16 +108,139 @@ describe("RoomFlow", () => {
             });
         });
 
-        it("should not process chat from non-existent player during gameplay", async () => {
-            // Simulate starting game
-            roomFlow.ensurePlayerInLobby("user-1", "Player 1", "avataaars", "seed-1");
-            roomFlow.ensurePlayerInLobby("user-2", "Player 2", "avataaars", "seed-2");
+        it("should mark player done and award points when correct answer is submitted", () => {
+            // Manually set up gameplay state - need to replace lobby entirely
+            (roomFlow as any).state = {
+                gameplay: {
+                    players: [
+                        {
+                            id: "user-1",
+                            name: "Player 1",
+                            send: undefined,
+                            done: false,
+                            points: 0,
+                            avatarStyle: "avataaars",
+                            avatarSeed: "seed-1",
+                            currentReaction: undefined,
+                        },
+                        {
+                            id: "user-2",
+                            name: "Player 2",
+                            send: undefined,
+                            done: false,
+                            points: 0,
+                            avatarStyle: "avataaars",
+                            avatarSeed: "seed-2",
+                            currentReaction: undefined,
+                        },
+                    ],
+                    chat: [],
+                    songSelection: [{ title: "Song 1", url: "http://localhost/songs/1.mp3" }],
+                    currentRound: {
+                        index: 0,
+                        currentTitleHint: "",
+                        guessPhaseAbortController: new AbortController(),
+                        hintTimeouts: [],
+                    },
+                    leaderboardOpen: false,
+                    gameAborted: false,
+                },
+            };
 
-            // Note: Full gameplay tests would require mocking sleep and timers
-            // This is a basic structure test
-            roomFlow.processChatMessage("user-1", "Player 1", "Test");
+            // Player 1 submits correct answer
+            roomFlow.processChatMessage("user-1", "Player 1", "Song 1");
 
-            expect(roomFlow).toBeDefined();
+            const gameplay = (roomFlow as any).state.gameplay;
+            expect(gameplay.players[0].done).toBe(true);
+            expect(gameplay.players[0].points).toBe(2); // 2 players not done (both initially)
+        });
+
+        it("should not mark player done or award points for incorrect answer", () => {
+            (roomFlow as any).state = {
+                gameplay: {
+                    players: [
+                        {
+                            id: "user-1",
+                            name: "Player 1",
+                            send: undefined,
+                            done: false,
+                            points: 0,
+                            avatarStyle: "avataaars",
+                            avatarSeed: "seed-1",
+                            currentReaction: undefined,
+                        },
+                    ],
+                    chat: [],
+                    songSelection: [{ title: "Song 1", url: "http://localhost/songs/1.mp3" }],
+                    currentRound: {
+                        index: 0,
+                        currentTitleHint: "",
+                        guessPhaseAbortController: new AbortController(),
+                        hintTimeouts: [],
+                    },
+                    leaderboardOpen: false,
+                    gameAborted: false,
+                },
+            };
+
+            // Player 1 submits incorrect answer
+            roomFlow.processChatMessage("user-1", "Player 1", "Wrong Answer");
+
+            const gameplay = (roomFlow as any).state.gameplay;
+            expect(gameplay.players[0].done).toBe(false);
+            expect(gameplay.players[0].points).toBe(0);
+            // Incorrect answer should be added to chat
+            expect(gameplay.chat).toContainEqual({ author: "Player 1", text: "Wrong Answer" });
+        });
+
+        it("should abort round when all players answer correctly", () => {
+            const mockAbortController = new AbortController();
+            const abortSpy = vi.spyOn(mockAbortController, "abort");
+
+            (roomFlow as any).state = {
+                gameplay: {
+                    players: [
+                        {
+                            id: "user-1",
+                            name: "Player 1",
+                            send: undefined,
+                            done: false,
+                            points: 0,
+                            avatarStyle: "avataaars",
+                            avatarSeed: "seed-1",
+                            currentReaction: undefined,
+                        },
+                        {
+                            id: "user-2",
+                            name: "Player 2",
+                            send: undefined,
+                            done: false,
+                            points: 0,
+                            avatarStyle: "avataaars",
+                            avatarSeed: "seed-2",
+                            currentReaction: undefined,
+                        },
+                    ],
+                    chat: [],
+                    songSelection: [{ title: "Song 1", url: "http://localhost/songs/1.mp3" }],
+                    currentRound: {
+                        index: 0,
+                        currentTitleHint: "",
+                        guessPhaseAbortController: mockAbortController,
+                        hintTimeouts: [],
+                    },
+                    leaderboardOpen: false,
+                    gameAborted: false,
+                },
+            };
+
+            // First player answers
+            roomFlow.processChatMessage("user-1", "Player 1", "Song 1");
+            expect(abortSpy).not.toHaveBeenCalled();
+
+            // Second player answers - should abort
+            roomFlow.processChatMessage("user-2", "Player 2", "Song 1");
+            expect(abortSpy).toHaveBeenCalled();
         });
     });
 
@@ -126,13 +254,204 @@ describe("RoomFlow", () => {
     });
 
     describe("processStartClicked", () => {
-        it("should transition from lobby to gameplay when called", async () => {
+        it("should transition from lobby to gameplay and back to lobby after game completes", async () => {
+            const mockSend = vi.fn().mockResolvedValue(undefined);
+            const mockTimers = {
+                setTimeout: vi.fn((callback: () => void) => {
+                    callback();
+                    return 0;
+                }),
+                clearTimeout: vi.fn(),
+                sleep: vi.fn().mockResolvedValue(undefined),
+            };
+
+            const localMockDb = {
+                update: vi.fn().mockReturnValue({
+                    set: vi.fn().mockReturnValue({
+                        where: vi.fn().mockResolvedValue(undefined),
+                    }),
+                }),
+            };
+
+            roomFlow = new RoomFlow({
+                db: localMockDb as unknown as Database,
+                room: {
+                    id: "room-1",
+                    name: "Test Room",
+                    numberOfRounds: 1,
+                    roundDurationSeconds: 1,
+                    roomStatus: "open" as const,
+                    hostUserId: "host-1",
+                    pin: null,
+                    playlistId: "playlist-1",
+                    playlist: { name: "Test Playlist" },
+                },
+                songs: [{ title: "Song 1", url: "http://localhost/songs/1.mp3" }],
+                timers: mockTimers as unknown as TimerFunctions,
+            });
+
             roomFlow.ensurePlayerInLobby("user-1", "Player 1", "avataaars", "seed-1");
             roomFlow.ensurePlayerInLobby("user-2", "Player 2", "avataaars", "seed-2");
+            await roomFlow.setPlayerWebsocket("user-1", mockSend);
+            await roomFlow.setPlayerWebsocket("user-2", mockSend);
 
-            // Note: This would require mocking timers and database updates
-            // Just verify the method exists and handles basic case
-            expect(typeof roomFlow.processStartClicked).toBe("function");
+            await roomFlow.processStartClicked();
+
+            // After game completes, state should return to lobby
+            expect((roomFlow as any).state).toHaveProperty("lobby");
+        });
+
+        it("should play through all rounds and call database update for each player", async () => {
+            const mockSend = vi.fn().mockResolvedValue(undefined);
+            const mockTimers = {
+                setTimeout: vi.fn((callback: () => void) => {
+                    callback();
+                    return 0;
+                }),
+                clearTimeout: vi.fn(),
+                sleep: vi.fn().mockResolvedValue(undefined),
+            };
+
+            const localMockDb = {
+                update: vi.fn().mockReturnValue({
+                    set: vi.fn().mockReturnValue({
+                        where: vi.fn().mockResolvedValue(undefined),
+                    }),
+                }),
+            };
+
+            roomFlow = new RoomFlow({
+                db: localMockDb as unknown as Database,
+                room: {
+                    id: "room-1",
+                    name: "Test Room",
+                    numberOfRounds: 1,
+                    roundDurationSeconds: 1,
+                    roomStatus: "open" as const,
+                    hostUserId: "host-1",
+                    pin: null,
+                    playlistId: "playlist-1",
+                    playlist: { name: "Test Playlist" },
+                },
+                songs: [{ title: "Song 1", url: "http://localhost/songs/1.mp3" }],
+                timers: mockTimers as unknown as TimerFunctions,
+            });
+
+            roomFlow.ensurePlayerInLobby("user-1", "Player 1", "avataaars", "seed-1");
+            roomFlow.ensurePlayerInLobby("user-2", "Player 2", "avataaars", "seed-2");
+            await roomFlow.setPlayerWebsocket("user-1", mockSend);
+            await roomFlow.setPlayerWebsocket("user-2", mockSend);
+
+            await roomFlow.processStartClicked();
+
+            // Verify database was updated for each player
+            expect(localMockDb.update).toHaveBeenCalledTimes(2);
+        });
+
+        it("should complete game without errors with multiple rounds", async () => {
+            const mockSend = vi.fn().mockResolvedValue(undefined);
+            const mockTimers = {
+                setTimeout: vi.fn((callback: () => void) => {
+                    callback();
+                    return 0;
+                }),
+                clearTimeout: vi.fn(),
+                sleep: vi.fn().mockResolvedValue(undefined),
+            };
+
+            const localMockDb = {
+                update: vi.fn().mockReturnValue({
+                    set: vi.fn().mockReturnValue({
+                        where: vi.fn().mockResolvedValue(undefined),
+                    }),
+                }),
+            };
+
+            roomFlow = new RoomFlow({
+                db: localMockDb as unknown as Database,
+                room: {
+                    id: "room-1",
+                    name: "Test Room",
+                    numberOfRounds: 3,
+                    roundDurationSeconds: 1,
+                    roomStatus: "open" as const,
+                    hostUserId: "host-1",
+                    pin: null,
+                    playlistId: "playlist-1",
+                    playlist: { name: "Test Playlist" },
+                },
+                songs: [
+                    { title: "Song 1", url: "http://localhost/songs/1.mp3" },
+                    { title: "Song 2", url: "http://localhost/songs/2.mp3" },
+                    { title: "Song 3", url: "http://localhost/songs/3.mp3" },
+                ],
+                timers: mockTimers as unknown as TimerFunctions,
+            });
+
+            roomFlow.ensurePlayerInLobby("user-1", "Player 1", "avataaars", "seed-1");
+            await roomFlow.setPlayerWebsocket("user-1", mockSend);
+
+            await roomFlow.processStartClicked();
+
+            expect((roomFlow as any).state).toHaveProperty("lobby");
+        });
+
+        it("should abort game when processStopClicked is called", async () => {
+            const mockSend = vi.fn().mockResolvedValue(undefined);
+            let sleepWasCalled = false;
+
+            const mockTimers = {
+                setTimeout: vi.fn((callback: () => void) => {
+                    callback();
+                    return 0;
+                }),
+                clearTimeout: vi.fn(),
+                sleep: vi.fn().mockImplementation(async () => {
+                    sleepWasCalled = true;
+                    await new Promise((resolve) => setTimeout(resolve, 10));
+                }),
+            };
+
+            const localMockDb = {
+                update: vi.fn().mockReturnValue({
+                    set: vi.fn().mockReturnValue({
+                        where: vi.fn().mockResolvedValue(undefined),
+                    }),
+                }),
+            };
+
+            roomFlow = new RoomFlow({
+                db: localMockDb as unknown as Database,
+                room: {
+                    id: "room-1",
+                    name: "Test Room",
+                    numberOfRounds: 3,
+                    roundDurationSeconds: 10,
+                    roomStatus: "open" as const,
+                    hostUserId: "host-1",
+                    pin: null,
+                    playlistId: "playlist-1",
+                    playlist: { name: "Test Playlist" },
+                },
+                songs: [
+                    { title: "Song 1", url: "http://localhost/songs/1.mp3" },
+                    { title: "Song 2", url: "http://localhost/songs/2.mp3" },
+                    { title: "Song 3", url: "http://localhost/songs/3.mp3" },
+                ],
+                timers: mockTimers as unknown as TimerFunctions,
+            });
+
+            roomFlow.ensurePlayerInLobby("user-1", "Player 1", "avataaars", "seed-1");
+            await roomFlow.setPlayerWebsocket("user-1", mockSend);
+
+            const gamePromise = roomFlow.processStartClicked();
+            await new Promise((resolve) => setTimeout(resolve, 5));
+            roomFlow.processStopClicked();
+
+            await gamePromise;
+
+            // Game should have been aborted
+            expect((roomFlow as any).state.lobby).toBeDefined();
         });
     });
 

@@ -5,6 +5,14 @@ import { Database } from "src/database";
 import { user } from "src/database/schema/user.schema";
 import { ENV } from "src/config/env.config";
 
+type TimerFunctions = {
+    setTimeout: typeof setTimeout;
+    clearTimeout: typeof clearTimeout;
+    sleep: (seconds: number, signal?: AbortSignal) => Promise<void>;
+};
+
+export type { TimerFunctions };
+
 export class RoomFlow {
     private room: Room;
     private songs: { title: string; url: string }[];
@@ -28,7 +36,7 @@ export class RoomFlow {
                       id: string;
                       name: string;
                       send: undefined | ((_: ServerToClientMessage) => Promise<void>);
-                      currentReaction?: { emoji: string; timeout: NodeJS.Timeout };
+                      currentReaction?: { emoji: string; timeout: NodeJS.Timeout | number };
                       done: boolean;
                       avatarStyle: string;
                       avatarSeed: string;
@@ -40,7 +48,7 @@ export class RoomFlow {
                       index: number;
                       currentTitleHint: string;
                       guessPhaseAbortController?: AbortController;
-                      hintTimeouts: NodeJS.Timeout[];
+                      hintTimeouts: (NodeJS.Timeout | number)[];
                   };
                   leaderboardOpen: boolean;
                   gameAborted: boolean;
@@ -48,12 +56,29 @@ export class RoomFlow {
           };
 
     private db: Database;
+    private timers: TimerFunctions;
 
-    constructor(options: { db: Database; room: Room; songs: { title: string; url: string }[] }) {
+    constructor(options: {
+        db: Database;
+        room: Room;
+        songs: { title: string; url: string }[];
+        timers?: TimerFunctions;
+    }) {
         this.db = options.db;
         this.room = options.room;
         this.songs = options.songs;
         this.state = { lobby: { players: [], chat: [] } };
+        this.timers = options.timers || {
+            setTimeout,
+            clearTimeout,
+            sleep: (seconds, signal) =>
+                new Promise<void>((resolve) => {
+                    this.timers.setTimeout(resolve, seconds * 1000);
+                    signal?.addEventListener("abort", () => {
+                        resolve();
+                    });
+                }),
+        };
     }
 
     private toClientRoomOptions(room: Room): RoomSpec {
@@ -61,10 +86,7 @@ export class RoomFlow {
     }
 
     private async sleep(seconds: number, signal?: AbortSignal) {
-        await new Promise((resolve) => {
-            setTimeout(resolve, seconds * 1000);
-            signal?.addEventListener("abort", resolve);
-        });
+        await this.timers.sleep(seconds, signal);
     }
 
     private broadcastState() {
@@ -251,11 +273,13 @@ export class RoomFlow {
         const player = this.state.gameplay.players.find((x) => x.id === playerId);
         if (!player) return;
 
-        if (player.currentReaction) clearTimeout(player.currentReaction.timeout);
+        if (player.currentReaction) {
+            this.timers.clearTimeout(player.currentReaction.timeout as NodeJS.Timeout);
+        }
 
         player.currentReaction = {
             emoji,
-            timeout: setTimeout(() => {
+            timeout: this.timers.setTimeout(() => {
                 player.currentReaction = undefined;
                 this.broadcastState();
             }, 3000),
@@ -310,7 +334,9 @@ export class RoomFlow {
         const gameplay = this.state.gameplay;
         for (let roundI = 0; roundI < this.room.numberOfRounds && !gameplay.gameAborted; roundI++) {
             gameplay.players.forEach((p) => (p.done = false));
-            gameplay.currentRound.hintTimeouts.forEach(clearTimeout);
+            gameplay.currentRound.hintTimeouts.forEach((timeout) => {
+                this.timers.clearTimeout(timeout as NodeJS.Timeout);
+            });
 
             console.log(`Starting round with title "${songSelection[roundI].title}"`);
             const hints = generateHints(songSelection[roundI].title, 5, 0.5);
@@ -324,7 +350,7 @@ export class RoomFlow {
             const hintIntervalMs = (this.room.roundDurationSeconds * 1000) / hints.length;
 
             for (let i = 1; i < hints.length; i++) {
-                const timeout = setTimeout(() => {
+                const timeout = this.timers.setTimeout(() => {
                     gameplay.currentRound.currentTitleHint = hints[i];
                     this.broadcastState();
                 }, i * hintIntervalMs);
@@ -417,7 +443,8 @@ export class RoomFlowManager {
 
     public startRoomFlow(
         db: Database,
-        room: Room & { playlist: { songs: Array<{ title: string; filename: string }> } }
+        room: Room & { playlist: { songs: Array<{ title: string; filename: string }> } },
+        timers?: TimerFunctions
     ) {
         this.roomFlows[room.id] = new RoomFlow({
             db,
@@ -426,6 +453,7 @@ export class RoomFlowManager {
                 title: song.title,
                 url: `${ENV.BACKEND_BASE_URL}/songs/${song.filename}`,
             })),
+            timers,
         });
         console.log("Started room flow for room:", room.id);
     }
