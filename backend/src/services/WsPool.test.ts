@@ -161,7 +161,7 @@ describe("WsPool", () => {
 
             // Verify handler was set
             expect(mockWs.messageHandler).toBeDefined();
-            
+
             // Call the handler with a valid message
             const messageData = JSON.stringify({ type: "test" });
             mockWs.messageHandler({ data: messageData });
@@ -222,5 +222,5 @@ describe("WsPool", () => {
             // WebSocket should be detached but session should persist for resend operations
             expect(mockWs.on).toHaveBeenCalled();
         });
-    });;
+    });
 });

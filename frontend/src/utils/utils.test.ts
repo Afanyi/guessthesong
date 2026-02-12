@@ -54,10 +54,7 @@ describe("utils - cn function", () => {
     });
 
     it("handles complex tailwind classes", () => {
-        const result = cn(
-            "flex items-center justify-between",
-            "p-4 rounded-lg bg-white shadow-lg"
-        );
+        const result = cn("flex items-center justify-between", "p-4 rounded-lg bg-white shadow-lg");
         expect(result).toContain("flex");
         expect(result).toContain("items-center");
         expect(result).toContain("p-4");

@@ -7,7 +7,7 @@ describe("GeminiService", () => {
     beforeEach(() => {
         // Mock the GoogleGenAI constructor by overriding the private client
         geminiService = new GeminiService("test-api-key");
-        
+
         // Replace the private client with a mock
         (geminiService as any).client = {
             models: {

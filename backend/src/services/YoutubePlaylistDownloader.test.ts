@@ -36,9 +36,7 @@ describe("YoutubePlaylistDownloader", () => {
             const url = "https://www.youtube.com/playlist?list=PLAYLIST_ID";
             const metadata = {
                 name: "Test Playlist",
-                songs: [
-                    { id: "song1", name: "Song 1", lengthSeconds: 180, channel: "Channel" },
-                ],
+                songs: [{ id: "song1", name: "Song 1", lengthSeconds: 180, channel: "Channel" }],
             };
 
             const wsSendFn = vi.fn();
@@ -60,9 +58,7 @@ describe("YoutubePlaylistDownloader", () => {
             const url = "https://www.youtube.com/playlist?list=PLAYLIST_ID";
             const metadata = {
                 name: "Test Playlist",
-                songs: [
-                    { id: "song1", name: "Song 1", lengthSeconds: 180, channel: "Channel" },
-                ],
+                songs: [{ id: "song1", name: "Song 1", lengthSeconds: 180, channel: "Channel" }],
             };
 
             mockYtdlp.fetchMetadata.mockResolvedValue(metadata);
@@ -85,9 +81,7 @@ describe("YoutubePlaylistDownloader", () => {
             const url = "https://www.youtube.com/playlist?list=PLAYLIST_ID";
             const metadata = {
                 name: "Test Playlist",
-                songs: [
-                    { id: "song1", name: "Song 1", lengthSeconds: 180, channel: "Channel" },
-                ],
+                songs: [{ id: "song1", name: "Song 1", lengthSeconds: 180, channel: "Channel" }],
             };
 
             mockYtdlp.fetchMetadata.mockResolvedValue(metadata);
@@ -101,15 +95,13 @@ describe("YoutubePlaylistDownloader", () => {
             mockDb.insert.mockReturnValue(mockChain);
 
             let capturedCallback: any = null;
-            mockWsPool.spawn.mockImplementation(
-                (outSchema: any, inSchema: any, callback: any) => {
-                    capturedCallback = callback;
-                    return {
-                        url: "ws://localhost/api/ws/123",
-                        send: vi.fn(),
-                    };
-                }
-            );
+            mockWsPool.spawn.mockImplementation((outSchema: any, inSchema: any, callback: any) => {
+                capturedCallback = callback;
+                return {
+                    url: "ws://localhost/api/ws/123",
+                    send: vi.fn(),
+                };
+            });
 
             const result = await downloader.startDownloadPlaylistFromUrl(url);
 

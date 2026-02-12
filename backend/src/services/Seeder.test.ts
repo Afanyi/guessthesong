@@ -103,9 +103,7 @@ describe("Seeder", () => {
 
     describe("seedUserAchievements", () => {
         it("should unlock achievements based on user stats", async () => {
-            const users = [
-                { id: "user-1", gamesWon: 1, gamesPlayed: 10, totalScore: 200 },
-            ];
+            const users = [{ id: "user-1", gamesWon: 1, gamesPlayed: 10, totalScore: 200 }];
             const achievements = [
                 { id: "ach-1", code: "FIRST_WIN" },
                 { id: "ach-2", code: "VETERAN" },
@@ -151,9 +149,7 @@ describe("Seeder", () => {
             mockDb.query.user.findMany.mockResolvedValue([
                 { id: "user-1", username: "Alice", email: "alice@test.com" },
             ]);
-            mockDb.query.playlist.findMany.mockResolvedValue([
-                { id: "playlist-1", name: "Test" },
-            ]);
+            mockDb.query.playlist.findMany.mockResolvedValue([{ id: "playlist-1", name: "Test" }]);
 
             await expect(seeder.seedRooms()).rejects.toThrow(
                 "Cannot seed rooms because seeded users (Alice/Bob/Charlie) were not found."
@@ -181,9 +177,7 @@ describe("Seeder", () => {
                 { id: "user-2", username: "Bob", email: "bob@test.com" },
                 { id: "user-3", username: "Charlie", email: "charlie@test.com" },
             ]);
-            mockDb.query.playlist.findMany.mockResolvedValue([
-                { id: "playlist-1", name: "Test" },
-            ]);
+            mockDb.query.playlist.findMany.mockResolvedValue([{ id: "playlist-1", name: "Test" }]);
 
             mockRoomService.createRoom.mockResolvedValue({});
 

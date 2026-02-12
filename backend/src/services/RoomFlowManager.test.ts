@@ -69,7 +69,9 @@ describe("RoomFlow", () => {
         it("should not throw when player not found", async () => {
             const sendFn = vi.fn();
 
-            await expect(roomFlow.setPlayerWebsocket("non-existent", sendFn)).resolves.not.toThrow();
+            await expect(
+                roomFlow.setPlayerWebsocket("non-existent", sendFn)
+            ).resolves.not.toThrow();
         });
     });
 

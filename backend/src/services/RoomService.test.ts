@@ -339,9 +339,9 @@ describe("RoomService", () => {
         it("should throw error when token is missing", async () => {
             const mockWs = { readyState: 1, on: vi.fn() };
 
-            await expect(roomService.acceptConnection(mockWs as any, "room-1", null)).rejects.toThrow(
-                "missing token"
-            );
+            await expect(
+                roomService.acceptConnection(mockWs as any, "room-1", null)
+            ).rejects.toThrow("missing token");
         });
 
         it("should throw error when token roomId does not match", async () => {
