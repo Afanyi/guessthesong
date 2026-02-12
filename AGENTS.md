@@ -94,3 +94,7 @@ GOOD:
 ```ts
 return options.provider.getFoo().toBar().something();
 ```
+
+# Check your changes
+
+Always run `./check.sh` to catch mistakes before finishing a task
