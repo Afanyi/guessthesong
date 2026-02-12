@@ -18,6 +18,9 @@ import { Tooltipped } from "@/components/Tooltipped";
 import { useApiRequest } from "@/hooks/useApiRequest";
 import { normalize } from "@/utils/songTitleNormalizer";
 
+const localAiForNormalization = false;
+const prefillPlaylistTableForNormalizationTesting = false;
+
 const responseForTesting: DownloadYoutubePlaylistResponse = {
     wsUrl: "",
     metadata: {
@@ -122,36 +125,36 @@ function EditableTable({
 
     const [normalizationLoading, setNormalizationLoading] = useState(false);
     const handleNormalize = async () => {
-        const titles = playlist.songs.map((song) => song.originalTitle);
-        const response = await apiRequest<NormalizeSongTitleRequest, NormalizeSongTitleResponse>(
-            "/normalize-song-title",
-            "POST",
-            {
+        if (localAiForNormalization) {
+            try {
+                setNormalizationLoading(true);
+                await Promise.all(
+                    playlist.songs.map(async (song) => {
+                        const newTitle = await normalize(song.originalTitle);
+                        console.log("Normalized", song.originalTitle, "to", newTitle);
+                        setPlaylist((p) => ({
+                            ...p,
+                            songs: p.songs.map((s) => (s == song ? { ...song, newTitle } : s)),
+                        }));
+                    })
+                );
+            } finally {
+                setNormalizationLoading(false);
+            }
+        } else {
+            const titles = playlist.songs.map((song) => song.originalTitle);
+            const response = await apiRequest<
+                NormalizeSongTitleRequest,
+                NormalizeSongTitleResponse
+            >("/normalize-song-title", "POST", {
                 payload: { titles },
                 setInProgress: setNormalizationLoading,
-            }
-        );
-        const newPlaylist = { ...playlist };
-        newPlaylist.songs.forEach((song, index) => {
-            song.newTitle = response.normalizedTitles[index];
-        });
-        setPlaylist(newPlaylist);
-    };
-    const handleNormalizeLocal = async () => {
-        try {
-            setNormalizationLoading(true);
-            await Promise.all(
-                playlist.songs.map(async (song) => {
-                    const newTitle = await normalize(song.originalTitle);
-                    console.log("Normalized", song.originalTitle, "to", newTitle);
-                    setPlaylist((p) => ({
-                        ...p,
-                        songs: p.songs.map((s) => (s == song ? { ...song, newTitle } : s)),
-                    }));
-                })
-            );
-        } finally {
-            setNormalizationLoading(false);
+            });
+            const newPlaylist = { ...playlist };
+            newPlaylist.songs.forEach((song, index) => {
+                song.newTitle = response.normalizedTitles[index];
+            });
+            setPlaylist(newPlaylist);
         }
     };
 
@@ -166,7 +169,6 @@ function EditableTable({
                     variant="outline"
                     disabled={normalizationLoading}
                     onClick={handleNormalize}
-                    // onClick={handleNormalizeLocal}
                 >
                     Normalize titles with AI
                 </Button>
@@ -256,7 +258,9 @@ export function YoutubeImporter() {
 
     const [playlistUrl, setPlaylistUrl] = useState<string>("");
     const [loading, setLoading] = useState(false);
-    const [metadata, setMetadata] = useState<DownloadYoutubePlaylistResponse | null>(null);
+    const [metadata, setMetadata] = useState<DownloadYoutubePlaylistResponse | null>(
+        prefillPlaylistTableForNormalizationTesting ? responseForTesting : null
+    );
 
     const urlIsMissing = !playlistUrl.trim();
 
