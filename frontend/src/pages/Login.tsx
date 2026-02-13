@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button.tsx";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card.tsx";
 import { Form } from "@/components/ui/form.tsx";
 import { FormInput } from "@/components/FormInput.tsx";
-import { handleFormError } from "@/utils/formErrorHandler.ts";
+import { handleFormError } from "@/lib/formErrorHandler";
 import { useAuth } from "@/providers/useAuth";
 
 const loginSchema = z.object({

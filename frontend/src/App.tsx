@@ -12,7 +12,7 @@ import { Room } from "./pages/Room";
 import { Settings } from "./pages/Settings";
 import { TopBar } from "./components/TopBar";
 import { UserAccount } from "./pages/UserAccount";
-import { routes } from "./utils/routes";
+import { routes } from "./lib/routes";
 
 function App() {
     return (

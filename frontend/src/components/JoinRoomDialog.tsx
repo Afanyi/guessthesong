@@ -15,7 +15,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tooltipped } from "./Tooltipped";
 import { useApiRequest } from "@/hooks/useApiRequest";
-import { routes } from "@/utils/routes";
+import { routes } from "@/lib/routes";
 import { useAuth } from "@/providers/useAuth";
 
 export function JoinRoomDialog({

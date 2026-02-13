@@ -12,7 +12,7 @@ import type {
 } from "@guessthesong/dto";
 
 import { dicebearUrl } from "@/lib/avatar";
-import { routes } from "@/utils/routes";
+import { routes } from "@/lib/routes";
 import { useAuth } from "@/providers/useAuth";
 import { useApiRequest } from "@/hooks/useApiRequest";
 

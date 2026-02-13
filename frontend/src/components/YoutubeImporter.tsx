@@ -16,7 +16,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "./ui/label";
 import { Tooltipped } from "@/components/Tooltipped";
 import { useApiRequest } from "@/hooks/useApiRequest";
-import { normalize } from "@/utils/songTitleNormalizer";
+import { normalize } from "@/lib/songTitleNormalizer";
 
 const localAiForNormalization = false;
 const prefillPlaylistTableForNormalizationTesting = false;

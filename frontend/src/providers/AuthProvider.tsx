@@ -1,7 +1,7 @@
 import { useNavigate } from "react-router-dom";
 
 import { type ReactNode, useCallback, useEffect } from "react";
-import { routes } from "@/utils/routes";
+import { routes } from "@/lib/routes.ts";
 import { useApiRequest } from "@/hooks/useApiRequest";
 import { useLocalStorage } from "@/hooks/useLocalStorage.ts";
 import type { User, LoginData, RegisterData } from "./auth.types.ts";
