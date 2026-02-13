@@ -103,6 +103,10 @@ Create the .env files:
 
 In all .env files, set the missing values according to the contained instructions
 
+Download music data:
+
+- download and extract the .mp3 files to backend/public/songs: https://drive.google.com/file/d/15Y3Rk6AAKQwjUEzP8i4925bOokUVqU2H/view?usp=sharing
+
 Run the database via Docker while keeping the application code on your host for hot-reloading.
 
 ```bash
