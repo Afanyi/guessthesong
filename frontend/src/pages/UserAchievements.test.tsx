@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, act } from "@testing-library/react";
 import { UserAchievementsModal } from "./UserAchievements";
 
-const mockApiRequest = vi.fn().mockImplementation(async (path, method, options) => {
+const mockApiRequest = vi.fn().mockImplementation(async (path, _method, options) => {
     options?.setInProgress?.(true);
     try {
         if (path === "/achievements") {

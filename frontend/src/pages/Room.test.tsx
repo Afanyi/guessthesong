@@ -118,7 +118,7 @@ describe("Room", () => {
         await waitFor(() => {
             const lastCall = MockRoomLobby.mock.calls.find((call) => call[0].sendMessage);
             expect(lastCall).toBeTruthy();
-            sendMessage = lastCall[0].sendMessage;
+            sendMessage = lastCall![0].sendMessage;
         });
 
         await act(async () => {
