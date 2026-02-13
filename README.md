@@ -237,6 +237,23 @@ To mediate between the server-conducted linear flow and played-triggered spontan
 
 For example, the player callback needs to be able to interrupt the `sleep()` in the server flow when all users have successfully guessed the song and the current round should stop early to start the next song. Therefore, the linear flow places a `guessPhaseAbortController` into the `state`, which can be accessed by the callback to stop the round early.
 
+# YouTube integration
+
+The first YouTube integration was written by Blasius. It had two major traits that unfortunately made it unsuitable for the final product:
+
+1. The game required the player to log in with YouTube OAuth. Then it would show a list of playlists _in that user's account_ which you could select to import. This has several disadvantages
+    - the OAuth login flow is quite cumbersome
+    - users would be confused by the OAuth ("why does this game need access to my personal YouTube data?")
+    - you cannot import public playlists, curated by other users
+2. YouTube playlists were played by embedding and hiding a client-side YouTube player in the game. This is very hard to synchronize and control programmatically, and it represents a break with how other playlists work (streaming .mp3 from the server)
+
+This is why we ended up replacing this initial implementation with a new one where
+
+1. the user simply inputs a YouTube playlist URL
+2. the server downloads the audio data using [yt-dlp](https://github.com/yt-dlp/yt-dlp) and serves it to users as .mp3's during gameplay
+
+Even though this approach also isn't perfect, because yt-dlp needs frequent updates to stay up-to-date, it shifts the control of audio playback back to our own code instead of relying on a third-party embedded YouTube iframe, which is much more unreliable.
+
 # Who did what
 
 This is a summary of the commit history
@@ -248,7 +265,7 @@ This is a summary of the commit history
     - features: room list, page navigation, joining rooms and a working websocket lobby chat
     - housekeeping: removing redundant files, fixing oversights, fixing committed AI blunders
     - implement the core gameplay, see [core gameplay](#core-gameplay)
-    - implement the new YouTube integration
+    - implement the new YouTube integration, see [youtube integration](#youtube-integration)
     - implement AI-based song title normalization, see [Local AI](#local-ai)
     - format, test and lint the entire codebase, see [Quality assurance](#quality-assurance)
     - massively clean-up the codebase, see [Clean up](#clean-up)
