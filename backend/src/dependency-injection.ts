@@ -31,12 +31,12 @@ export async function run() {
         issuer: "guessthesong.auth",
     });
 
-    const roomFlowManager = new RoomFlowManager(db, envService.config.BACKEND_BASE_URL);
+    const roomFlowManager = new RoomFlowManager(db, envService);
 
     // Initialize Controllers
     const authService = new AuthService(db, passwordHasher, jwt);
     const authMiddleware = new AuthMiddleware(jwt, db);
-    const roomService = new RoomService(db, roomFlowManager, envService.config.JWT_SECRET);
+    const roomService = new RoomService(db, roomFlowManager, envService);
     const userService = new UserService(db, jwt);
 
     // Initialize seeding

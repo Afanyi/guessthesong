@@ -3,6 +3,7 @@ import { eq, sql } from "drizzle-orm";
 import { generateHints } from "../utils/hints";
 import { Database } from "src/database";
 import { user } from "src/database/schema/user.schema";
+import { EnvService } from "src/services/EnvService";
 
 type TimerFunctions = {
     setTimeout: typeof setTimeout;
@@ -425,7 +426,7 @@ export class RoomFlowManager {
 
     constructor(
         private db: Database,
-        private backendBaseUrl: string
+        private envService: EnvService
     ) {
         void (async () => {
             for (const room of await this.db.query.room.findMany({
@@ -436,7 +437,7 @@ export class RoomFlowManager {
                     room,
                     songs: room.playlist.songs.map((song) => ({
                         title: song.title,
-                        url: `${this.backendBaseUrl}/songs/${song.filename}`,
+                        url: `${this.envService.config.BACKEND_BASE_URL}/songs/${song.filename}`,
                     })),
                 });
             }
@@ -453,7 +454,7 @@ export class RoomFlowManager {
             room,
             songs: room.playlist.songs.map((song) => ({
                 title: song.title,
-                url: `${this.backendBaseUrl}/songs/${song.filename}`,
+                url: `${this.envService.config.BACKEND_BASE_URL}/songs/${song.filename}`,
             })),
             timers,
         });

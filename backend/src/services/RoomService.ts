@@ -13,6 +13,7 @@ import {
     ClientToServerMessage,
 } from "@guessthesong/dto";
 import { RoomFlowManager } from "src/services/RoomFlowManager";
+import { EnvService } from "src/services/EnvService";
 import { DEFAULT_AVATAR_STYLE } from "src/utils/avatar";
 
 export class JoinRoomError extends Error {
@@ -29,13 +30,13 @@ export class RoomService {
     constructor(
         private readonly db: Database,
         private readonly roomFlowManager: RoomFlowManager,
-        private readonly jwtSecret: string
+        private readonly envService: EnvService
     ) {}
 
     private parseWsToken(tokenRaw: unknown): { roomId: string; userId: string } {
         if (typeof tokenRaw !== "string") throw new Error("missing token");
 
-        const ok = jws.verify(tokenRaw, "HS256", this.jwtSecret);
+        const ok = jws.verify(tokenRaw, "HS256", this.envService.config.JWT_SECRET);
         if (!ok) throw new Error("invalid token signature");
 
         const decoded = jws.decode(tokenRaw);
@@ -150,7 +151,7 @@ export class RoomService {
                 roomId,
                 userId,
             }),
-            secret: this.jwtSecret,
+            secret: this.envService.config.JWT_SECRET,
         });
 
         const flow = this.roomFlowManager.getRoomFlow(roomId);

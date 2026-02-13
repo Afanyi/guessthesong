@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { RoomFlowManager, RoomFlow } from "./RoomFlowManager";
 import type { Database } from "../database";
 import type { TimerFunctions } from "./RoomFlowManager";
+import { EnvService } from "./EnvService";
 
 describe("RoomFlow", () => {
     let mockDb: any;
@@ -473,6 +474,7 @@ describe("RoomFlow", () => {
 describe("RoomFlowManager", () => {
     let mockDb: any;
     let roomFlowManager: RoomFlowManager;
+    let mockEnvService: EnvService;
 
     beforeEach(() => {
         mockDb = {
@@ -483,7 +485,15 @@ describe("RoomFlowManager", () => {
             },
         };
 
-        roomFlowManager = new RoomFlowManager(mockDb as unknown as Database);
+        mockEnvService = new EnvService({
+            JWT_SECRET: "test-secret",
+            DATABASE_URL: "postgresql://localhost/db",
+            GEMINI_API_KEY: "test-key",
+            BACKEND_BASE_URL: "http://localhost:3000",
+            CORS_ORIGIN: "http://localhost:5173",
+        });
+
+        roomFlowManager = new RoomFlowManager(mockDb as unknown as Database, mockEnvService);
     });
 
     describe("constructor", () => {
@@ -507,7 +517,7 @@ describe("RoomFlowManager", () => {
             mockDb.query.room.findMany.mockResolvedValue(rooms);
 
             // Reinitialize with mocked DB
-            roomFlowManager = new RoomFlowManager(mockDb as unknown as Database);
+            roomFlowManager = new RoomFlowManager(mockDb as unknown as Database, mockEnvService);
 
             // Give time for async initialization
             await new Promise((resolve) => setTimeout(resolve, 10));

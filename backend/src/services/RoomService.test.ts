@@ -2,10 +2,12 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { RoomService, JoinRoomError } from "./RoomService";
 import type { Database } from "../database";
 import { RoomFlowManager } from "./RoomFlowManager";
+import { EnvService } from "./EnvService";
 
 describe("RoomService", () => {
     let mockDb: any;
     let mockRoomFlowManager: any;
+    let mockEnvService: EnvService;
     let roomService: RoomService;
 
     beforeEach(() => {
@@ -30,9 +32,18 @@ describe("RoomService", () => {
             getRoomFlow: vi.fn(),
         };
 
+        mockEnvService = new EnvService({
+            JWT_SECRET: "test-secret",
+            DATABASE_URL: "postgresql://localhost/db",
+            GEMINI_API_KEY: "test-key",
+            BACKEND_BASE_URL: "http://localhost:3000",
+            CORS_ORIGIN: "http://localhost:5173",
+        });
+
         roomService = new RoomService(
             mockDb as unknown as Database,
-            mockRoomFlowManager as unknown as RoomFlowManager
+            mockRoomFlowManager as unknown as RoomFlowManager,
+            mockEnvService
         );
     });
 
@@ -261,7 +272,7 @@ describe("RoomService", () => {
                     roomId: "room-1",
                     // userId is missing
                 }),
-                secret: process.env.JWT_SECRET || "secret",
+                secret: mockEnvService.config.JWT_SECRET,
             });
 
             await expect(
@@ -411,7 +422,7 @@ describe("RoomService", () => {
                     roomId: "other-room",
                     userId: "user-1",
                 }),
-                secret: process.env.JWT_SECRET || "secret",
+                secret: mockEnvService.config.JWT_SECRET,
             });
 
             await expect(
@@ -431,7 +442,7 @@ describe("RoomService", () => {
                     roomId: "room-1",
                     userId: "user-1",
                 }),
-                secret: process.env.JWT_SECRET || "secret",
+                secret: mockEnvService.config.JWT_SECRET,
             });
 
             await expect(
@@ -469,7 +480,7 @@ describe("RoomService", () => {
                     roomId: "room-1",
                     userId: "user-1",
                 }),
-                secret: process.env.JWT_SECRET || "secret",
+                secret: mockEnvService.config.JWT_SECRET,
             });
 
             await roomService.acceptConnection(mockWs as any, "room-1", token);
@@ -507,7 +518,7 @@ describe("RoomService", () => {
                     roomId: "room-1",
                     userId: "user-1",
                 }),
-                secret: process.env.JWT_SECRET || "secret",
+                secret: mockEnvService.config.JWT_SECRET,
             });
 
             await roomService.acceptConnection(mockWs as any, "room-1", token);
@@ -544,7 +555,7 @@ describe("RoomService", () => {
                     roomId: "room-1",
                     userId: "user-1",
                 }),
-                secret: process.env.JWT_SECRET || "secret",
+                secret: mockEnvService.config.JWT_SECRET,
             });
 
             await roomService.acceptConnection(mockWs as any, "room-1", token);
@@ -581,7 +592,7 @@ describe("RoomService", () => {
                     roomId: "room-1",
                     userId: "user-1",
                 }),
-                secret: process.env.JWT_SECRET || "secret",
+                secret: mockEnvService.config.JWT_SECRET,
             });
 
             await roomService.acceptConnection(mockWs as any, "room-1", token);
@@ -618,7 +629,7 @@ describe("RoomService", () => {
                     roomId: "room-1",
                     userId: "user-1",
                 }),
-                secret: process.env.JWT_SECRET || "secret",
+                secret: mockEnvService.config.JWT_SECRET,
             });
 
             await roomService.acceptConnection(mockWs as any, "room-1", token);
@@ -655,7 +666,7 @@ describe("RoomService", () => {
                     roomId: "room-1",
                     userId: "user-1",
                 }),
-                secret: process.env.JWT_SECRET || "secret",
+                secret: mockEnvService.config.JWT_SECRET,
             });
 
             await roomService.acceptConnection(mockWs as any, "room-1", token);
@@ -692,7 +703,7 @@ describe("RoomService", () => {
                     roomId: "room-1",
                     userId: "user-1",
                 }),
-                secret: process.env.JWT_SECRET || "secret",
+                secret: mockEnvService.config.JWT_SECRET,
             });
 
             await roomService.acceptConnection(mockWs as any, "room-1", token);
@@ -735,7 +746,7 @@ describe("RoomService", () => {
                     roomId: "room-1",
                     userId: "user-1",
                 }),
-                secret: process.env.JWT_SECRET || "secret",
+                secret: mockEnvService.config.JWT_SECRET,
             });
 
             await roomService.acceptConnection(mockWs as any, "room-1", token);
@@ -775,7 +786,7 @@ describe("RoomService", () => {
                     roomId: "room-1",
                     userId: "user-1",
                 }),
-                secret: process.env.JWT_SECRET || "secret",
+                secret: mockEnvService.config.JWT_SECRET,
             });
 
             await roomService.acceptConnection(mockWs as any, "room-1", token);
