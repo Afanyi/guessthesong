@@ -175,7 +175,7 @@ function EditableTable({
             </div>
             <div className="overflow-x-auto border rounded-lg">
                 <table className="w-full">
-                    <thead className="bg-gray-100 border-b">
+                    <thead className="bg-muted border-b">
                         <tr>
                             <th className="px-4 py-2 text-center font-semibold"></th>
                             <th className="px-4 py-2 text-left font-semibold">Metadata</th>
@@ -185,20 +185,20 @@ function EditableTable({
                     </thead>
                     <tbody>
                         {playlist.songs.map((song, index) => (
-                            <tr key={index} className="border-b hover:bg-gray-50">
+                            <tr key={index} className="border-b hover:bg-accent transition-colors">
                                 <td className="px-4 py-2 text-center text-sm">
                                     {song.downloadProgress === "pending" && "⏳"}
                                     {song.downloadProgress === "completed" && "✅"}
                                 </td>
                                 <td className="px-4 py-2 text-sm">
                                     <div>{song.channel}</div>
-                                    <div className="text-gray-600">
+                                    <div className="text-muted-foreground">
                                         {Math.floor(song.lengthSeconds / 60)}:
                                         {String(song.lengthSeconds % 60).padStart(2, "0")}
                                     </div>
                                 </td>
                                 <td className="px-4 py-2">
-                                    <div className="mb-2 text-sm text-gray-600">
+                                    <div className="mb-2 text-sm text-muted-foreground">
                                         {song.originalTitle}
                                     </div>
                                     <Input
