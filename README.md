@@ -273,8 +273,11 @@ This is a summary of the commit history
     - added the settings page
     - added a dialog to create a new room
     - persistent rooms
-    - user authentication (login + register) - this is falsely credited to Nui in the commit log
+    - user authentication (login + register) - this is falsely credited to Nui in the commit log. See: 
+    We were working on the same repository in Git and both made multiple changes across several files in parallel. This led to a merge conflict because our branches had overlapping modifications. We first merged one branch successfully. However, when we tried to merge Nick’s branch afterwards, a large number of conflicts appeared. We manually copied and inserted the parts of the merge request into the files. Because of the way we resolved the merge conflicts, many of Nick’s commits are not visible in the repository graph or its commit history. However, those commits are included in the previously closed merge requests (see link below)
+    https://code.fbi.h-da.de/guessthesong/guessthesong/-/merge_requests/13/commits
     - revamp frontend UI to be consistent and pretty
+    - added Visualizer.tsx
 - Nui:
     - housekeeping: merging MRs, setting up Yarn and Docker, refactoring, fixing bugs
     - the user account page
