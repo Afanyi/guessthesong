@@ -19,6 +19,11 @@ declare global {
 let session: LanguageModel | null = null;
 let sessionPromise: Promise<LanguageModel> | null = null;
 
+export function resetSession() {
+    session = null;
+    sessionPromise = null;
+}
+
 export async function normalize(title: string): Promise<string> {
     if (!session) {
         if (!sessionPromise) {

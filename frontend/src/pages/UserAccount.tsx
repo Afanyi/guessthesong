@@ -59,9 +59,15 @@ export function UserAccount() {
                     "GET"
                 );
 
+                if (!current) {
+                    setUser(null);
+                    setLoading(false);
+                    return;
+                }
+
                 setUser(current);
-                setUsername(current.username);
-                setEmail(current.email);
+                setUsername(current.username || "");
+                setEmail(current.email || "");
 
                 const [myRooms, achievements, userAchievements] = await Promise.all([
                     apiRequest<never, GetRoomsResponse>("/users/rooms", "GET"),
@@ -176,6 +182,7 @@ export function UserAccount() {
     };
 
     const onCopyRoomLink = async (roomId: string) => {
+        console.log("onCopyRoomLink called", roomId);
         const url = `${window.location.origin}${routes.room}/${roomId}`;
         try {
             await navigator.clipboard.writeText(url);

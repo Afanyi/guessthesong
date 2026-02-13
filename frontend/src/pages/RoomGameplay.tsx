@@ -173,6 +173,7 @@ export const RoomGameplay = forwardRef<
                 {/* Draggable divider */}
                 <div
                     ref={dividerRef}
+                    data-testid="chat-divider"
                     onPointerDown={handlePointerDown}
                     onPointerMove={handlePointerMove}
                     onPointerUp={handlePointerUp}

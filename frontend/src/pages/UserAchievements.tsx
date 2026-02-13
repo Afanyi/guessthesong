@@ -76,6 +76,7 @@ export function UserAchievementsModal({
 
     return (
         <div
+            data-testid="achievements-overlay"
             onClick={onClose}
             style={{
                 position: "fixed",
@@ -89,6 +90,7 @@ export function UserAchievementsModal({
             }}
         >
             <div
+                data-testid="achievements-content"
                 onClick={(e) => e.stopPropagation()}
                 style={{
                     width: "min(760px, 100%)",

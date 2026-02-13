@@ -1,15 +1,16 @@
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect } from "vitest";
+import { render, screen } from "@testing-library/react";
+import { BrowserRouter } from "react-router-dom";
 import { Gameplay } from "./Gameplay";
 
-vi.mock("@/providers/useAuth", () => ({
-    useAuth: vi.fn(() => ({
-        isLoggedIn: true,
-        user: { id: "1", username: "testuser" },
-    })),
-}));
-
 describe("Gameplay", () => {
-    it("is a valid component", () => {
-        expect(Gameplay).toBeDefined();
+    it("renders gameplay info page", () => {
+        render(
+            <BrowserRouter>
+                <Gameplay />
+            </BrowserRouter>
+        );
+        expect(screen.getByText("Match flow")).toBeInTheDocument();
+        expect(screen.getByText("Round mechanics")).toBeInTheDocument();
     });
 });

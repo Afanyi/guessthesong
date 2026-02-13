@@ -1,34 +1,56 @@
-import { describe, it, expect, vi } from "vitest";
-
-// Mock the songTitleNormalizer since it depends on Chrome AI API
-vi.mock("@/utils/songTitleNormalizer");
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { normalize, resetSession } from "./songTitleNormalizer";
 
 describe("songTitleNormalizer", () => {
-    it("module exports normalize function", () => {
-        expect(true).toBe(true);
+    beforeEach(() => {
+        vi.stubGlobal("window", {
+            LanguageModel: undefined,
+        });
+        resetSession();
     });
 
-    it("normalizes song titles asynchronously", () => {
-        expect(true).toBe(true);
+    it("throws error when Chrome AI API not available", async () => {
+        await expect(normalize("test")).rejects.toThrow("Chrome Prompt API not available");
     });
 
-    it("handles empty strings", () => {
-        expect(true).toBe(true);
+    it("normalizes song titles using Chrome AI API", async () => {
+        const mockPrompt = vi.fn().mockResolvedValue("Normalized Title");
+        const mockClone = vi.fn().mockResolvedValue({ prompt: mockPrompt });
+        const mockCreate = vi.fn().mockResolvedValue({
+            clone: mockClone,
+        });
+
+        vi.stubGlobal("window", {
+            LanguageModel: {
+                create: mockCreate,
+            },
+        });
+
+        const result = await normalize("Raw Title");
+
+        expect(result).toBe("Normalized Title");
+        expect(mockCreate).toHaveBeenCalled();
+        expect(mockClone).toHaveBeenCalled();
+        expect(mockPrompt).toHaveBeenCalledWith("Raw Title");
     });
 
-    it("handles special characters", () => {
-        expect(true).toBe(true);
-    });
+    it("reuses session for subsequent calls", async () => {
+        const mockPrompt = vi.fn().mockResolvedValue("Normalized Title");
+        const mockClone = vi.fn().mockResolvedValue({ prompt: mockPrompt });
+        const mockCreate = vi.fn().mockResolvedValue({
+            clone: mockClone,
+        });
 
-    it("handles unicode characters", () => {
-        expect(true).toBe(true);
-    });
+        vi.stubGlobal("window", {
+            LanguageModel: {
+                create: mockCreate,
+            },
+        });
 
-    it("uses Chrome AI API when available", () => {
-        expect(true).toBe(true);
-    });
+        await normalize("Raw Title 1");
+        await normalize("Raw Title 2");
 
-    it("throws error when Chrome AI API not available", () => {
-        expect(true).toBe(true);
+        expect(mockCreate).toHaveBeenCalledTimes(1);
+        expect(mockClone).toHaveBeenCalledTimes(2);
     });
 });
