@@ -4,7 +4,7 @@ import { ENV } from "./env.config";
 
 export default defineConfig({
     dialect: "postgresql",
-    schema: "./src/database/schema",
+    schema: "./src/database/schema/index.ts",
     out: "./drizzle",
     casing: "snake_case",
     dbCredentials: {

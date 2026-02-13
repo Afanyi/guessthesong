@@ -3,6 +3,7 @@ export * from "./rooms.schema";
 export * from "./user.schema";
 export * from "./songs.schema";
 export * from "./user_achievement.schema";
+export * from "./achievement.schema";
 
 import { room, roomRelations } from "./rooms.schema";
 import { user } from "./user.schema";

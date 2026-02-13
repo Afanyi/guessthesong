@@ -4,7 +4,62 @@ A real-time, multiplayer music trivia game where players compete to identify son
 
 # Gallery
 
-TODO
+<details>
+<summary>Open screenshots</summary>
+
+## Room list
+
+![room list](readme-assets/image-0.png)
+
+## Create room
+
+![create room](readme-assets/image-1.png)
+
+## Join room
+
+![join room](readme-assets/image-2.png)
+
+## Lobby
+
+![lobby](readme-assets/image-3.png)
+
+## Gameplay
+
+![gameplay](readme-assets/image-4.png)
+
+## Game leaderboard
+
+![game leaderboard](readme-assets/image-5.png)
+
+## Global leaderboard
+
+![global leaderboard](readme-assets/image-6.png)
+
+## Gameplay explanation
+
+![gameplay explanation](readme-assets/image-7.png)
+
+## Account page 1
+
+![account page 1](readme-assets/image-8.png)
+
+## Account page 2
+
+![account page 2](readme-assets/image-9.png)
+
+## Settings page
+
+![settings page](readme-assets/image-10.png)
+
+## Login page
+
+![login page](readme-assets/image-11.png)
+
+## Register page
+
+![register page](readme-assets/image-12.png)
+
+</details>
 
 # REST API
 
@@ -67,7 +122,7 @@ docker compose up --build
 
 The docker compose setup builds production ready containers for backend and frontend. It includes a reverse proxy (Caddy) to dispatch incoming requests onto frontend or backend correctly.
 
-# Development
+# Architecture
 
 This project uses a standard modern Node.js React tech stack:
 
@@ -284,17 +339,30 @@ It takes care of:
 - loading states: you can pass a React setState function which is set to true and false even in the light of unexpected errors
 - error handling and visibility: network errors as well as deserialization errors are caught, logged to the terminal, displayed to the user as a toast, and bubbled up in order to cause a 500 HTTP error to be sent
 
-# `controller.ts`
+# Obvious and transparent validation using `Tooltipped`
 
-TODO
+For frontend form validation, this codebase uses a pattern that reuses validation results for user communication:
 
-<!-- # Left to do
+```tsx
+const whyCantAddUser = [
+    // These messages should be maximally actionable for the user
+    checkInputEmpty && "Please enter a user name",
+    checkDuplicate && "Please enter a user name that doesn't already exist",
+].filter(Boolean);
+const handleAddUser = async () => {
+    if (whyCantAddUser.length > 0) return;
 
-To get this into a production-ready,
+    // Do API request etc
+};
 
-- guest users
-- user-scoped playlists
-- abuse guards (large playlists) -->
+// ... later, in the TSX: ...
+
+<Tooltipped text={whyCantAddUser.join("\n")}>
+    <Button disabled={whyCantAddUser.length > 0} onClick={handleAddUser}></Button>
+</Tooltipped>;
+```
+
+This is reasonably compact code, reads nicely, and provides ultimate error visibility to the user.
 
 # Quality Assurance
 
