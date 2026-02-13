@@ -1,10 +1,10 @@
 import { App } from "./app";
-import { ENV } from "./config/env.config";
+import { EnvService } from "./services/EnvService";
 import { Jwt } from "./utils/jwt";
 import { PasswordHasher } from "./utils/password-hasher";
 import { Routes } from "./controller";
 import { Server } from "./server";
-import { db } from "./database";
+import { createDb } from "./database";
 import { AuthService } from "./services/AuthService";
 import { AuthMiddleware } from "./services/AuthMiddleware";
 import { RoomService } from "./services/RoomService";
@@ -16,24 +16,27 @@ import { Seeder } from "./services/Seeder";
 import { RoomFlowManager } from "./services/RoomFlowManager";
 
 export async function run() {
+    const envService = new EnvService(process.env);
+    const db = createDb(envService.config.DATABASE_URL);
+
     // Initialize Services (uses repositories)
-    const ssePool = new SsePool(ENV.BACKEND_BASE_URL);
-    const wsPool = new WsPool(ENV.BACKEND_BASE_URL);
-    const geminiService = new GeminiService(ENV.GEMINI_API_KEY);
+    const ssePool = new SsePool(envService.config.BACKEND_BASE_URL);
+    const wsPool = new WsPool(envService.config.BACKEND_BASE_URL);
+    const geminiService = new GeminiService(envService.config.GEMINI_API_KEY);
 
     // Initialize Utils
     const passwordHasher = new PasswordHasher(10);
-    const jwt = new Jwt(ENV.JWT_SECRET, {
+    const jwt = new Jwt(envService.config.JWT_SECRET, {
         expiresIn: 3600, // NOTE: 1 hour expiration - might need to be adjusted later
         issuer: "guessthesong.auth",
     });
 
-    const roomFlowManager = new RoomFlowManager(db);
+    const roomFlowManager = new RoomFlowManager(db, envService.config.BACKEND_BASE_URL);
 
     // Initialize Controllers
     const authService = new AuthService(db, passwordHasher, jwt);
     const authMiddleware = new AuthMiddleware(jwt, db);
-    const roomService = new RoomService(db, roomFlowManager);
+    const roomService = new RoomService(db, roomFlowManager, envService.config.JWT_SECRET);
     const userService = new UserService(db, jwt);
 
     // Initialize seeding
@@ -57,6 +60,6 @@ export async function run() {
     );
 
     // Initialize app + server
-    const app = new App(routes, authMiddleware);
-    new Server(app).start();
+    const app = new App(routes, authMiddleware, envService);
+    new Server(app, envService).start();
 }

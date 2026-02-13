@@ -153,11 +153,11 @@ graph
 ```
 
 - `backend/src/`:
-    - `config/`: contains DrizzleORM configuration and game configuration via environment variables
     - `database/`: contains all database schemas (tabe definitions)
     - `services/`: contains all core logic, modularized as services
         - `AuthMiddleware.ts`: Express middleware to check authentication for privileged endpoints
         - `AuthService.ts`: handles `/register` and `/login` routes
+        - `EnvService.ts`: reads and parses environment variables to configure other services
         - `GeminiService.ts`: implements the `normalizeSongTitles` method using the Gemini API
         - `RoomFlowManager.ts`: implements the core gameplay loop, see [Core gameplay](#core-gameplay) for specifics
         - `RoomService.ts`: implements the GET/POST/DELETE `/rooms` routes

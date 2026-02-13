@@ -1,6 +1,6 @@
 import "dotenv/config";
 import { defineConfig } from "drizzle-kit";
-import { ENV } from "./env.config";
+import { EnvService } from "src/services/EnvService";
 
 export default defineConfig({
     dialect: "postgresql",
@@ -8,7 +8,7 @@ export default defineConfig({
     out: "./drizzle",
     casing: "snake_case",
     dbCredentials: {
-        url: ENV.DATABASE_URL,
+        url: new EnvService(process.env).config.DATABASE_URL,
     },
     migrations: {
         table: "migrations",

@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
-import { validateEnv, type EnvConfig } from "./env.config";
+import { EnvService } from "./EnvService";
 
-describe("env.config", () => {
+describe("EnvService", () => {
     it("should validate correct environment variables", () => {
         const mockEnv = {
             PORT: "3000",
@@ -13,11 +13,11 @@ describe("env.config", () => {
             CORS_ORIGIN: "http://localhost:5173",
         };
 
-        const result = validateEnv(mockEnv);
+        const envService = new EnvService(mockEnv);
 
-        expect(result).toBeDefined();
-        expect(result.PORT).toBe(3000);
-        expect(result.DATABASE_URL).toBe("postgresql://localhost/db");
+        expect(envService.config).toBeDefined();
+        expect(envService.config.PORT).toBe(3000);
+        expect(envService.config.DATABASE_URL).toBe("postgresql://localhost/db");
     });
 
     it("should use defaults for optional fields", () => {
@@ -28,10 +28,10 @@ describe("env.config", () => {
             CORS_ORIGIN: "http://localhost:5173",
         };
 
-        const result = validateEnv(mockEnv);
+        const envService = new EnvService(mockEnv);
 
-        expect(result.PORT).toBe(3000);
-        expect(result.NODE_ENV).toBe("development");
+        expect(envService.config.PORT).toBe(3000);
+        expect(envService.config.NODE_ENV).toBe("development");
     });
 
     it("should exit on invalid environment variables", () => {
@@ -45,7 +45,7 @@ describe("env.config", () => {
             CORS_ORIGIN: "http://localhost:5173",
         };
 
-        validateEnv(mockEnv);
+        new EnvService(mockEnv);
 
         expect(exitSpy).toHaveBeenCalledWith(1);
         expect(errorSpy).toHaveBeenCalled();
@@ -65,7 +65,7 @@ describe("env.config", () => {
             CORS_ORIGIN: "http://localhost:5173",
         };
 
-        validateEnv(mockEnv);
+        new EnvService(mockEnv);
 
         expect(exitSpy).toHaveBeenCalledWith(1);
         expect(errorSpy).toHaveBeenCalled();

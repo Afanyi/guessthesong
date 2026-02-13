@@ -8,14 +8,15 @@ import { fileURLToPath } from "url";
 
 import type { Routes } from "./controller";
 import { AuthMiddleware } from "./services/AuthMiddleware";
-import { ENV } from "./config/env.config";
+import { EnvService } from "./services/EnvService";
 
 export class App {
     public express: WsApplication;
 
     constructor(
         private readonly routes: Routes,
-        private readonly authMiddleware: AuthMiddleware
+        private readonly authMiddleware: AuthMiddleware,
+        private readonly envService: EnvService
     ) {
         const instance = expressWs(express());
         this.express = instance.app;
@@ -30,7 +31,7 @@ export class App {
     private initializeMiddleware() {
         this.express.use(
             cors({
-                origin: ENV.CORS_ORIGIN,
+                origin: this.envService.config.CORS_ORIGIN,
                 credentials: true,
             })
         );
