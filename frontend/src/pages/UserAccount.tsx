@@ -1,22 +1,20 @@
 import { toast } from "sonner";
 import { useEffect, useMemo, useState } from "react";
-import { z } from "zod";
 
-import type { DbRoom, DbUser } from "@guessthesong/dto";
-import {
-    roomsResponseSchema,
-    selectAchievementSchema,
-    selectUserAchievementSchema,
-    userWrappedSchema,
+import type {
+    User,
+    Room,
+    Achievement,
+    UserAchievement,
+    GetRoomsResponse,
+    GetAchievementsResponse,
+    GetUserAchievementsResponse,
 } from "@guessthesong/dto";
 
-import { deleteRoom } from "@/api/rooms";
 import { dicebearUrl } from "@/lib/avatar";
-import { fetchAllAchievements, fetchUserUnlocked } from "@/api/user_achievement";
-import { getAccessToken } from "@/api/joinRoom";
-import { routes } from "@/utils/routes";
-import { updateUser, deleteUser } from "@/api/user";
-import { useAuth } from "@/providers/AuthProvider";
+import { routes } from "@/lib/routes";
+import { useAuth } from "@/providers/useAuth";
+import { useApiRequest } from "@/hooks/useApiRequest";
 
 import { JoinRoomDialog } from "@/components/JoinRoomDialog";
 import { Button } from "@/components/ui/button";
@@ -32,97 +30,62 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { YoutubeImporter } from "@/components/YoutubeImporter";
 
-type Achievement = z.infer<typeof selectAchievementSchema>;
-type UserAchievement = z.infer<typeof selectUserAchievementSchema>;
-
-/**
- * Fetches the current authenticated user's data from the backend.
- */
-async function fetchUser(): Promise<DbUser> {
-    const token = getAccessToken();
-    if (!token) throw new Error("Not authenticated");
-
-    const res = await fetch(routes.api.authMe, {
-        headers: { Authorization: `Bearer ${token}` },
-    });
-
-    if (!res.ok) throw new Error("Failed to load user");
-    return userWrappedSchema.parse(await res.json()).user;
-}
-
-/**
- * Fetches the rooms created by the current authenticated user from the backend.
- */
-async function fetchMyRooms(): Promise<DbRoom[]> {
-    const token = getAccessToken();
-    if (!token) throw new Error("Not authenticated");
-
-    const res = await fetch(`${routes.api.users}/rooms`, {
-        headers: { Authorization: `Bearer ${token}` },
-    });
-
-    if (!res.ok) throw new Error("Failed to load rooms");
-    return roomsResponseSchema.parse(await res.json()).rooms;
-}
-
 export function UserAccount() {
     const {
         actions: { onLogout, onTokenUpdated },
     } = useAuth();
+    const { apiRequest } = useApiRequest();
 
-    const [user, setUser] = useState<DbUser | null>(null);
-    const [rooms, setRooms] = useState<DbRoom[]>([]);
-    const [selectedRoom, setSelectedRoom] = useState<DbRoom | null>(null);
+    const [user, setUser] = useState<User | null>(null);
+    const [rooms, setRooms] = useState<Room[]>([]);
+    const [selectedRoom, setSelectedRoom] = useState<Room | null>(null);
 
     const [allAchievements, setAllAchievements] = useState<Achievement[]>([]);
     const [unlocked, setUnlocked] = useState<UserAchievement[]>([]);
 
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
-    const [error, setError] = useState<string | null>(null);
 
     const [username, setUsername] = useState("");
     const [email, setEmail] = useState("");
 
     useEffect(() => {
-        let alive = true;
-
         (async () => {
             try {
                 setLoading(true);
-                setError(null);
 
-                const current = await fetchUser();
-                if (!alive) return;
+                const { user: current } = await apiRequest<never, { user: User }>(
+                    "/auth/me",
+                    "GET"
+                );
+
+                if (!current) {
+                    setUser(null);
+                    setLoading(false);
+                    return;
+                }
 
                 setUser(current);
-                setUsername(current.username);
-                setEmail(current.email);
+                setUsername(current.username || "");
+                setEmail(current.email || "");
 
-                const [myRooms, allA, unlockedA] = await Promise.all([
-                    fetchMyRooms(),
-                    fetchAllAchievements(),
-                    fetchUserUnlocked(current.id),
+                const [myRooms, achievements, userAchievements] = await Promise.all([
+                    apiRequest<never, GetRoomsResponse>("/users/rooms", "GET"),
+                    apiRequest<never, GetAchievementsResponse>("/achievements", "GET"),
+                    apiRequest<never, GetUserAchievementsResponse>(
+                        `/users/${current.id}/achievements`,
+                        "GET"
+                    ),
                 ]);
 
-                if (!alive) return;
-
                 setRooms(myRooms);
-                setAllAchievements(allA);
-                setUnlocked(unlockedA);
-            } catch (e) {
-                if (!alive) return;
-                setError(e instanceof Error ? e.message : "Failed to load account");
+                setAllAchievements(achievements);
+                setUnlocked(userAchievements);
             } finally {
-                if (!alive) return;
                 setLoading(false);
             }
         })();
-
-        return () => {
-            alive = false;
-        };
-    }, []);
+    }, [apiRequest]);
 
     const unlockedSet = useMemo(() => new Set(unlocked.map((x) => x.achievementId)), [unlocked]);
 
@@ -146,9 +109,9 @@ export function UserAccount() {
 
     function getCurrentValue(metric: Achievement["metric"]) {
         if (!user) return 0;
-        if (metric === "wins") return (user as any).gamesWon ?? 0;
-        if (metric === "played") return (user as any).gamesPlayed ?? 0;
-        return (user as any).totalScore ?? 0;
+        if (metric === "wins") return user.gamesWon ?? 0;
+        if (metric === "played") return user.gamesPlayed ?? 0;
+        return user.totalScore ?? 0;
     }
 
     function formatProgress(a: Achievement) {
@@ -171,9 +134,20 @@ export function UserAccount() {
         try {
             setSaving(true);
 
-            const { user: updated, accessToken: newToken } = await updateUser({
-                username: username.trim() || undefined,
-                email: email.trim() || undefined,
+            const { user: updated, accessToken: newToken } = await apiRequest<
+                {
+                    username?: string;
+                    email?: string;
+                },
+                {
+                    user: User;
+                    accessToken: string | null;
+                }
+            >("/users", "PUT", {
+                payload: {
+                    username: username.trim() || undefined,
+                    email: email.trim() || undefined,
+                },
             });
 
             setUser(updated);
@@ -194,35 +168,21 @@ export function UserAccount() {
     const onDeleteAccount = async () => {
         if (!window.confirm("Delete your account permanently? This cannot be undone.")) return;
 
-        try {
-            setSaving(true);
-            await deleteUser();
-            toast.success("Account deleted");
-            onLogout();
-        } catch (e) {
-            toast.error("Delete failed", {
-                description: e instanceof Error ? e.message : String(e),
-            });
-        } finally {
-            setSaving(false);
-        }
+        await apiRequest<never, void>("/users", "DELETE", { setInProgress: setSaving });
+        toast.success("Account deleted");
+        onLogout();
     };
 
     const onDeleteRoom = async (roomId: string) => {
         if (!window.confirm("Delete this room?")) return;
 
-        try {
-            await deleteRoom(roomId);
-            setRooms((prev) => prev.filter((r) => r.id !== roomId));
-            toast.success("Room deleted");
-        } catch (e) {
-            toast.error("Delete failed", {
-                description: e instanceof Error ? e.message : String(e),
-            });
-        }
+        await apiRequest<never, void>(`/rooms/${roomId}`, "DELETE");
+        setRooms((prev) => prev.filter((r) => r.id !== roomId));
+        toast.success("Room deleted");
     };
 
     const onCopyRoomLink = async (roomId: string) => {
+        console.log("onCopyRoomLink called", roomId);
         const url = `${window.location.origin}${routes.room}/${roomId}`;
         try {
             await navigator.clipboard.writeText(url);
@@ -235,11 +195,11 @@ export function UserAccount() {
     if (loading)
         return <div className="max-w-6xl w-full mx-auto p-4 sm:p-6">Loading account...</div>;
 
-    if (error || !user) {
+    if (!user) {
         return (
             <section className="max-w-6xl w-full mx-auto p-4 sm:p-6">
                 <div className="rounded border border-red-300 bg-red-50 p-2 text-sm text-red-700">
-                    {error ?? "Failed to load account"}
+                    {"Failed to load account"}
                 </div>
             </section>
         );
@@ -301,9 +261,9 @@ function Stat({ label, value }: { label: string; value: number }) {
 /**
  * AccountHeader displays the user's avatar, username, and email.
  */
-function AccountHeader({ user }: { user: DbUser }) {
-    const avatarStyle = (user as any).avatarStyle ?? "adventurer";
-    const avatarSeed = (user as any).avatarSeed ?? user.username;
+function AccountHeader({ user }: { user: User }) {
+    const avatarStyle = user.avatarStyle ?? "adventurer";
+    const avatarSeed = user.avatarSeed ?? user.username;
 
     return (
         <div className="flex items-center gap-4">
@@ -384,7 +344,7 @@ function ProfileCard(props: {
  * AchievementsCard displays the user's achievements and progress. - Similar styles to Leaderboard achievements.
  */
 function AchievementsCard(props: {
-    user: DbUser;
+    user: User;
     achievementPoints: number;
     achievements: Achievement[];
     unlockedSet: Set<string>;
@@ -404,9 +364,9 @@ function AchievementsCard(props: {
             </CardHeader>
             <CardContent className="space-y-4">
                 <div className="flex gap-3 flex-wrap">
-                    <Stat label="Won" value={(user as any).gamesWon ?? 0} />
-                    <Stat label="Played" value={(user as any).gamesPlayed ?? 0} />
-                    <Stat label="Score" value={(user as any).totalScore ?? 0} />
+                    <Stat label="Won" value={user.gamesWon ?? 0} />
+                    <Stat label="Played" value={user.gamesPlayed ?? 0} />
+                    <Stat label="Score" value={user.totalScore ?? 0} />
                     <Stat label="Achievement Points" value={achievementPoints} />
                 </div>
 
@@ -473,8 +433,8 @@ function AchievementsCard(props: {
  * CreatedRoomsCard displays the rooms created by the user with actions.
  */
 function CreatedRoomsCard(props: {
-    rooms: DbRoom[];
-    onJoin: (room: DbRoom) => void;
+    rooms: Room[];
+    onJoin: (room: Room) => void;
     onCopyLink: (roomId: string) => void;
     onDelete: (roomId: string) => void;
 }) {
@@ -501,7 +461,7 @@ function CreatedRoomsCard(props: {
                                     <div className="min-w-0">
                                         <div className="font-semibold truncate">{room.name}</div>
                                         <div className="text-sm text-muted-foreground">
-                                            {room.category} · {room.roundCount} rounds
+                                            {room.playlist.name} · {room.numberOfRounds} rounds
                                         </div>
                                         <div className="text-sm text-muted-foreground">
                                             Status: {room.roomStatus}

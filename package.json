@@ -8,20 +8,22 @@
         "dto"
     ],
     "scripts": {
-        "dev": "yarn workspace @guessthesong/dto build && concurrently -k -n @guessthesong/dto,backend,frontend \"yarn workspace @guessthesong/dto dev\" \"yarn workspace game-backend dev\" \"yarn workspace game dev\"",
+        "dev": "yarn workspace @guessthesong/dto build && concurrently -k -n @guessthesong/dto,backend,frontend \"yarn workspace @guessthesong/dto dev\" \"yarn workspace @guessthesong/backend dev\" \"yarn workspace @guessthesong/frontend dev\"",
         "dev:setup:env": "cp backend/.env.example backend/.env && cp frontend/.env.example frontend/.env && cp dto/.env.example dto/.env && cp .env.docker.example .env.docker",
-        "dev:backend": "yarn workspace game-backend dev",
-        "dev:frontend": "yarn workspace game dev",
-        "dev:db:setup": "yarn workspace game-backend db:setup",
+        "dev:backend": "yarn workspace @guessthesong/backend dev",
+        "dev:frontend": "yarn workspace @guessthesong/frontend dev",
+        "dev:db:setup": "yarn workspace @guessthesong/backend db:setup",
         "dev:cleanup": "rm -rf node_modules backend/node_modules frontend/node_modules dto/node_modules && rm -rf backend/dist frontend/dist dto/dist",
-        "build": "yarn workspace @guessthesong/dto build && yarn workspace game-backend build && yarn workspace game build",
+        "build": "yarn workspace @guessthesong/dto build && yarn workspace @guessthesong/backend build && yarn workspace @guessthesong/frontend build",
         "docker:build": "docker-compose up --build",
         "docker:down": "docker-compose down",
         "docker:db": "docker compose up -d db",
-        "docker:db:migrate": "docker compose -f docker-compose.yml run --rm backend yarn workspace game-backend db:migrate"
+        "docker:db:migrate": "docker compose -f docker-compose.yml run --rm backend yarn workspace @guessthesong/backend db:migrate"
     },
     "devDependencies": {
-        "concurrently": "^9.2.1"
+        "concurrently": "^9.2.1",
+        "prettier": "^3.8.1",
+        "vitest": "^4.0.18"
     },
     "dependencies": {
         "@radix-ui/react-select": "^2.2.6"

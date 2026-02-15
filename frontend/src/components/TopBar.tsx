@@ -2,8 +2,8 @@ import { Link, useLocation } from "react-router-dom";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
-import { routes } from "@/utils/routes";
-import { useAuth } from "@/providers/AuthProvider";
+import { routes } from "@/lib/routes";
+import { useAuth } from "@/providers/useAuth";
 
 export function TopBar() {
     const {

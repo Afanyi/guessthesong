@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
-import type { DbRoom } from "@guessthesong/dto";
+import type { Room, JoinRoomRequest, JoinRoomResponse } from "@guessthesong/dto";
 import {
     Dialog,
     DialogContent,
@@ -14,9 +14,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tooltipped } from "./Tooltipped";
-import { joinRoomApi } from "@/api/joinRoom";
-import { routes } from "@/utils/routes";
-import { useAuth } from "@/providers/AuthProvider";
+import { useApiRequest } from "@/hooks/useApiRequest";
+import { routes } from "@/lib/routes";
+import { useAuth } from "@/providers/useAuth";
 
 export function JoinRoomDialog({
     isOpen,
@@ -24,32 +24,27 @@ export function JoinRoomDialog({
     requestClose,
 }: {
     isOpen: boolean;
-    room: DbRoom | null;
+    room: Room | null;
     requestClose: () => void;
 }) {
     const navigate = useNavigate();
+    const { apiRequest } = useApiRequest();
 
     const { user: authUser, isLoggedIn } = useAuth();
     const username = authUser?.username ?? "";
 
     const [password, setPassword] = useState("");
     const [inProgress, setInProgress] = useState(false);
-    const [error, setError] = useState<string | null>(null);
+
+    const requiresPin = room?.pin != null;
 
     useEffect(() => {
         if (!isOpen) return;
-        setPassword("");
-        setError(null);
-        setInProgress(false);
-
-        // NOTE: current implementation hard locks for unauthenticated users: dialog should not be usable when logged out
         if (!isLoggedIn) {
             requestClose();
             navigate(routes.login);
         }
-    }, [isOpen, room?.id, isLoggedIn, navigate, requestClose]);
-
-    const requiresPin = (room as any)?.pin != null;
+    }, [isOpen, isLoggedIn, navigate, requestClose]);
 
     const whyCantSubmit = useMemo(() => {
         const issues: string[] = [];
@@ -67,23 +62,22 @@ export function JoinRoomDialog({
             navigate(routes.login);
             return;
         }
-        try {
-            setInProgress(true);
-            setError(null);
 
-            const wsToken = await joinRoomApi(room.id, {
-                userId: authUser.id,
-                password: requiresPin ? password.trim() : undefined,
-            });
+        const response = await apiRequest<JoinRoomRequest, JoinRoomResponse>(
+            `/rooms/${room.id}/join`,
+            "POST",
+            {
+                payload: {
+                    userId: authUser.id,
+                    playerName: username,
+                    password: requiresPin ? password.trim() : undefined,
+                },
+                setInProgress,
+            }
+        );
 
-            sessionStorage.setItem(`wsToken:${room.id}`, wsToken);
-
-            navigate(`${routes.room}/${room.id}`, { state: { wsToken } });
-        } catch (e) {
-            setError(e instanceof Error ? e.message : "Failed to join room");
-        } finally {
-            setInProgress(false);
-        }
+        sessionStorage.setItem(`wsToken:${room.id}`, response.wsToken);
+        navigate(`${routes.room}/${room.id}`, { state: { wsToken: response.wsToken } });
     };
 
     return (
@@ -95,12 +89,6 @@ export function JoinRoomDialog({
                 </DialogHeader>
 
                 <div className="space-y-4">
-                    {error && (
-                        <div className="rounded border border-red-300 bg-red-50 p-2 text-sm text-red-700">
-                            {error}
-                        </div>
-                    )}
-
                     <div>
                         <Label htmlFor="username">Username</Label>
 

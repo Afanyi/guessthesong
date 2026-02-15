@@ -21,18 +21,12 @@ export const user = pgTable(
             .notNull()
             .default(sql`gen_random_uuid()`),
     },
-    (table) => ({
-        username: unique().on(table.username),
-        email: unique("users_email_unique").on(table.email),
-
-        leaderboardIdx: index("users_leaderboard_idx").on(
-            table.totalScore,
-            table.gamesWon,
-            table.gamesPlayed
-        ),
-
-        usernameIdx: index("users_username_idx").on(table.username),
-    })
+    (table) => [
+        unique().on(table.username),
+        unique("users_email_unique").on(table.email),
+        index("users_leaderboard_idx").on(table.totalScore, table.gamesWon, table.gamesPlayed),
+        index("users_username_idx").on(table.username),
+    ]
 );
 
 export const userRelations = relations(user, ({ many }) => ({

@@ -1,34 +1,29 @@
 import { useEffect, useState } from "react";
-import { type LeaderboardEntry } from "@guessthesong/dto";
+import { type LeaderboardEntry, type LeaderboardResponse } from "@guessthesong/dto";
 import { UserAchievementsModal } from "./UserAchievements";
 
 import { PageShell } from "@/components/PageShell";
 import { Card, CardContent } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from "@/components/ui/table";
 import { dicebearUrl } from "../lib/avatar";
-
-import { fetchLeaderboard } from "../api/Leaderboard";
+import { useApiRequest } from "@/hooks/useApiRequest";
 
 export function Leaderboard() {
+    const { apiRequest } = useApiRequest();
     const [rows, setRows] = useState<LeaderboardEntry[]>([]);
-    const [error, setError] = useState<string | null>(null);
 
     const [selectedUser, setSelectedUser] = useState<LeaderboardEntry | null>(null);
 
     useEffect(() => {
-        fetchLeaderboard()
-            .then(setRows)
-            .catch((e) => setError(e.message));
-    }, []);
-
-    if (error)
-        return (
-            <PageShell title="Leaderboard" description="View the top players." >
-                <Card>
-                    <CardContent className="text-red-600">Error: {error}</CardContent>
-                </Card>
-            </PageShell>
-        );
+        apiRequest<never, LeaderboardResponse>("/leaderboard", "GET").then(setRows);
+    }, [apiRequest]);
 
     return (
         <PageShell

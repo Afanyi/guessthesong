@@ -38,12 +38,12 @@ export function Room() {
     const location = useLocation();
 
     const roomGameplayRef = useRef<RoomGameplayRef>(null);
+    const pendingMusicUrlRef = useRef<string | null>(null);
 
     const [roomState, setRoomState] = useState<ClientRoomState | null>(null);
     const [sendMessage, setSendMessage] = useState<((msg: ClientToServerMessage) => void) | null>(
         null
     );
-    const [pendingMusicUrl, setPendingMusicUrl] = useState<string | null>(null);
 
     const wsToken = useMemo(() => {
         if (!roomId) return null;
@@ -59,13 +59,14 @@ export function Room() {
     useEffect(() => {
         if (!roomId || !wsToken) return;
 
-        openWebsocket(`ws://localhost:3000/api/rooms/${roomId}/ws?token=${wsToken}`, (msg) => {
+        const baseUrl = `${window.location.protocol === "https:" ? "wss:" : "ws:"}//${window.location.host}`;
+        openWebsocket(`${baseUrl}/api/rooms/${roomId}/ws?token=${wsToken}`, (msg) => {
             console.log("Server sent WS message ", msg);
             if (msg.type === "startTimerAndMusic") {
                 if (roomGameplayRef.current) {
                     roomGameplayRef.current.restartTimerAndMusic(msg.musicUrl);
                 } else {
-                    setPendingMusicUrl(msg.musicUrl);
+                    pendingMusicUrlRef.current = msg.musicUrl;
                 }
             } else if (msg.type === "stopTimerAndMusic") {
                 roomGameplayRef.current?.stopTimerAndMusic();
@@ -77,13 +78,13 @@ export function Room() {
 
     // Handle pending music URL when room state changes to gameplay (fixes song start timing issue)
     useEffect(() => {
-        if (!pendingMusicUrl) return;
+        if (!pendingMusicUrlRef.current) return;
         if (roomState?.state !== "gameplay") return;
         if (!roomGameplayRef.current) return;
 
-        roomGameplayRef.current.restartTimerAndMusic(pendingMusicUrl);
-        setPendingMusicUrl(null);
-    }, [pendingMusicUrl, roomState]);
+        roomGameplayRef.current.restartTimerAndMusic(pendingMusicUrlRef.current);
+        pendingMusicUrlRef.current = null;
+    }, [roomState]);
 
     if (!roomId) return "Missing roomId";
     if (!wsToken) return "Missing wsToken. Please re-join the room from the Home page.";

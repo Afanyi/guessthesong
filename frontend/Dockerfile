@@ -1,26 +1,35 @@
-FROM node:20-alpine
+# --- Build Stage ---
+FROM node:20-alpine AS builder
 
 WORKDIR /app
 
-# Enable Yarn (classic) via corepack instead of npm -g yarn
+# Enable Yarn (classic) via corepack
 RUN corepack enable && corepack prepare yarn@1.22.22 --activate
 
-# Copy monorepo manifests (root + workspaces)
+# Copy monorepo manifests
 COPY package.json yarn.lock ./
 COPY backend/package.json backend/package.json
 COPY frontend/package.json frontend/package.json
 COPY dto/package.json dto/package.json
 
-# Install all workspace deps
+# Install all dependencies
 RUN yarn install --frozen-lockfile
 
-# Copy the rest of the repo
+# Copy the rest
 COPY . .
 
-# Build shared DTO package
-RUN yarn workspace @guessthesong/dto build
+# Build DTO and Frontend
+RUN yarn workspace @guessthesong/dto build && \
+    yarn workspace @guessthesong/frontend build
 
-EXPOSE 5173
+# --- Production Stage ---
+# Minimal image that just serves the built files
+FROM alpine:latest
 
-# Run the frontend workspace in dev mode
-CMD ["yarn", "workspace", "game", "dev", "--host", "0.0.0.0", "--port", "5173"]
+WORKDIR /app
+
+# Copy built frontend from builder
+COPY --from=builder /app/frontend/dist /frontend
+
+# Keep container running
+CMD ["sleep", "infinity"]

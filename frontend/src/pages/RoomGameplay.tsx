@@ -23,7 +23,7 @@ export const RoomGameplay = forwardRef<
     const [isDragging, setIsDragging] = useState(false);
     const dividerRef = useRef<HTMLDivElement>(null);
     const lastUpdateRef = useRef(0);
-    const soundRef = useRef<Howl | null>(null);
+    const [howl, setHowl] = useState<Howl | null>(null);
 
     const MIN_CHAT_WIDTH = 200;
     const MAX_CHAT_WIDTH = 500;
@@ -40,28 +40,30 @@ export const RoomGameplay = forwardRef<
                     setElapsedTime(0);
                     setIsTimerRunning(true);
 
-                    if (soundRef.current) {
-                        soundRef.current.stop();
-                        soundRef.current.unload();
+                    if (howl) {
+                        howl.stop();
+                        howl.unload();
                     }
-                    soundRef.current = new Howl({
-                        src: [musicUrl],
-                        autoplay: true,
-                        loop: true,
-                        onload: () => console.log("Audio loaded successfully"),
-                        onloaderror: (id, error) =>
-                            console.error("Audio load error:", { id, error }),
-                        onplayerror: (id, error) =>
-                            console.error("Audio play error:", { id, error }),
-                    });
+                    setHowl(
+                        new Howl({
+                            src: [musicUrl],
+                            autoplay: true,
+                            loop: true,
+                            onload: () => console.log("Audio loaded successfully"),
+                            onloaderror: (id, error) =>
+                                console.error("Audio load error:", { id, error }),
+                            onplayerror: (id, error) =>
+                                console.error("Audio play error:", { id, error }),
+                        })
+                    );
                 },
                 stopTimerAndMusic: () => {
                     setIsTimerRunning(false);
-                    if (soundRef.current) {
-                        soundRef.current.stop();
+                    if (howl) {
+                        howl.stop();
                     }
                 },
-            } satisfies RoomGameplayRef)
+            }) satisfies RoomGameplayRef
     );
 
     useEffect(() => {
@@ -76,12 +78,12 @@ export const RoomGameplay = forwardRef<
 
     useEffect(() => {
         return () => {
-            if (soundRef.current) {
-                soundRef.current.stop();
-                soundRef.current.unload();
+            if (howl) {
+                howl.stop();
+                howl.unload();
             }
         };
-    }, []);
+    }, [howl]);
 
     const commonEmojis = ["😀", "😂", "😍", "🎉", "🔥", "👍", "💯", "🎵", "🎸", "🎤"];
 
@@ -151,7 +153,7 @@ export const RoomGameplay = forwardRef<
 
                     {/* Main content area */}
                     <div className="flex-1 flex items-center justify-center">
-                        <Visualizer />
+                        <Visualizer howl={howl} />
                     </div>
 
                     {/* Progress bar */}
@@ -160,7 +162,7 @@ export const RoomGameplay = forwardRef<
                             <div
                                 className="bg-blue-500 h-full"
                                 style={{
-                                    width: `${(elapsedTime / roomState.options.roundTime) * 100}%`,
+                                    width: `${(elapsedTime / roomState.options.roundDurationSeconds) * 100}%`,
                                     transition: "width 0.05s linear",
                                 }}
                             ></div>
@@ -171,6 +173,7 @@ export const RoomGameplay = forwardRef<
                 {/* Draggable divider */}
                 <div
                     ref={dividerRef}
+                    data-testid="chat-divider"
                     onPointerDown={handlePointerDown}
                     onPointerMove={handlePointerMove}
                     onPointerUp={handlePointerUp}

@@ -1,7 +1,7 @@
 services:
     db:
         image: postgres:16
-        container_name: gts-db
+        container_name: guessthesong-db
         env_file:
             - .env.docker
         ports:
@@ -10,39 +10,68 @@ services:
             - postgres-data:/var/lib/postgresql/data
         healthcheck:
             test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
-            interval: 5s
-            timeout: 5s
+            interval: 0.1s
+            timeout: 20s
             retries: 20
+        networks:
+            - backend-network
 
     backend:
+        image: guessthesong-backend:latest
         build:
             context: .
             dockerfile: backend/Dockerfile
-        container_name: gts-backend
+        container_name: guessthesong-backend
         env_file:
             - .env.docker
-        ports:
-            - "3000:3000"
         depends_on:
             db:
                 condition: service_healthy
         command: >
-            sh -c "yarn workspace game-backend db:migrate &&
-                   yarn workspace game-backend dev"
+            sh -c "yarn workspace @guessthesong/backend db:push &&
+                   yarn workspace @guessthesong/backend dev"
         restart: on-failure
+        networks:
+            - backend-network
 
     frontend:
+        image: guessthesong-frontend:latest
         build:
             context: .
             dockerfile: frontend/Dockerfile
-        container_name: gts-frontend
+        container_name: guessthesong-frontend
         env_file:
             - .env.docker
-        ports:
-            - "5173:5173"
+        volumes:
+            - guessthesong-frontend:/frontend
         depends_on:
             backend:
                 condition: service_started
+        networks:
+            - backend-network
+
+    caddy:
+        image: caddy:alpine
+        build:
+            context: .
+            dockerfile: caddy/Dockerfile
+        container_name: guessthesong-caddy
+        ports:
+            - "80:80"
+            - "443:443"
+        volumes:
+            - ./Caddyfile:/etc/caddy/Caddyfile
+            - guessthesong-frontend:/frontend
+        depends_on:
+            - backend
+            - frontend
+        networks:
+            - backend-network
 
 volumes:
     postgres-data:
+    guessthesong-frontend:
+
+networks:
+    backend-network:
+        driver: bridge

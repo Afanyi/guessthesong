@@ -16,9 +16,13 @@ export function useApiRequest() {
         const url = `${API_BASE_URL}${path}`;
 
         try {
+            const accessToken = localStorage.getItem("accessToken");
             const options: RequestInit = {
                 method,
-                headers: { "Content-Type": "application/json" },
+                headers: {
+                    "Content-Type": "application/json",
+                    ...(accessToken ? { Authorization: `Bearer ${JSON.parse(accessToken)}` } : {}),
+                },
             };
 
             if (payload) {

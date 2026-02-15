@@ -1,22 +1,9 @@
-import * as React from "react";
-import { createContext, type ReactNode, useEffect } from "react";
+import { type ReactNode, useEffect } from "react";
 import { useLocalStorage } from "@/hooks/useLocalStorage.ts";
+import type { ColorMode } from "./colorMode.types.ts";
+import { ColorModeContext } from "./useColorMode.ts";
 
-export type ColorMode = "light" | "dark" | "system";
-
-interface ColorModeContextType {
-    colorMode: ColorMode;
-    isDarkMode: boolean;
-    setColorMode: (mode: ColorMode) => void;
-}
-
-const ColorModeContext = createContext<ColorModeContextType | undefined>(undefined);
-
-interface ColorModeProviderProps {
-    children: ReactNode;
-}
-
-export const ColorModeProvider = ({ children }: ColorModeProviderProps) => {
+export const ColorModeProvider = ({ children }: { children: ReactNode }) => {
     const [colorMode, setColorMode] = useLocalStorage<ColorMode>("colorMode", "system");
 
     // Get initial system preference
@@ -34,12 +21,4 @@ export const ColorModeProvider = ({ children }: ColorModeProviderProps) => {
             {children}
         </ColorModeContext.Provider>
     );
-};
-
-export const useColorMode = () => {
-    const context = React.useContext(ColorModeContext);
-    if (!context) {
-        throw new Error("useColorMode must be used within ColorModeProvider");
-    }
-    return context;
 };

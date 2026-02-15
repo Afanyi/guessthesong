@@ -3,3 +3,5 @@ dist
 build
 coverage
 *.log
+backend/public
+frontend/dist

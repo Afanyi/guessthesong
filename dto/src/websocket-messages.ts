@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { Playlist, RoomSpec } from "./shared-types";
+import { RoomSpec } from "./shared-types";
 
 // ServerRoomState is server-internal and defined there
 export const ClientRoomState = z
@@ -56,15 +56,6 @@ export type ServerToClientMessage = z.infer<typeof ServerToClientMessage>;
 
 export const ClientToServerMessage = z.discriminatedUnion("type", [
     z.object({
-        type: z.literal("configure"),
-        roomName: z.string(),
-        theme: Playlist,
-        allowExplicit: z.boolean(),
-        pin: z.string().optional(),
-        numberOfRounds: z.number().min(1).max(20),
-        roundDurationSeconds: z.number().min(10).max(300),
-    }),
-    z.object({
         type: z.literal("start"),
     }),
     z.object({
@@ -83,3 +74,36 @@ export const ClientToServerMessage = z.discriminatedUnion("type", [
     }),
 ]);
 export type ClientToServerMessage = z.infer<typeof ClientToServerMessage>;
+
+export const DownloadYoutubePlaylistServerToClientMessage = z.discriminatedUnion("type", [
+    z.object({
+        type: z.literal("videoDownloaded"),
+        id: z.string(),
+    }),
+    z.object({
+        type: z.literal("submitReady"),
+    }),
+    z.object({
+        type: z.literal("submitSuccessful"),
+    }),
+]);
+export type DownloadYoutubePlaylistServerToClientMessage = z.infer<
+    typeof DownloadYoutubePlaylistServerToClientMessage
+>;
+
+export const DownloadYoutubePlaylistClientToServerMessage = z.discriminatedUnion("type", [
+    z.object({
+        type: z.literal("submit"),
+        songs: z.array(
+            z.object({
+                id: z.string(),
+                newTitle: z.string(),
+            })
+        ),
+    }),
+    // TS exhaustiveness check only works with ≥ 2 cases
+    z.object({ type: z.literal("dummy") }),
+]);
+export type DownloadYoutubePlaylistClientToServerMessage = z.infer<
+    typeof DownloadYoutubePlaylistClientToServerMessage
+>;

@@ -8,9 +8,9 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Form } from "@/components/ui/form";
 import { FormInput } from "@/components/FormInput";
-import { handleFormError } from "@/utils/formErrorHandler";
-import { routes } from "@/utils/routes";
-import { useAuth } from "@/providers/AuthProvider";
+import { handleFormError } from "@/lib/formErrorHandler";
+import { routes } from "@/lib/routes";
+import { useAuth } from "@/providers/useAuth";
 
 const registerSchema = z.object({
     username: z.string().min(1, "Username is required"),

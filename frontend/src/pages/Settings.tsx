@@ -1,6 +1,7 @@
 import { PageShell } from "@/components/PageShell";
 import { Card, CardContent } from "@/components/ui/card";
-import { useColorMode, type ColorMode } from "../providers/ColorModeProvider";
+import { useColorMode } from "../providers/useColorMode";
+import type { ColorMode } from "../providers/colorMode.types";
 
 export function Settings() {
     const { colorMode, isDarkMode, setColorMode } = useColorMode();
@@ -10,10 +11,7 @@ export function Settings() {
     const handleChange = (value: ColorMode) => setColorMode(value);
 
     return (
-        <PageShell
-            title="Settings"
-            description="Customize your appearance preferences."
-        >
+        <PageShell title="Settings" description="Customize your appearance preferences.">
             <Card className="shadow-sm">
                 <CardContent className="space-y-4 p-6">
                     <div className="space-y-2">

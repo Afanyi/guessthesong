@@ -1,62 +1,11 @@
 import { useNavigate } from "react-router-dom";
 
-import { createContext, type ReactNode, useCallback, useContext, useEffect } from "react";
-import { routes } from "@/utils/routes";
+import { type ReactNode, useCallback, useEffect } from "react";
+import { routes } from "@/lib/routes.ts";
 import { useApiRequest } from "@/hooks/useApiRequest";
 import { useLocalStorage } from "@/hooks/useLocalStorage.ts";
-
-export type User = {
-    id: string;
-    email: string;
-    username: string;
-    iat: number;
-    exp: number;
-    iss: string;
-};
-
-export type LoginData = {
-    email: string;
-    password: string;
-};
-export type RegisterData = {
-    username: string;
-    email: string;
-    password: string;
-};
-
-type AuthContext = {
-    user: User | null;
-    accessToken: string | null;
-    isLoggedIn: boolean;
-    actions: {
-        onLogout: () => void;
-        onLogin: (loginData: LoginData) => Promise<void>;
-        onRegister: (registerData: RegisterData) => Promise<void>;
-        onTokenUpdated: (accessToken: string) => void; // JWT updated
-    };
-};
-
-export type ValidationErrorDetail = {
-    code: string;
-    minimum?: number;
-    type: string;
-    inclusive?: boolean;
-    exact?: boolean;
-    message: string;
-    path: string[];
-};
-
-export class ValidationError extends Error {
-    public errors: ValidationErrorDetail[];
-
-    constructor(errors: ValidationErrorDetail[]) {
-        super("Validation Error");
-        this.name = "ValidationError";
-        this.errors = errors;
-    }
-}
-
-const authContext = createContext<AuthContext | null>(null);
+import type { User, LoginData, RegisterData } from "./auth.types.ts";
+import { authContext, isUser } from "./useAuth.ts";
 
 /**
  * Checks if the given token is expired.
@@ -116,7 +65,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
                     {
                         accessToken: string;
                     }
-                >(routes.api.login, "POST", {
+                >("/auth/login", "POST", {
                     payload: { email, password },
                 });
 
@@ -134,12 +83,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         async (registerData: RegisterData) => {
             try {
                 // Backend-DB/User-DTO kennt username, nicht firstName/lastName
-                await apiRequest<
-                    RegisterData,
-                    {
-                        user: unknown;
-                    }
-                >(routes.api.register, "POST", {
+                await apiRequest<RegisterData, unknown>("/auth/register", "POST", {
                     payload: {
                         email: registerData.email,
                         password: registerData.password,
@@ -191,28 +135,4 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
             {children}
         </authContext.Provider>
     );
-};
-
-/**
- * Type guard to check if a given object conforms to the User type.
- * @param possibleUser - The object to be checked.
- * @returns True if the object is a User, false otherwise.
- */
-const isUser = (possibleUser: Record<string, unknown> | null): possibleUser is User => {
-    if (possibleUser === null) return false;
-
-    return "id" in possibleUser && "email" in possibleUser && "username" in possibleUser;
-};
-
-/**
- * Custom hook to access the AuthContext.
- * @returns The AuthContext value.
- * @throws Error if used outside of an AuthProvider.
- */
-export const useAuth = () => {
-    const context = useContext(authContext);
-    if (!context) {
-        throw new Error("useAuth must be used within the AuthProvider");
-    }
-    return context;
 };

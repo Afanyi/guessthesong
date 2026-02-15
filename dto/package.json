@@ -12,10 +12,18 @@
     "scripts": {
         "build": "tsc -b",
         "dev": "tsc -b --watch",
-        "clean": "trash dist || true"
+        "clean": "trash dist || true",
+        "format:check": "prettier --check .",
+        "lint": "eslint src",
+        "typecheck": "tsc -b",
+        "test": "vitest --run --passWithNoTests"
     },
     "devDependencies": {
-        "typescript": "~5.9.3"
+        "@eslint/js": "^9.39.1",
+        "eslint": "^9.39.1",
+        "typescript": "~5.9.3",
+        "typescript-eslint": "^8.46.3",
+        "vitest": "^4.0.18"
     },
     "dependencies": {
         "drizzle-zod": "^0.8.3",

@@ -1,14 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
-import { z } from "zod";
 import {
-    selectAchievementSchema,
-    selectUserAchievementSchema,
     type LeaderboardEntry,
+    type Achievement,
+    type UserAchievement,
+    GetAchievementsResponse,
+    GetUserAchievementsResponse,
 } from "@guessthesong/dto";
-import { fetchAllAchievements, fetchUserUnlocked } from "../api/user_achievement";
-
-type Achievement = z.infer<typeof selectAchievementSchema>;
-type UserAchievement = z.infer<typeof selectUserAchievementSchema>;
+import { useApiRequest } from "@/hooks/useApiRequest";
 
 export function UserAchievementsModal({
     user,
@@ -17,23 +15,24 @@ export function UserAchievementsModal({
     user: LeaderboardEntry;
     onClose: () => void;
 }) {
+    const { apiRequest } = useApiRequest();
     const [all, setAll] = useState<Achievement[]>([]);
+    const [allLoading, setAllLoading] = useState(true);
     const [unlocked, setUnlocked] = useState<UserAchievement[]>([]);
-    const [err, setErr] = useState<string | null>(null);
-    const [loading, setLoading] = useState(true);
+    const [unlockedLoading, setUnlockedLoading] = useState(true);
 
     useEffect(() => {
-        setErr(null);
-        setLoading(true);
-
-        Promise.all([fetchAllAchievements(), fetchUserUnlocked(user.id)])
-            .then(([allA, unlockedA]) => {
-                setAll(allA);
-                setUnlocked(unlockedA);
-            })
-            .catch((e) => setErr(e.message))
-            .finally(() => setLoading(false));
-    }, [user.id]);
+        Promise.all([
+            apiRequest<never, GetAchievementsResponse>("/achievements", "GET", {
+                setInProgress: setAllLoading,
+            }).then(setAll),
+            apiRequest<never, GetUserAchievementsResponse>(
+                `/users/${user.id}/achievements`,
+                "GET",
+                { setInProgress: setUnlockedLoading }
+            ).then(setUnlocked),
+        ]);
+    }, [apiRequest, user.id]);
 
     const unlockedSet = useMemo(() => new Set(unlocked.map((x) => x.achievementId)), [unlocked]);
 
@@ -77,6 +76,7 @@ export function UserAchievementsModal({
 
     return (
         <div
+            data-testid="achievements-overlay"
             onClick={onClose}
             style={{
                 position: "fixed",
@@ -90,6 +90,7 @@ export function UserAchievementsModal({
             }}
         >
             <div
+                data-testid="achievements-content"
                 onClick={(e) => e.stopPropagation()}
                 style={{
                     width: "min(760px, 100%)",
@@ -126,10 +127,9 @@ export function UserAchievementsModal({
                     </button>
                 </div>
 
-                {loading && <div style={{ marginTop: 10 }}>Loading...</div>}
-                {err && <div style={{ marginTop: 10, color: "red" }}>{err}</div>}
-
-                {!loading && !err && (
+                {allLoading || unlockedLoading ? (
+                    <div style={{ marginTop: 10 }}>Loading...</div>
+                ) : (
                     <>
                         <div style={{ display: "flex", gap: 12, marginTop: 12, flexWrap: "wrap" }}>
                             <Stat label="Won" value={user.gamesWon} />
