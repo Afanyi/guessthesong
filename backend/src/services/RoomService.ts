@@ -214,7 +214,10 @@ export class RoomService {
 
             if (msg.type === "chat") flow.processChatMessage(user.id, playerName, msg.text);
             else if (msg.type === "reaction") flow.processReactionClicked(user.id, msg.emoji);
-            else if (msg.type === "start") void flow.processStartClicked();
+            else if (msg.type === "start")
+                void Promise.resolve(flow.processStartClicked()).catch((err: unknown) => {
+                    console.error("processStartClicked failed", err);
+                });
             else if (msg.type === "stop") flow.processStopClicked();
             // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
             else if (msg.type === "skip") flow.processSkipClicked();
@@ -223,7 +226,7 @@ export class RoomService {
 
         // 7) cleanup on close
         ws.on("close", () => {
-            flow.detachPlayerWebsocket(playerName);
+            flow.detachPlayerWebsocket(userId);
         });
     }
 }

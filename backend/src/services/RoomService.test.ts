@@ -754,7 +754,7 @@ describe("RoomService", () => {
             // Trigger close handler
             closeHandler();
 
-            expect(mockFlow.detachPlayerWebsocket).toHaveBeenCalledWith("TestUser");
+            expect(mockFlow.detachPlayerWebsocket).toHaveBeenCalledWith("user-1");
         });
 
         it("should handle websocket when readyState is not OPEN", async () => {
