@@ -1,12 +1,16 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { UserService } from "./UserService";
+
+import type { UpdateUserRequest } from "@guessthesong/dto";
+
 import type { Database } from "../database";
 import { Jwt } from "../utils/jwt";
-import type { UpdateUserRequest } from "@guessthesong/dto";
+import { PasswordHasher } from "../utils/password-hasher";
+import { UserService } from "./UserService";
 
 describe("UserService", () => {
     let mockDb: any;
     let mockJwt: any;
+    let mockPasswordHasher: any;
     let userService: UserService;
 
     beforeEach(() => {
@@ -24,7 +28,15 @@ describe("UserService", () => {
             generateToken: vi.fn(),
         };
 
-        userService = new UserService(mockDb as unknown as Database, mockJwt as unknown as Jwt);
+        mockPasswordHasher = {
+            hashPassword: vi.fn(async (p: string) => `hashed:${p}`),
+        };
+
+        userService = new UserService(
+            mockDb as unknown as Database,
+            mockJwt as unknown as Jwt,
+            mockPasswordHasher as unknown as PasswordHasher
+        );
     });
 
     describe("updateUser", () => {
@@ -56,7 +68,10 @@ describe("UserService", () => {
 
             const result = await userService.updateUser(userId, updateData);
 
-            expect(result.user).toEqual(updatedUser);
+            expect(result.user).toEqual({
+                ...updatedUser,
+                password: undefined,
+            });
             expect(result.accessToken).toBe("new-token");
             expect(mockJwt.generateToken).toHaveBeenCalledWith({
                 email: updatedUser.email,

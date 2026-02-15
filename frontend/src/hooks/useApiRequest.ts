@@ -39,10 +39,15 @@ export function useApiRequest() {
                     `Status: ${response.status}`,
                     `Message: ${response.statusText}`
                 );
+
+                const errorText = await response.text();
+
                 toast.error("API Error", {
-                    description: await response.text(),
+                    description: errorText,
                 });
-                throw new Error(`${method} ${path} failed with status ${response.status}`);
+                throw new Error(
+                    errorText || `${method} ${path} failed with status ${response.status}`
+                );
             }
 
             if (response.status === 201 /* Created */ || response.status === 204 /* No Content */) {

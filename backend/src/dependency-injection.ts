@@ -37,7 +37,7 @@ export async function run() {
     const authService = new AuthService(db, passwordHasher, jwt);
     const authMiddleware = new AuthMiddleware(jwt, db);
     const roomService = new RoomService(db, roomFlowManager, envService);
-    const userService = new UserService(db, jwt);
+    const userService = new UserService(db, jwt, passwordHasher);
 
     // Initialize seeding
     const seedService = new Seeder(db, roomService, passwordHasher);

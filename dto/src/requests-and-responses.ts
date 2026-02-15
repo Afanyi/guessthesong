@@ -10,23 +10,31 @@ import {
 
 // User request/response types
 export const CreateUserRequest = z.object({
-    username: z.string().min(3).max(256),
-    email: z.email(),
-    password: z.string().min(8),
+    username: z
+        .string()
+        .min(3, "Username must be at least 3 characters")
+        .max(256, "Username must be at most 256 characters"),
+    email: z.email("Email must be a valid email address"),
+    password: z.string().min(8, "Password must be at least 8 characters"),
     avatarStyle: z.string().min(1).max(64).optional(),
     avatarSeed: z.string().min(1).max(128).optional(),
 });
 export type CreateUserRequest = z.infer<typeof CreateUserRequest>;
 
 export const LoginRequest = z.object({
-    email: z.email(),
-    password: z.string().min(8),
+    email: z.email("Email must be a valid email address"),
+    password: z.string().min(8, "Password must be at least 8 characters"),
 });
 export type LoginRequest = z.infer<typeof LoginRequest>;
 
 export const UpdateUserRequest = z.object({
-    username: z.string().min(3).max(256).optional(),
-    email: z.email().optional(),
+    username: z
+        .string()
+        .min(3, "Username must be at least 3 characters")
+        .max(256, "Username must be at most 256 characters")
+        .optional(),
+    email: z.email("Email must be a valid email address").optional(),
+    password: z.string().min(8, "New password must be at least 8 characters").optional(),
     avatarStyle: z.string().min(1).max(64).optional(),
     avatarSeed: z.string().min(1).max(128).optional(),
 });

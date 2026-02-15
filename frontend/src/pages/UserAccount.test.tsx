@@ -1,8 +1,9 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, act, waitFor } from "@testing-library/react";
-import { UserAccount } from "./UserAccount";
 import { BrowserRouter } from "react-router-dom";
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { render, screen, act, waitFor, fireEvent } from "@testing-library/react";
 import { toast } from "sonner";
+
+import { UserAccount } from "./UserAccount";
 
 const mockApiRequest = vi.fn();
 
@@ -34,6 +35,7 @@ vi.mock("sonner", () => ({
     toast: {
         success: vi.fn(),
         error: vi.fn(),
+        message: vi.fn(),
     },
 }));
 
@@ -123,8 +125,8 @@ describe("UserAccount", () => {
                 return { user: { id: "1", username: "testuser", email: "test@example.com" } };
             if (path === "/users" && method === "PUT") {
                 return {
-                    user: { id: "1", username: "newuser", email: "new@example.com" },
-                    accessToken: "newtoken",
+                    user: { id: "1", username: "testuser", email: "test@example.com" },
+                    accessToken: null,
                 };
             }
             return [];
@@ -134,10 +136,23 @@ describe("UserAccount", () => {
             renderWithRouter(<UserAccount />);
         });
 
+        const newPasswordInput = screen.getByLabelText(/New password/i);
+        await act(async () => {
+            fireEvent.change(newPasswordInput, { target: { value: "newpassword123" } });
+        });
+
         const saveButton = screen.getByText(/Save changes/i);
         await act(async () => {
             saveButton.click();
         });
+
+        expect(mockApiRequest).toHaveBeenCalledWith(
+            "/users",
+            "PUT",
+            expect.objectContaining({
+                payload: expect.objectContaining({ password: "newpassword123" }),
+            })
+        );
 
         expect(toast.success).toHaveBeenCalledWith("Profile updated");
     });
@@ -156,12 +171,31 @@ describe("UserAccount", () => {
             renderWithRouter(<UserAccount />);
         });
 
+        const newPasswordInput = screen.getByLabelText(/New password/i);
+        await act(async () => {
+            fireEvent.change(newPasswordInput, { target: { value: "newpassword123" } });
+        });
+
         const saveButton = screen.getByText(/Save changes/i);
         await act(async () => {
             saveButton.click();
         });
 
         expect(toast.error).toHaveBeenCalledWith("Update failed", expect.anything());
+    });
+
+    it("does not call PUT when nothing changed", async () => {
+        await act(async () => {
+            renderWithRouter(<UserAccount />);
+        });
+
+        const saveButton = screen.getByText(/Save changes/i);
+        await act(async () => {
+            saveButton.click();
+        });
+
+        expect(mockApiRequest).not.toHaveBeenCalledWith("/users", "PUT", expect.anything());
+        expect(toast.message).toHaveBeenCalledWith("No changes to save");
     });
 
     it("handles account deletion", async () => {
