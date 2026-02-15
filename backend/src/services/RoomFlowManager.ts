@@ -458,7 +458,9 @@ export class RoomFlowManager {
                     })),
                 });
             }
-        })();
+        })().catch((err: unknown) => {
+            console.error("Failed to restore room flows from DB", err);
+        });
     }
 
     public startRoomFlow(

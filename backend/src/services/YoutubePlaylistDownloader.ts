@@ -67,7 +67,9 @@ export class YoutubePlaylistDownloader {
                         })
                     );
                     wsSend({ type: "submitSuccessful" });
-                })();
+                })().catch((err: unknown) => {
+                    console.error("Failed to persist downloaded playlist", err);
+                });
             } else if (
                 msg.type === "dummy" // eslint-disable-line @typescript-eslint/no-unnecessary-condition
             ) {
@@ -82,7 +84,9 @@ export class YoutubePlaylistDownloader {
             DownloadYoutubePlaylistClientToServerMessage,
             handleClientMessage
         );
-        void downloadInBackground(wsSend);
+        void downloadInBackground(wsSend).catch((err: unknown) => {
+            console.error("YouTube playlist download failed", err);
+        });
         return { metadata, wsUrl };
     }
 }

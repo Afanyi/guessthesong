@@ -325,7 +325,17 @@ export class Routes {
         router.ws("/rooms/:roomId/ws", (ws, req) => {
             const roomId = z.string().parse(req.params.roomId);
 
-            void this.roomService.acceptConnection(ws, roomId, req.query.token);
+            // Catch errors from joinRoom and close WS if any occur (e.g. invalid token etc.)
+            void this.roomService
+                .acceptConnection(ws, roomId, req.query.token)
+                .catch((err: unknown) => {
+                    console.error(`WS acceptConnection failed for room ${roomId}:`, err);
+                    try {
+                        ws.close();
+                    } catch {
+                        // ignore
+                    }
+                });
         });
 
         router.ws("/ws/:id", (ws, req) => {
