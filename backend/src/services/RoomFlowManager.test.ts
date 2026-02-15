@@ -116,7 +116,28 @@ describe("RoomFlow", () => {
 
             (roomFlow as any).state = {
                 gameplay: {
-                    players: [],
+                    players: [
+                        {
+                            id: "user-1",
+                            name: "Player 1",
+                            send: undefined,
+                            done: false,
+                            points: 0,
+                            avatarStyle: "avataaars",
+                            avatarSeed: "seed-1",
+                            currentReaction: undefined,
+                        },
+                        {
+                            id: "user-2",
+                            name: "Player 2",
+                            send: undefined,
+                            done: false,
+                            points: 0,
+                            avatarStyle: "avataaars",
+                            avatarSeed: "seed-2",
+                            currentReaction: undefined,
+                        },
+                    ],
                     chat: [],
                     songSelection: [{ title: "Song 1", url: "http://localhost/songs/1.mp3" }],
                     currentRound: {
@@ -141,8 +162,10 @@ describe("RoomFlow", () => {
             }).totalPoints;
 
             const gameplay = (roomFlow as any).state.gameplay;
-            expect(gameplay.players[0].done).toBe(true);
-            expect(gameplay.players[0].points).toBe(expected);
+            const p1 = gameplay.players.find((p: any) => p.id === "user-1");
+
+            expect(p1.done).toBe(true);
+            expect(p1.points).toBe(expected);
 
             vi.restoreAllMocks();
         });
