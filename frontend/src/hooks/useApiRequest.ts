@@ -45,6 +45,10 @@ export function useApiRequest() {
                 throw new Error(`${method} ${path} failed with status ${response.status}`);
             }
 
+            if (response.status === 201 /* Created */ || response.status === 204 /* No Content */) {
+                return undefined as TResponse;
+            }
+
             return await response.json();
         } catch (error) {
             if (setInProgress) setInProgress(false);

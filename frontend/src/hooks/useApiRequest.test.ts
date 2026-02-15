@@ -4,6 +4,13 @@ import { useApiRequest } from "./useApiRequest";
 
 global.fetch = vi.fn();
 
+vi.mock("sonner", () => ({
+    toast: {
+        error: vi.fn(),
+        success: vi.fn(),
+    },
+}));
+
 describe("useApiRequest", () => {
     beforeEach(() => {
         vi.clearAllMocks();
@@ -58,13 +65,58 @@ describe("useApiRequest", () => {
         expect(response).toEqual(mockResponse);
     });
 
+    it("returns undefined for 201 Created", async () => {
+        const json = vi.fn();
+        (
+            global.fetch as unknown as { mockResolvedValueOnce: (val: unknown) => void }
+        ).mockResolvedValueOnce({
+            ok: true,
+            status: 201,
+            statusText: "Created",
+            json,
+        });
+
+        const { result } = renderHook(() => useApiRequest());
+        let response: unknown;
+
+        await act(async () => {
+            response = await result.current.apiRequest("/test-endpoint", "POST", {});
+        });
+
+        expect(response).toBeUndefined();
+        expect(json).not.toHaveBeenCalled();
+    });
+
+    it("returns undefined for 204 No Content", async () => {
+        const json = vi.fn();
+        (
+            global.fetch as unknown as { mockResolvedValueOnce: (val: unknown) => void }
+        ).mockResolvedValueOnce({
+            ok: true,
+            status: 204,
+            statusText: "No Content",
+            json,
+        });
+
+        const { result } = renderHook(() => useApiRequest());
+        let response: unknown;
+
+        await act(async () => {
+            response = await result.current.apiRequest("/test-endpoint", "DELETE", {});
+        });
+
+        expect(response).toBeUndefined();
+        expect(json).not.toHaveBeenCalled();
+    });
+
     it("handles API errors", async () => {
         (
             global.fetch as unknown as { mockResolvedValueOnce: (val: unknown) => void }
         ).mockResolvedValueOnce({
             ok: false,
             status: 400,
-            json: async () => ({ message: "Bad request" }),
+            statusText: "Bad Request",
+            text: async () => "Bad request",
         });
 
         const { result } = renderHook(() => useApiRequest());
@@ -107,7 +159,8 @@ describe("useApiRequest", () => {
         ).mockResolvedValueOnce({
             ok: false,
             status: 500,
-            json: async () => ({ message: "Server error" }),
+            statusText: "Internal Server Error",
+            text: async () => "Internal Server Error",
         });
 
         const { result } = renderHook(() => useApiRequest());

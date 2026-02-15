@@ -103,7 +103,7 @@ Create the .env files:
 
 In all .env files, set the missing values according to the contained instructions
 
-Run the database via Docker while keeping the application code on your host for hot-reloading.
+Run the database via Docker while keeping the application code on your host for hot-reloading. You can view the database with e.g. `pgAdmin 4` on current port `5435` (make sure the database exists before initializing if you update the port in .env files).
 
 ```bash
 yarn install
@@ -111,6 +111,8 @@ yarn docker:db # start the database
 yarn workspace @guessthesong/backend db:push # initialize the database
 yarn dev # start backend and frontend
 ```
+
+Download the local test songs to run with the seeded meta-data in the database as described in `backend/public/.gitignore` and place them in `backend/public/songs`.
 
 In the default configuration, the application is reachable at http://localhost:5173 (with the backend at http://localhost:3000).
 
@@ -273,20 +275,19 @@ This is a summary of the commit history
     - added the settings page
     - added a dialog to create a new room
     - persistent rooms
-    - user authentication (login + register) - this is falsely credited to Nui in the commit log. See: 
-    We were working on the same repository in Git and both made multiple changes across several files in parallel. This led to a merge conflict because our branches had overlapping modifications. We first merged one branch successfully. However, when we tried to merge Nick’s branch afterwards, a large number of conflicts appeared. We manually copied and inserted the parts of the merge request into the files. Because of the way we resolved the merge conflicts, many of Nick’s commits are not visible in the repository graph or its commit history. However, those commits are included in the previously closed merge requests (see link below)
-    https://code.fbi.h-da.de/guessthesong/guessthesong/-/merge_requests/13/commits
+    - user authentication (login + register) - this is falsely credited to Nui in the commit log. See:
+      We were working on the same repository in Git and both made multiple changes across several files in parallel. This led to a merge conflict because our branches had overlapping modifications. We first merged one branch successfully. However, when we tried to merge Nick’s branch afterwards, a large number of conflicts appeared. We manually copied and inserted the parts of the merge request into the files. Because of the way we resolved the merge conflicts, many of Nick’s commits are not visible in the repository graph or its commit history. However, those commits are included in the previously closed merge requests (see link below)
+      https://code.fbi.h-da.de/guessthesong/guessthesong/-/merge_requests/13/commits
     - revamp frontend UI to be consistent and pretty
     - added Visualizer.tsx
 - Nui:
-    - housekeeping: merging MRs, setting up Yarn and Docker, refactoring, fixing bugs
+    - housekeeping: reviewing, fixing and merging MRs, setting up Yarn and Docker, refactoring, cleanup (legacy code etc.), fixing bugs, responsible for working main
     - the user account page
-    - support Blasius in development
+    - support Blasius in development (_old_ Youtube implementation)
 - Youssef:
     - added a CI and Dockerfiles
-    - added database schemas ,repository, controller , routes ,dto/ validation/ frontend api requests  
-    and associated CRUD endpoints
-    -made the voll connection between frontend dto and backend making them connecting to each other
+    - added provisional database schemas and associated CRUD endpoints
+    - frontend and backend tests ([got reworked towards the end](#clean-up))
     - leaderboard frontend and backend
     - achievements frontend and backend
     - integration test for all main funktions and scenerios
@@ -312,6 +313,7 @@ For continued maintainability, a large-scale clean-up was done
 - competing endpoint invocation standards were consolidated to `useApiRequest.ts`
 - cluttered and sprawling endpoint implementation standards was reduced to a consistenly dependency-injected service model
 - dto objects were consolidated to the initial standard, also plucking out non-sensical and unused definitions
+- old tests got updated to reflect new structure
 
 With this clean-up, complete ESLint coverage was able to built on top, as well as a comprehensive test suite.
 
