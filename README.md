@@ -281,12 +281,13 @@ This is a summary of the commit history
     - revamp frontend UI to be consistent and pretty
     - added Visualizer.tsx
 - Nui:
-    - housekeeping: merging MRs, setting up Yarn and Docker, refactoring, fixing bugs
+    - housekeeping: reviewing, fixing and merging MRs, setting up Yarn and Docker, refactoring, cleanup (legacy code etc.), fixing bugs, responsible for working main
     - the user account page
-    - support Blasius in development
+    - support Blasius in development (_old_ Youtube implementation)
 - Youssef:
     - added a CI and Dockerfiles
     - added provisional database schemas and associated CRUD endpoints
+    - frontend and backend tests ([got reworked towards the end](#clean-up))
     - leaderboard frontend and backend
     - achievements frontend and backend
 
@@ -309,6 +310,7 @@ For continued maintainability, a large-scale clean-up was done
 - competing endpoint invocation standards were consolidated to `useApiRequest.ts`
 - cluttered and sprawling endpoint implementation standards was reduced to a consistenly dependency-injected service model
 - dto objects were consolidated to the initial standard, also plucking out non-sensical and unused definitions
+- old tests got updated to reflect new structure
 
 With this clean-up, complete ESLint coverage was able to built on top, as well as a comprehensive test suite.
 
