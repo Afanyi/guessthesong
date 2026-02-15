@@ -48,6 +48,7 @@ export function UserAccount() {
 
     const [username, setUsername] = useState("");
     const [email, setEmail] = useState("");
+    const [newPassword, setNewPassword] = useState("");
 
     useEffect(() => {
         (async () => {
@@ -131,30 +132,53 @@ export function UserAccount() {
     const onSaveProfile = async () => {
         if (!user) return;
 
+        const trimmedUsername = username.trim();
+        const trimmedEmail = email.trim();
+        const trimmedPassword = newPassword.trim();
+
+        if (trimmedPassword && trimmedPassword.length < 8) {
+            toast.error("Update failed", {
+                description: "Password must be at least 8 characters.",
+            });
+            return;
+        }
+
+        const payload: {
+            username?: string;
+            email?: string;
+            password?: string;
+        } = {
+            username: trimmedUsername || undefined,
+            email: trimmedEmail || undefined,
+            password: trimmedPassword || undefined,
+        };
+
+        // Optional: avoid request if nothing changed (incl. no password)
+        const nothingChanged =
+            trimmedUsername === (user.username ?? "") &&
+            trimmedEmail === (user.email ?? "") &&
+            !trimmedPassword;
+
+        if (nothingChanged) {
+            toast.message("No changes to save");
+            return;
+        }
+
         try {
             setSaving(true);
 
             const { user: updated, accessToken: newToken } = await apiRequest<
-                {
-                    username?: string;
-                    email?: string;
-                },
-                {
-                    user: User;
-                    accessToken: string | null;
-                }
-            >("/users", "PUT", {
-                payload: {
-                    username: username.trim() || undefined,
-                    email: email.trim() || undefined,
-                },
-            });
+                typeof payload,
+                { user: User; accessToken: string | null }
+            >("/users", "PUT", { payload });
 
             setUser(updated);
+            if (newToken) onTokenUpdated(newToken);
 
-            if (newToken) {
-                onTokenUpdated(newToken);
+            if (trimmedPassword) {
+                setNewPassword("");
             }
+
             toast.success("Profile updated");
         } catch (e) {
             toast.error("Update failed", {
@@ -215,8 +239,10 @@ export function UserAccount() {
                 saving={saving}
                 onChangeUsername={setUsername}
                 onChangeEmail={setEmail}
+                newPassword={newPassword}
                 onSave={onSaveProfile}
                 onDelete={onDeleteAccount}
+                onChangeNewPassword={setNewPassword}
             />
 
             <YoutubeImporter />
@@ -290,13 +316,25 @@ function AccountHeader({ user }: { user: User }) {
 function ProfileCard(props: {
     username: string;
     email: string;
+    newPassword: string;
     saving: boolean;
     onChangeUsername: (v: string) => void;
     onChangeEmail: (v: string) => void;
+    onChangeNewPassword: (v: string) => void;
     onSave: () => void;
     onDelete: () => void;
 }) {
-    const { username, email, saving, onChangeUsername, onChangeEmail, onSave, onDelete } = props;
+    const {
+        username,
+        email,
+        newPassword,
+        saving,
+        onChangeUsername,
+        onChangeEmail,
+        onChangeNewPassword,
+        onSave,
+        onDelete,
+    } = props;
 
     return (
         <Card>
@@ -326,6 +364,20 @@ function ProfileCard(props: {
                             disabled={saving}
                         />
                     </div>
+                </div>
+
+                <div className="space-y-2">
+                    <Label htmlFor="newPassword">New password</Label>
+                    <Input
+                        id="newPassword"
+                        type="password"
+                        value={newPassword}
+                        onChange={(e) => onChangeNewPassword(e.target.value)}
+                        disabled={saving}
+                        autoComplete="new-password"
+                        placeholder="Leave blank to keep current password"
+                    />
+                    <div className="text-xs text-muted-foreground">Minimum 8 characters</div>
                 </div>
             </CardContent>
             <CardFooter className="justify-between gap-3">

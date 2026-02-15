@@ -40,6 +40,18 @@ export class AuthMiddleware {
         try {
             const user = await this.db.query.user.findFirst({
                 where: (user, { eq }) => eq(user.id, token.id),
+                columns: {
+                    id: true,
+                    createdAt: true,
+                    updatedAt: true,
+                    username: true,
+                    email: true,
+                    gamesWon: true,
+                    gamesPlayed: true,
+                    totalScore: true,
+                    avatarStyle: true,
+                    avatarSeed: true,
+                },
             });
             if (user) {
                 req.user = user;

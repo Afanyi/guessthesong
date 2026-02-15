@@ -34,6 +34,7 @@ export const UpdateUserRequest = z.object({
         .max(256, "Username must be at most 256 characters")
         .optional(),
     email: z.email("Email must be a valid email address").optional(),
+    password: z.string().min(8, "New password must be at least 8 characters").optional(),
     avatarStyle: z.string().min(1).max(64).optional(),
     avatarSeed: z.string().min(1).max(128).optional(),
 });
