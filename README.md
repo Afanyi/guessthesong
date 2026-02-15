@@ -103,7 +103,7 @@ Create the .env files:
 
 In all .env files, set the missing values according to the contained instructions
 
-Run the database via Docker while keeping the application code on your host for hot-reloading.
+Run the database via Docker while keeping the application code on your host for hot-reloading. You can view the database with e.g. `pgAdmin 4` on current port `5435` (make sure the database exists before initializing if you update the port in .env files).
 
 ```bash
 yarn install
@@ -111,6 +111,8 @@ yarn docker:db # start the database
 yarn workspace @guessthesong/backend db:push # initialize the database
 yarn dev # start backend and frontend
 ```
+
+Download the local test songs to run with the seeded meta-data in the database as described in `backend/public/.gitignore` and place them in `backend/public/songs`.
 
 In the default configuration, the application is reachable at http://localhost:5173 (with the backend at http://localhost:3000).
 
@@ -273,9 +275,9 @@ This is a summary of the commit history
     - added the settings page
     - added a dialog to create a new room
     - persistent rooms
-    - user authentication (login + register) - this is falsely credited to Nui in the commit log. See: 
-    We were working on the same repository in Git and both made multiple changes across several files in parallel. This led to a merge conflict because our branches had overlapping modifications. We first merged one branch successfully. However, when we tried to merge Nick’s branch afterwards, a large number of conflicts appeared. We manually copied and inserted the parts of the merge request into the files. Because of the way we resolved the merge conflicts, many of Nick’s commits are not visible in the repository graph or its commit history. However, those commits are included in the previously closed merge requests (see link below)
-    https://code.fbi.h-da.de/guessthesong/guessthesong/-/merge_requests/13/commits
+    - user authentication (login + register) - this is falsely credited to Nui in the commit log. See:
+      We were working on the same repository in Git and both made multiple changes across several files in parallel. This led to a merge conflict because our branches had overlapping modifications. We first merged one branch successfully. However, when we tried to merge Nick’s branch afterwards, a large number of conflicts appeared. We manually copied and inserted the parts of the merge request into the files. Because of the way we resolved the merge conflicts, many of Nick’s commits are not visible in the repository graph or its commit history. However, those commits are included in the previously closed merge requests (see link below)
+      https://code.fbi.h-da.de/guessthesong/guessthesong/-/merge_requests/13/commits
     - revamp frontend UI to be consistent and pretty
     - added Visualizer.tsx
 - Nui:
