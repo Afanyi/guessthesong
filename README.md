@@ -278,6 +278,7 @@ This is a summary of the commit history
     - format, test and lint the entire codebase, see [Quality assurance](#quality-assurance)
     - massively clean-up the codebase, see [Clean up](#clean-up)
 - Nick:
+    - improve docker setup
     - added the settings page
     - added a dialog to create a new room
     - persistent rooms
@@ -287,10 +288,12 @@ This is a summary of the commit history
     - revamp frontend UI to be consistent and pretty
     - added Visualizer.tsx
 - Nui:
+    - testing and improve UI
     - housekeeping: reviewing, fixing and merging MRs, setting up Yarn and Docker, refactoring, cleanup (legacy code etc.), fixing bugs, responsible for working main
     - the user account page
     - support Blasius in development (_old_ Youtube implementation)
 - Youssef:
+    - improve docker setup
     - added a CI and Dockerfiles
     - Designed and implemented database schemas, repositories, controllers, routes, DTOs, validation logic, frontend API integration, and full CRUD   endpoints.
     - Implemented end-to-end integration between frontend and backend, ensuring proper DTO mapping and seamless data communication.
