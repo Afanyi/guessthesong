@@ -290,6 +290,9 @@ This is a summary of the commit history
     - frontend and backend tests ([got reworked towards the end](#clean-up))
     - leaderboard frontend and backend
     - achievements frontend and backend
+    - integration test for all main funktions and scenerios
+    - punktzahl rechnung (for miss types and quickest)
+    - avatar implementation for user 
 
 # Clean up
 

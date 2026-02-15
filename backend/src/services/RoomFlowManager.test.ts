@@ -3,6 +3,7 @@ import { RoomFlowManager, RoomFlow } from "./RoomFlowManager";
 import type { Database } from "../database";
 import type { TimerFunctions } from "./RoomFlowManager";
 import { EnvService } from "./EnvService";
+import { computeGuessScore } from "../utils/scoring";
 
 describe("RoomFlow", () => {
     let mockDb: any;
@@ -110,7 +111,9 @@ describe("RoomFlow", () => {
         });
 
         it("should mark player done and award points when correct answer is submitted", () => {
-            // Manually set up gameplay state - need to replace lobby entirely
+            const now = 1_700_000_000_000;
+            vi.spyOn(Date, "now").mockReturnValue(now);
+
             (roomFlow as any).state = {
                 gameplay: {
                     players: [
@@ -140,6 +143,7 @@ describe("RoomFlow", () => {
                     currentRound: {
                         index: 0,
                         currentTitleHint: "",
+                        roundStartMs: now,
                         guessPhaseAbortController: new AbortController(),
                         hintTimeouts: [],
                     },
@@ -148,12 +152,22 @@ describe("RoomFlow", () => {
                 },
             };
 
-            // Player 1 submits correct answer
             roomFlow.processChatMessage("user-1", "Player 1", "Song 1");
 
+            const expected = computeGuessScore({
+                correctTitle: "Song 1",
+                guessText: "Song 1",
+                elapsedMs: 0,
+                roundDurationMs: 30 * 1000,
+            }).totalPoints;
+
             const gameplay = (roomFlow as any).state.gameplay;
-            expect(gameplay.players[0].done).toBe(true);
-            expect(gameplay.players[0].points).toBe(2); // 2 players not done (both initially)
+            const p1 = gameplay.players.find((p: any) => p.id === "user-1");
+
+            expect(p1.done).toBe(true);
+            expect(p1.points).toBe(expected);
+
+            vi.restoreAllMocks();
         });
 
         it("should not mark player done or award points for incorrect answer", () => {
