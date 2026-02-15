@@ -255,30 +255,28 @@ export class RoomFlow {
             // Word points: same fastest logic as before (remaining players not done)
             const roundPoints = this.state.gameplay.players.filter((p) => !p.done).length;
 
-            const elapsedMs =
-            Date.now() - this.state.gameplay.currentRound.roundStartMs;
+            const elapsedMs = Date.now() - this.state.gameplay.currentRound.roundStartMs;
 
             const { isCorrect, totalPoints } = computeGuessScore({
-            correctTitle,
-            guessText: text,
-            elapsedMs,
-            roundDurationMs: this.room.roundDurationSeconds * 1000,
+                correctTitle,
+                guessText: text,
+                elapsedMs,
+                roundDurationMs: this.room.roundDurationSeconds * 1000,
             });
 
             if (totalPoints > 0 && !player.done) {
-            player.points += totalPoints;
+                player.points += totalPoints;
             }
 
             if (isCorrect && !player.done) {
-            player.done = true;
+                player.done = true;
 
-            if (this.state.gameplay.players.every((p) => p.done)) {
-                this.state.gameplay.currentRound.guessPhaseAbortController?.abort();
-            }
+                if (this.state.gameplay.players.every((p) => p.done)) {
+                    this.state.gameplay.currentRound.guessPhaseAbortController?.abort();
+                }
             } else if (!isCorrect) {
-            this.state.gameplay.chat.push({ author, text });
+                this.state.gameplay.chat.push({ author, text });
             }
-
 
             this.broadcastState();
             return;
@@ -286,7 +284,6 @@ export class RoomFlow {
 
         this.state satisfies never;
     }
-
 
     public processReactionClicked(playerId: string, emoji: string) {
         if (!("gameplay" in this.state)) return;
