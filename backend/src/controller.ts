@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z, ZodError } from "zod";
 
 import { AuthService } from "./services/AuthService";
 import { AuthMiddleware } from "./services/AuthMiddleware";
@@ -65,14 +65,35 @@ export class Routes {
             });
         });
         router.post("/auth/register", async (req, res) => {
-            const data = await CreateUserRequest.parseAsync(req.body);
-            await this.authService.registerUser(data);
-            res.status(201).send();
+            try {
+                const data = await CreateUserRequest.parseAsync(req.body);
+                await this.authService.registerUser(data);
+                return res.status(201).send();
+            } catch (err) {
+                if (err instanceof ZodError) {
+                    return res.status(400).send(err.issues[0]?.message ?? "Invalid input");
+                }
+                if (err instanceof Error && err.message === "User already exists") {
+                    return res.status(409).send("User already exists");
+                }
+
+                throw err;
+            }
         });
         router.post("/auth/login", async (req, res) => {
-            const data = LoginRequest.parse(req.body);
-            const result = await this.authService.loginUser(data);
-            res.status(200).send(result);
+            try {
+                const data = LoginRequest.parse(req.body);
+                const result = await this.authService.loginUser(data);
+                res.status(200).send(result);
+            } catch (err) {
+                if (err instanceof ZodError) {
+                    return res.status(400).send(err.issues[0]?.message ?? "Invalid input");
+                }
+                if (err instanceof Error && err.message === "Invalid credentials") {
+                    return res.status(401).send("Invalid credentials");
+                }
+                throw err;
+            }
         });
         // minimal “who am I” endpoint for frontend
         router.get("/auth/me", this.authMiddleware.verifyAccess, (req, res) => {
@@ -86,12 +107,48 @@ export class Routes {
             }
             const parsed = UpdateUserRequest.safeParse(req.body);
             if (!parsed.success) {
-                return res
-                    .status(400)
-                    .json({ message: "Invalid request body", details: parsed.error });
+                return res.status(400).send(parsed.error.issues[0]?.message ?? "Invalid input");
             }
-            const result = await this.userService.updateUser(req.user.id, parsed.data);
-            res.status(200).send(result);
+
+            try {
+                const updatedUser = await this.userService.updateUser(req.user.id, parsed.data);
+                return res.status(200).send(updatedUser);
+            } catch (err) {
+                // password change
+                if (err instanceof Error && err.message === "Invalid password") {
+                    return res.status(400).send("Invalid password");
+                }
+
+                // Unwrap Drizzle/pg error cause chain
+                let cause: unknown = err;
+                for (let i = 0; i < 5 && cause; i++) {
+                    if ((cause as Record<string, unknown>).code) break;
+                    cause = (cause as Record<string, unknown>).cause;
+                }
+
+                // Postgres unique violation
+                const causeRecord = cause as Record<string, unknown>;
+                if (causeRecord.code === "23505") {
+                    const detail: string =
+                        (causeRecord.detail as string | undefined) ??
+                        (causeRecord.message as string | undefined) ??
+                        "";
+                    const constraint: string = (causeRecord.constraint as string | undefined) ?? "";
+
+                    if (detail.includes("(email)") || constraint.includes("email")) {
+                        return res.status(409).send("Email already exists");
+                    }
+                    if (detail.includes("(username)") || constraint.includes("username")) {
+                        return res.status(409).send("Username already exists");
+                    }
+
+                    return res.status(409).send("Already exists");
+                }
+
+                // Keep responses clean (no HTML)
+                console.error("Update user failed:", err);
+                return res.status(500).send("Update failed");
+            }
         });
         router.delete("/users", this.authMiddleware.verifyAccess, async (req, res) => {
             if (!req.user) {
