@@ -2,6 +2,10 @@
     handle /api/* {
         reverse_proxy backend:3000
     }
+
+    handle /songs/* {
+        reverse_proxy backend:3000
+    }
     
     handle {
         root /frontend
