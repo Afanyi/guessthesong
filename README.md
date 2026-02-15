@@ -284,9 +284,14 @@ This is a summary of the commit history
     - support Blasius in development
 - Youssef:
     - added a CI and Dockerfiles
-    - added provisional database schemas and associated CRUD endpoints
+    - added database schemas ,repository, controller , routes ,dto/ validation/ frontend api requests  
+    and associated CRUD endpoints
+    -made the voll connection between frontend dto and backend making them connecting to each other
     - leaderboard frontend and backend
     - achievements frontend and backend
+    - integration test for all main funktions and scenerios
+    - punktzahl rechnung (for miss types and quickest)
+    - avatar implementation for user 
 
 # Clean up
 

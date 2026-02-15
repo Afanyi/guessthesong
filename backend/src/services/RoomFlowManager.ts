@@ -4,6 +4,7 @@ import { generateHints } from "../utils/hints";
 import { Database } from "src/database";
 import { user } from "src/database/schema/user.schema";
 import { EnvService } from "src/services/EnvService";
+import { computeGuessScore } from "../utils/scoring";
 
 type TimerFunctions = {
     setTimeout: typeof setTimeout;
@@ -47,6 +48,7 @@ export class RoomFlow {
                   currentRound: {
                       index: number;
                       currentTitleHint: string;
+                      roundStartMs: number;
                       guessPhaseAbortController?: AbortController;
                       hintTimeouts: (NodeJS.Timeout | number)[];
                   };
@@ -236,7 +238,6 @@ export class RoomFlow {
         player.send = undefined;
         this.broadcastState();
     }
-
     public processChatMessage(authorId: string, author: string, text: string) {
         if ("lobby" in this.state) {
             this.state.lobby.chat.push({ author, text });
@@ -248,17 +249,36 @@ export class RoomFlow {
             const player = this.state.gameplay.players.find((x) => x.id === authorId);
             if (!player) return;
 
-            if (this.isCorrectGuess(text) && !player.done) {
-                player.points += this.state.gameplay.players.filter((p) => !p.done).length;
-                player.done = true;
+            const roundIndex = this.state.gameplay.currentRound.index;
+            const correctTitle = this.state.gameplay.songSelection[roundIndex].title;
 
-                // Skip the rest of the round if everyone is done
-                if (this.state.gameplay.players.every((p) => p.done)) {
-                    this.state.gameplay.currentRound.guessPhaseAbortController?.abort();
-                }
-            } else {
-                this.state.gameplay.chat.push({ author, text });
+            // Word points: same fastest logic as before (remaining players not done)
+            const roundPoints = this.state.gameplay.players.filter((p) => !p.done).length;
+
+            const elapsedMs =
+            Date.now() - this.state.gameplay.currentRound.roundStartMs;
+
+            const { isCorrect, totalPoints } = computeGuessScore({
+            correctTitle,
+            guessText: text,
+            elapsedMs,
+            roundDurationMs: this.room.roundDurationSeconds * 1000,
+            });
+
+            if (totalPoints > 0 && !player.done) {
+            player.points += totalPoints;
             }
+
+            if (isCorrect && !player.done) {
+            player.done = true;
+
+            if (this.state.gameplay.players.every((p) => p.done)) {
+                this.state.gameplay.currentRound.guessPhaseAbortController?.abort();
+            }
+            } else if (!isCorrect) {
+            this.state.gameplay.chat.push({ author, text });
+            }
+
 
             this.broadcastState();
             return;
@@ -266,6 +286,7 @@ export class RoomFlow {
 
         this.state satisfies never;
     }
+
 
     public processReactionClicked(playerId: string, emoji: string) {
         if (!("gameplay" in this.state)) return;
@@ -324,6 +345,7 @@ export class RoomFlow {
                 currentRound: {
                     index: 0,
                     currentTitleHint: "(this string will not be seen)",
+                    roundStartMs: Date.now(),
                     hintTimeouts: [],
                 },
                 leaderboardOpen: false,
@@ -345,6 +367,7 @@ export class RoomFlow {
                 index: roundI,
                 currentTitleHint: hints[0],
                 hintTimeouts: [],
+                roundStartMs: Date.now(),
             };
 
             const hintIntervalMs = (this.room.roundDurationSeconds * 1000) / hints.length;
