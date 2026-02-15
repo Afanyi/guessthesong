@@ -2,7 +2,7 @@ import { z, ZodError } from "zod";
 
 import { AuthService } from "./services/AuthService";
 import { AuthMiddleware } from "./services/AuthMiddleware";
-import { RoomService } from "./services/RoomService";
+import { JoinRoomError, RoomService } from "./services/RoomService";
 import { UserService } from "./services/UserService";
 import {
     CreateUserRequest,
@@ -196,18 +196,36 @@ export class Routes {
 
         // Participant Routes
         router.post("/rooms/:roomId/join", this.authMiddleware.verifyAccess, async (req, res) => {
-            const roomId = z.string().parse(req.params.roomId);
+            try {
+                const roomId = z.string().parse(req.params.roomId);
+                const joinReq = JoinRoomRequest.parse(req.body);
 
-            const joinReq = JoinRoomRequest.parse(req.body);
+                // NOTE: If authenticated, userId must match the auth identity (prevents spoofing).
+                if (req.user && joinReq.userId !== req.user.id) {
+                    return res
+                        .status(403)
+                        .type("text/plain")
+                        .send("userId does not match authenticated user");
+                }
 
-            // NOTE: If authenticated, userId must match the auth identity (prevents spoofing).
-            if (req.user && joinReq.userId !== req.user.id) {
-                res.status(403).json({ error: "userId does not match authenticated user" });
-                return;
+                const out = await this.roomService.joinRoom(joinReq, roomId); // returns { wsToken }
+                return res.status(200).json(out);
+            } catch (err) {
+                if (err instanceof z.ZodError) {
+                    return res
+                        .status(400)
+                        .type("text/plain")
+                        .send(err.issues[0]?.message ?? "Invalid input");
+                }
+
+                if (err instanceof JoinRoomError) {
+                    // wrong PIN => 403 "forbidden"
+                    return res.status(403).type("text/plain").send(err.message); // "Incorrect password"
+                }
+
+                console.error("Join room failed:", err);
+                return res.status(500).type("text/plain").send("Join room failed");
             }
-
-            const out = await this.roomService.joinRoom(joinReq, roomId); // returns { wsToken }
-            res.status(200).json(out);
         });
 
         // Leaderboard Route
