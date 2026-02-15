@@ -252,9 +252,6 @@ export class RoomFlow {
             const roundIndex = this.state.gameplay.currentRound.index;
             const correctTitle = this.state.gameplay.songSelection[roundIndex].title;
 
-            // Word points: same fastest logic as before (remaining players not done)
-            const roundPoints = this.state.gameplay.players.filter((p) => !p.done).length;
-
             const elapsedMs = Date.now() - this.state.gameplay.currentRound.roundStartMs;
 
             const { isCorrect, totalPoints } = computeGuessScore({
