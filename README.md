@@ -110,6 +110,12 @@ yarn install
 yarn docker:db # start the database
 yarn workspace @guessthesong/backend db:push # initialize the database
 yarn dev # start backend and frontend
+
+#dowload yt-dlb for Ubuntu user
+sudo curl -L https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp -o /usr/local/bin/yt-dlp
+sudo chmod a+rx /usr/local/bin/yt-dlp
+yt-dlp -U
+
 ```
 
 Download the local test songs to run with the seeded meta-data in the database as described in `backend/public/.gitignore` and place them in `backend/public/songs`.
@@ -286,13 +292,14 @@ This is a summary of the commit history
     - support Blasius in development (_old_ Youtube implementation)
 - Youssef:
     - added a CI and Dockerfiles
-    - added provisional database schemas and associated CRUD endpoints
+    - Designed and implemented database schemas, repositories, controllers, routes, DTOs, validation logic, frontend API integration, and full CRUD   endpoints.
+    - Implemented end-to-end integration between frontend and backend, ensuring proper DTO mapping and seamless data communication.
     - frontend and backend tests ([got reworked towards the end](#clean-up))
     - leaderboard frontend and backend
     - achievements frontend and backend
     - integration test for all main funktions and scenerios
     - punktzahl rechnung (for miss types and quickest)
-    - avatar implementation for user 
+    - avatar implementation for user
 
 # Clean up
 
