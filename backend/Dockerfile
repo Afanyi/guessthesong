@@ -27,13 +27,20 @@ RUN rm -rf node_modules && \
     yarn install --frozen-lockfile --production && \
     yarn cache clean
 
+
 # --- Production Stage ---
 FROM node:20-alpine
 
 WORKDIR /app
 
-# Install yt-dlp and ffmpeg for YouTube playlist downloading
-RUN apk add --no-cache yt-dlp ffmpeg
+# Install yt-dlp and ffmpeg + python + unzip
+# Install gdown inside a virtualenv (PEP 668 safe on Alpine)
+RUN apk add --no-cache \
+    yt-dlp ffmpeg \
+    python3 unzip ca-certificates \
+ && python3 -m venv /opt/venv \
+ && /opt/venv/bin/pip install --no-cache-dir --upgrade pip \
+ && /opt/venv/bin/pip install --no-cache-dir gdown
 
 # Copy production node_modules from builder
 COPY --from=builder /app/node_modules ./node_modules
@@ -44,7 +51,14 @@ COPY --from=builder /app/yarn.lock ./yarn.lock
 COPY --from=builder /app/dto ./dto
 COPY --from=builder /app/backend ./backend
 
-EXPOSE 3000
+RUN mkdir -p /app/backend/public/songs \
+ && /opt/venv/bin/gdown --id 15Y3Rk6AAKQwjUEzP8i4925bOokUVqU2H -O /tmp/songs.zip \
+ && unzip -o /tmp/songs.zip -d /app/backend/public/songs \
+ && rm -f /tmp/songs.zip \
+ && if [ -d /app/backend/public/songs/public ]; then \
+      mv /app/backend/public/songs/public/* /app/backend/public/songs/ && \
+      rmdir /app/backend/public/songs/public; \
+    fi
 
-# Default to production start, but can be overridden for dev
+EXPOSE 3000
 CMD ["node", "backend/dist/index.js"]
